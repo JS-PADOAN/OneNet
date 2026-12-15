@@ -1,0 +1,229 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Handwritten digits</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f4f2ed;background:#060606;color-scheme:dark;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif;--accent:#ffab62;--dim:#a3a29f;--rule:#2b2b2b;--mono:ui-monospace,Menlo,Consolas,monospace}
+main{width:min(92%,1650px);margin:auto}header,.line,footer,.controls,.result,#history,figure{display:flex;align-items:center}header,.line,footer,.result{justify-content:space-between}header{padding:clamp(24px,5vh,68px) 0 clamp(20px,3vh,40px);border-bottom:1px solid var(--rule)}
+h1{font-size:clamp(32px,3.4vw,62px);font-weight:510;letter-spacing:-.055em;margin:0;line-height:1.1}
+h1 i{font-family:Georgia,serif;font-weight:400;letter-spacing:-.035em}
+small,h2,footer,button,summary,#status,#history,.result aside{font:13px var(--mono);color:var(--dim)}
+small,h2{text-transform:uppercase;letter-spacing:.105em;font-size:11px;margin:0}
+header small{display:block;margin-bottom:12px;color:var(--accent)}.controls{gap:20px}button,summary{cursor:pointer;transition:color .15s}button{background:none;border:none;padding:8px 0;white-space:nowrap}
+button:hover,summary:hover{color:white}button:active{color:var(--accent)}button:focus-visible,summary:focus-visible{outline:1px solid var(--accent);outline-offset:4px}
+#next{color:#f5f3ed}#next:hover,#play:hover{color:var(--accent)}#play{width:106px;text-align:right}
+section{display:grid;grid-template-columns:23% 55% 18%;gap:2%;padding:clamp(18px,3vh,38px) 0;align-items:center}
+.line{height:32px}#clear{color:#e6e3db}#clear:hover{color:var(--accent)}
+canvas{display:block;width:100%}#pad{touch-action:none;cursor:crosshair;background:radial-gradient(#333 1px,transparent 1.2px) center/6.25% 6.25%,#0b0b0b;outline:1px solid #383838;border-radius:3px}
+.paper{position:relative;margin:16px auto;width:min(100%,43vh)}
+.paper:after,.paper:before{position:absolute;content:"";width:13px;height:13px;pointer-events:none}
+.paper:before{left:-1px;top:-1px;border-top:1px solid #aaa;border-left:1px solid #aaa}.paper:after{right:-1px;bottom:-1px;border-bottom:1px solid #aaa;border-right:1px solid #aaa}
+#status{font-size:12px;min-height:32px;line-height:1.4}
+#net{height:clamp(355px,56vh,700px);object-fit:contain}
+.result{align-items:baseline;margin:2px 0 16px;color:var(--accent)}#num{font-size:clamp(64px,7vw,124px);line-height:1.1;font-weight:450;letter-spacing:-.06em}.result aside{text-align:right;font-size:11px}#score{display:block;font-size:clamp(18px,1.8vw,32px);color:#faf7ee;letter-spacing:-.06em;margin-bottom:4px}
+#bars div{display:flex;align-items:center;gap:10px;height:clamp(20px,3.1vh,34px);font:13px var(--mono);color:#999}
+em{height:4px;background:#242424;flex:1}u{display:block;height:100%;background:#a7a198}strong{width:54px;text-align:right;font-weight:400}
+footer{border-block:1px solid var(--rule);height:78px;gap:16px}#history{gap:20px;flex:1;overflow:hidden}figure{margin:0;gap:6px;color:var(--accent);font-size:18px}figure canvas{width:39px;height:39px;background:#121212}figure span{color:#777;font-size:12px}#accuracy{font-size:12px}details{padding:20px 0 36px}summary{font-size:12px}p{max-width:770px;color:#bbb;line-height:1.6}#chart{max-width:740px}
+@media(max-width:980px){section{grid-template-columns:24% 50% 22%}#bars div{font-size:11px;gap:6px}strong{width:44px}.controls{gap:10px}button{font-size:12px}#history{gap:9px}}
+@media(max-width:780px){header{align-items:start;flex-direction:column;gap:10px;padding:22px 0 10px}.controls{justify-content:space-between;width:100%}#play{width:auto}section{grid-template-columns:46% 46%;gap:18px 8%}#net{grid-area:2/1/3/3;height:auto}#num{font-size:54px}#bars div{height:19px}.result{margin:0 0 9px}footer{flex-wrap:wrap;height:auto;padding:10px 0;gap:10px}#accuracy{width:100%}#history{font-size:11px}small,h2{font-size:10px}#status{font-size:11px}}
+</style>
+<style>
+main{width:96%;max-width:2100px}
+header{padding:1.6vh 0}
+header>div:first-child{display:flex;align-items:baseline;gap:24px;flex-direction:row-reverse}
+h1{font-size:clamp(24px,2.25vw,42px)}header small{margin:0}
+#full{border-left:1px solid #393939;padding-left:18px;display:flex;align-items:center;gap:8px}
+#full svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6}
+section{grid-template-columns:21.5% 60% 15.5%;gap:1.5%;padding:1vh 0}
+#net{height:clamp(345px,55vh,950px);object-fit:fill;cursor:crosshair}
+.result{margin:0 0 6px}#num{font-size:min(6vw,10vh)}#score{font-size:1.6vw}
+#bars div{height:clamp(18px,2.65vh,36px)}
+footer{height:7vh;min-height:48px}
+#history{font-size:12px}figure canvas{width:34px;height:34px}
+#history figure{font-size:15px}
+.studio{display:grid;grid-template-columns:21.5% 32% 20% 19%;gap:2.5%;align-items:center;border-top:1px solid var(--rule);padding:1.6vh 0;font:12px var(--mono);color:#aaa;min-height:21vh}
+.studio article{min-width:0}#epoch,.metric{color:#f4f3ec;font-size:clamp(18px,1.6vw,32px);letter-spacing:-.06em;margin:7px 0;display:block}
+.studio button{color:var(--accent);font:13px var(--mono)}input{width:100%;accent-color:var(--accent);cursor:ew-resize;margin:6px 0}
+#heat{height:clamp(68px,12vh,200px);cursor:crosshair}#loss,#trace{height:clamp(40px,7vh,100px)}
+.studio .line{height:24px}#pos{color:#ffb36d}#neg{color:#72cde9}
+#focus{color:#e4d6c5;font:12px var(--mono);text-align:center;min-height:16px}
+#examine{position:relative}#focus{position:absolute;top:1%;width:100%;pointer-events:none}
+#fullnote{color:#ffb36d}
+@media(max-width:1150px){header small{display:none}.controls{gap:14px}.studio h2,.studio small{font-size:10px}.studio{font-size:11px}#bars div{font-size:11px;gap:5px}#score{font-size:18px}#accuracy{font-size:11px}#history{gap:9px}}
+@media(max-width:850px){section{grid-template-columns:46% 46%;gap:12px 8%}#examine{grid-area:2/1/3/3}#net{height:auto}#num{font-size:60px}.studio{grid-template-columns:45% 49%;gap:18px 6%;padding:20px 0}header{align-items:start;flex-direction:column;gap:8px}.controls{flex-wrap:wrap;gap:12px}#play{width:auto}#full{padding-left:8px}footer{height:auto;min-height:64px}#focus{font-size:10px}#history{flex-basis:58%}}
+@media(max-height:680px) and (min-width:851px){header{padding:6px 0}.studio{padding:6px 0}#net{height:52vh;min-height:296px}#bars div{height:17px}.paper{margin:8px auto}#status{font-size:11px}#heat{height:65px}}
+</style>
+<main>
+<header><div><small>Neural network &nbsp;/&nbsp; 64 → 32 → 16 → 10</small><h1>Handwritten <i>digits</i></h1></div><div class=controls><button id=wrong>View a mistake</button><button id=next>Next sample →</button><button id=play>▷ Play demo</button><button id=full title="Full screen (F)"><svg viewBox="0 0 20 20"><path d="M2 8V2H8M12 2H18V8M18 12V18H12M8 18H2V12"/></svg><span id=fulltext>Full screen</span></button></div></header><div id=fullnote></div>
+<section>
+<div><div class=line><h2>Input</h2><button id=clear title="Clear drawing (C)">Clear ↺</button></div><div class=paper><canvas id=pad width=320 height=320 aria-label="Draw one digit from zero to nine"></canvas></div><div id=status></div></div>
+<div id=examine><div id=focus></div><canvas id=net width=1340 height=1000 aria-label="Pixel grid, two hidden layers and ten output neurons"></canvas></div>
+<div><h2>Prediction</h2><div class=result aria-live=polite><div id=num></div><aside><span id=score></span>confidence</aside></div><div id=bars></div></div>
+</section>
+<div class=studio>
+<article><div class=line><h2>Training replay</h2><button id=run>▷ Replay</button></div>
+<span id=epoch></span><input id=seek aria-label="Training epoch" type=range min=0 max=45 value=45><div>Recorded weights · Adam</div></article>
+<article><div class=line><h2>Output weights</h2><span><span id=neg>−</span> / <span id=pos>+</span></span></div><canvas id=heat width=900 height=200 aria-label="16 hidden units across, output digits 0 through 9 down. Select a weight to inspect."></canvas></article>
+<article><div class=line><h2 id=label></h2><span id=delta></span></div><span class=metric id=weight></span><canvas id=trace width=520 height=110 aria-label="Selected weight by epoch"></canvas></article>
+<article><div class=line><h2>Training loss</h2><span id=acc></span></div><span class=metric id=cost></span><canvas id=loss width=520 height=110 aria-label="Cross entropy by epoch"></canvas></article></div>
+<footer><small>My tests</small><div id=history>Draw a digit to begin</div><div id=accuracy></div></footer>
+<details><summary>Model details · 2,778 parameters</summary><p>Press F for full screen. Amber connections have positive weights and blue ones have negative weights. The replay shows saved output weights from training. Pick a cell to plot its history. Columns are the 16 hidden units and rows are digits 0–9. Δ compares the selected weight with the previous epoch. Predictions always use the final model.</p><p>Press C to clear the pad for a new test. Additional strokes update the current test. The most recent five drawings and predictions are kept until you reload. The test accuracy above measures the held-out dataset, not your drawings.</p><p id=stats></p><canvas id=chart width=1200 height=340></canvas><p>Each square is a pixel. Each circle is a neuron. Faint gray lines indicate example connections. Color intensity shows relative activation within a layer. Curves highlight the strongest contributions by magnitude, including negative ones. The moving dots illustrate the direction of computation. Scores are softmax outputs and can be overconfident.</p><p>Training used 1,437 examples from scikit-learn’s copy of the UCI Optical Recognition of Handwritten Digits dataset, plus shifted copies. The 360 test samples stayed separate. Mouse and touchscreen drawings may differ from the training data. The model runs entirely on your device.</p></details></main>
+<script>
+const model=MODEL_DATA;
+const $=id=>document.getElementById(id),[W,b,V,c,U,d]=model.weights;
+function dense(x,w,b){return b.map((a,j)=>x.reduce((sum,val,i)=>sum+val*w[i][j],a))}
+function infer(x){
+ const relu=v=>Math.max(0,v),h=dense(x,W,b).map(relu),k=dense(h,V,c).map(relu),z=dense(k,U,d),p=z.map(v=>Math.exp(v-Math.max(...z))),s=p.reduce((a,b)=>a+b)
+ return [x,h,k,p.map(v=>v/s)]
+}
+function sample(i){return model.samples[i].map(x=>x/16)}
+const best=p=>p.indexOf(Math.max(...p)),errors=model.labels.map((l,i)=>best(infer(sample(i))[3])===l?-1:i).filter(i=>i>=0);
+const pad=$('pad'),pen=pad.getContext('2d'),net=$('net'),ctx=net.getContext('2d'),base=document.createElement('canvas');base.width=1340;base.height=1000;
+const g=base.getContext('2d'),colors=['#f5f3ec','#ffe2bd','#ffb36d','#ff9648'],tau=2*Math.PI;
+let inspect=[];let current=null, prediction=null;let sparks=[],example=true,index=45,mistake=0,down=false;
+let latest
+function render(x){
+ latest=x
+ const aspect=net.clientWidth&&net.clientHeight?Math.min(2.4,net.clientWidth/net.clientHeight/1.34):1
+ const label=(t,a,b)=>{g.save();g.translate(a,b);g.scale(1/aspect,1);g.fillText(t,0,0);g.restore()}
+ const blank=!x.some(Boolean),layers=blank?[x,...[32,16,10].map(n=>Array(n).fill(0))]:infer(x),p=layers[3],top=blank?-1:best(p)
+ prediction=top;$('num').textContent=blank?'–':top;$('score').textContent=blank?'—':(100*p[top]).toFixed(1)+'%'
+ $('bars').innerHTML=p.map((a,i)=>'<div style="'+(i===top?'color:#ffab62;font-weight:700':'')+'">'+i+'<em><u style="width:'+a*100+'%;'+(i===top?'background:#ffab62':'')+'"></u></em><strong>'+(blank?'—':a>0&&a<.001?'&lt;0.1%':(100*a).toFixed(1)+'%')+'</strong></div>').join('')
+ g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,670,500);sparks=[]
+ const points=layers.map((a,l)=>a.map((v,i)=>[l?[0,269,439,601][l]:75+((i%8)-3.5)*17/aspect,l?250+(i-(a.length-1)/2)*[0,13.2,24,36][l]:190+17*Math.floor(i/8),v/(Math.max(...a)||1)]))
+ inspect=points.flatMap((layer,l)=>layer.map(([x,y],i)=>({x,y,l,i,value:layers[l][i]})))
+ $('focus').textContent=blank?'Hover over a neuron to inspect it':layers[1].filter(v=>v>0).length+' / 32 active     ·     '+layers[2].filter(v=>v>0).length+' / 16 active'
+ net.onpointermove=e=>{
+ const r=net.getBoundingClientRect(),x=670*(e.clientX-r.left)/r.width,y=500*(e.clientY-r.top)/r.height
+ const a=inspect.find(p=>Math.hypot(p.x-x,p.y-y)<[7,6,10,14][p.l])
+ if(!a)return net.onpointerleave()
+ $('focus').textContent=['Pixel','Hidden 1','Hidden 2','Digit'][a.l]+' ['+(a.l===3?a.i:a.i+1)+']  ·  '+(blank?'waiting for input':a.value.toFixed(5))
+ }
+ const summary=$('focus').textContent;net.onpointerleave=()=>{$('focus').textContent=summary}
+ g.font='15px Menlo, monospace';g.textAlign='center';g.fillStyle='#99a6c4';
+ ;['8 × 8 pixels','32 ReLU','16 ReLU','Softmax'].forEach((t,i)=>{g.fillStyle="#aaa9a5";label(t,[75,269,439,601][i],482)})
+ ;[W,V,U].forEach((w,l)=>{
+ g.strokeStyle='#9c9b96';g.lineWidth=.72;g.globalAlpha=blank?.14:.072
+ for(let offset=0;offset<5;offset++)for(let j=0;j<points[l+1].length;j++){
+ let [a,b]=points[l][l===0?7+8*((j+offset*3)%8):(Math.floor(j*points[l].length/points[l+1].length)+offset*5)%points[l].length],[c,d]=points[l+1][j],m=(a+c)/2
+ g.beginPath();g.moveTo(a,b);g.bezierCurveTo(m,b,m,d,c,d);g.stroke()
+ }
+ const edges=w.flatMap((row,i)=>row.map((v,j)=>[i,j,Math.abs(v*layers[l][i])*points[l+1][j][2]])).filter(e=>e[2]>0).sort((a,b)=>b[2]-a[2]).slice(0,[176,96,32][l])
+ edges.forEach(([i,j,v],rank)=>{
+ let [a,b]=points[l][i],[c,d]=points[l+1][j],m=(a+c)/2
+ let color=w[i][j]<0?"#72cde9":"#ffab62";let grad=g.createLinearGradient(a,0,c,0);grad.addColorStop(0,color);grad.addColorStop(1,color);g.strokeStyle=grad;g.globalAlpha=.095+.80*v/edges[0][2];g.lineWidth=1+v/edges[0][2];g.beginPath();g.moveTo(a,b);g.bezierCurveTo(m,b,m,d,c,d);g.stroke()
+ if(rank<15)sparks.push([a,b,m,c,d,l,rank,color])
+ })})
+ g.globalAlpha=1;points.forEach((layer,l)=>layer.forEach(([x,y,v],i)=>{
+ if(l===3&&i===top){g.fillStyle='#563219';g.beginPath();g.ellipse(x,y,15/aspect,15,0,0,tau);g.fill()}
+ g.fillStyle='#3c3c3d';g.beginPath();if(l)g.ellipse(x,y,[0,4.9,7.2,10][l]/aspect,[0,4.9,7.2,10][l],0,0,tau);else g.rect(x-6.5/aspect,y-6.5,13/aspect,13);g.fill()
+ g.shadowColor=g.fillStyle=colors[l];g.shadowBlur=v*17;g.globalAlpha=Math.sqrt(v);g.fill();g.shadowBlur=0;g.globalAlpha=1
+ if(l===3){g.fillStyle=i===top?colors[3]:'#a4a39e';label(i,x+24,y+4)}
+ }));ctx.drawImageAfterClear()
+}
+ctx.drawImageAfterClear=()=>{ctx.clearRect(0,0,1340,1000);ctx.drawImage(base,0,0)}
+let last=0
+function frame(t){if(t-last>16&&sparks.length){last=t;ctx.drawImageAfterClear();for(let [a,b,m,c,d,l,r,color] of sparks){let u=(t/2200+r*.273+l*.37)%1,h=1-u;ctx.fillStyle=color;ctx.beginPath();ctx.arc(2*(a*h**3+3*m*h*u+c*u**3),2*(b+(d-b)*u*u*(3-2*u)),4.7,0,tau);ctx.fill()}}requestAnimationFrame(frame)}
+function show(i){current=null;example=true;pen.clearRect(0,0,320,320);let x=sample(i);x.forEach((a,j)=>{pen.fillStyle='rgba(246,245,237,'+a+')';pen.fillRect(j%8*40+1,Math.floor(j/8)*40+1,38,38)});$('status').textContent='Sample '+(i+1)+' · label '+model.labels[i]+' ';render(x)}
+$('next').onclick=()=>{stopDemo();advance()};$('wrong').onclick=()=>{stopDemo();show(errors[mistake++%errors.length])}
+function reset(){current=null;pen.clearRect(0,0,320,320);example=false;render(Array(64).fill(0));$('status').textContent='Draw a digit from 0 to 9'}
+let timer=null
+const play=$('play'),playLabel=play.innerHTML
+function stopDemo(){clearInterval(timer);timer=null;play.innerHTML=playLabel}
+function advance(){let previous=model.labels[index];do{index=(index+1)%model.labels.length}while(model.labels[index]===previous);show(index)}
+play.onclick=()=>{
+ if(timer!==null)return stopDemo()
+ play.innerHTML='Ⅱ Pause demo'
+ advance();timer=setInterval(advance,2600)
+}
+$('clear').onclick=()=>{stopDemo();reset()}
+function read(){
+ let buf=pen.getImageData(0,0,320,320).data,L=320,T=320,R=0,B=0
+ for(let i=0;i<102400;i++)if(buf[4*i+3]>30){let x=i%320,y=i/320|0;L=Math.min(L,x);R=Math.max(R,x);T=Math.min(T,y);B=Math.max(B,y)}
+ let w=R-L+1,h=B-T+1;if(w<=0)return reset()
+ let s=Math.min(6.3/w,7.7/h),values=Array(64).fill(0)
+ for(let y=T;y<=B;y++)for(let x=L;x<=R;x++){let j=Math.floor(4+(x-(L+R)/2)*s)+8*Math.floor(4+(y-(T+B)/2)*s);values[j]+=buf[(y*320+x)*4+3]/255*s*s}
+ render(values.map(a=>Math.min(1,a*1.32)));$('status').textContent='Press C for a new digit'
+}
+let prev
+function draw(e){let rect=pad.getBoundingClientRect(),x=(e.clientX-rect.left)*320/rect.width,y=(e.clientY-rect.top)*320/rect.height;pen.lineWidth=32;pen.lineCap='round';pen.strokeStyle='#f6f5ed';pen.beginPath();pen.moveTo(...(prev||[x+.1,y]));pen.lineTo(x,y);pen.stroke();prev=[x,y];read()}
+pad.onpointerdown=e=>{if(e.isPrimary===false||e.button!==0)return;stopDemo();if(example)reset();pad.setPointerCapture(e.pointerId);down=true;prev=null;draw(e)}
+pad.onpointermove=e=>{if(down&&e.isPrimary!==false)draw(e)}
+function finishStroke(){
+ if(!down)return
+ down=false
+ if(prediction<0||example)return
+ const row=$('history')
+ if(!current){
+  if(!row.childElementCount)row.textContent=''
+  current=document.createElement('figure')
+  const thumb=document.createElement('canvas')
+  thumb.width=thumb.height=96
+  current.append(thumb,document.createElement('span'),document.createElement('output'))
+  current.children[1].textContent='→'
+  row.prepend(current)
+  if(row.childElementCount>5)row.lastElementChild.remove()
+ }
+ const thumb=current.firstElementChild.getContext('2d')
+ thumb.clearRect(0,0,96,96);thumb.drawImage(pad,0,0,96,96)
+ current.lastElementChild.textContent=prediction
+}
+pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=finishStroke
+document.onkeydown=e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!down&&e.key.toLowerCase()==='c')$('clear').onclick()}
+$('accuracy').textContent=(model.correct/3.6).toFixed(1)+"% on 360 held-out digits"
+const q=$('chart').getContext('2d'),hist=model.history
+q.font='22px monospace';['Training loss','Training accuracy'].forEach((name,j)=>{q.fillStyle=q.strokeStyle=colors[j];q.fillText(name,25+j*600,40);q.beginPath();hist.forEach((v,i)=>q.lineTo(25+j*600+i*12,265-200*(j?(v[j]-.8)*5:v[j]/.6)));q.lineWidth=4;q.stroke();q.fillText('Epoch 1                     45',25+j*600,312)})
+$('stats').textContent='Over 45 epochs, training loss fell from '+hist[0][0].toFixed(3)+' to '+hist.at(-1)[0].toFixed(3)+'. The model missed '+errors.length+' of 360 held-out digits. Select “View a mistake” to cycle through them.'
+let epoch=45,unit=0,digit=0,interval=null
+const checkpoints=model.checkpoints
+for(let i=0;i<16;i++)for(let j=0;j<10;j++)if(Math.abs(U[i][j]-checkpoints[0][i][j])>Math.abs(U[unit][digit]-checkpoints[0][unit][digit])){unit=i;digit=j}
+function curve(id,values,at,col){
+ const q=$(id).getContext('2d'),lo=Math.min(...values),hi=Math.max(...values)
+ const x=i=>9+502*i/(values.length-1),y=v=>98-86*(v-lo)/(hi-lo||1)
+ q.clearRect(0,0,520,110)
+ for(let end of [values.length-1,at]){
+ q.beginPath();q.strokeStyle=end===at?col:'#464646';q.lineWidth=4
+ values.forEach((v,i)=>{if(i<=end)q.lineTo(x(i),y(v))});q.stroke()
+ }
+ if(at>=0){q.fillStyle=col;q.beginPath();q.arc(x(at),y(values[at]),7,0,tau);q.fill()}
+}
+function timeline(){
+ const q=$('heat').getContext('2d'),now=checkpoints[epoch],val=now[unit][digit],diff=val-checkpoints[Math.max(0,epoch-1)][unit][digit]
+ q.clearRect(0,0,900,200)
+ now.forEach((row,i)=>row.forEach((v,j)=>{
+ q.fillStyle=v>=0?'#ffaa60':'#72cde9';q.globalAlpha=.07+.93*Math.min(1,Math.abs(v)/1.15)
+ q.fillRect(i*56+3,j*20+2,51,16)
+ }))
+ q.globalAlpha=1;q.strokeStyle='white';q.lineWidth=3;q.strokeRect(unit*56+2,digit*20+1,53,18)
+ $('seek').value=epoch;$('epoch').textContent='Epoch '+String(epoch).padStart(2,'0')+' / 45'
+ $('label').textContent='H₂['+(unit+1)+'] → '+digit
+ $('delta').textContent=epoch?'Δ '+(diff>=0?'+':'')+diff.toFixed(4):'initial'
+ $('weight').textContent=(val>=0?'+':'')+val.toFixed(5)
+ $('cost').textContent=epoch?model.history[epoch-1][0].toFixed(5):'—'
+ $('acc').textContent=epoch?(model.history[epoch-1][1]*100).toFixed(1)+'% acc.':''
+ curve('trace',checkpoints.map(w=>w[unit][digit]),epoch,val>=0?'#ffaf68':'#72cde9')
+ curve('loss',model.history.map(v=>v[0]),epoch-1,'#ffbc80')
+}
+function stopReplay(){clearInterval(interval);interval=null;$('run').textContent=epoch===45?'▷ Replay':'▷ Play'}
+$('run').onclick=()=>{
+ if(interval!==null)return stopReplay()
+ if(epoch===45)epoch=0
+ timeline();$('run').textContent='Ⅱ Pause'
+ interval=setInterval(()=>{epoch++;timeline();if(epoch===45)stopReplay()},300)
+}
+$('seek').oninput=e=>{epoch=+e.target.value;stopReplay();timeline()}
+$('heat').onpointerdown=e=>{
+ const r=$('heat').getBoundingClientRect()
+ unit=Math.max(0,Math.min(15,Math.floor((e.clientX-r.left)/r.width*900/56)))
+ digit=Math.max(0,Math.min(9,Math.floor((e.clientY-r.top)/r.height*10)));timeline()
+}
+timeline()
+$('full').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen()
+ else await document.documentElement.requestFullscreen()}
+ catch{$('fullnote').textContent='Use the browser’s full screen command.'}
+}
+document.onfullscreenchange=()=>{$('fulltext').textContent=document.fullscreenElement?'Exit full screen':'Full screen'}
+const oldKeys=document.onkeydown
+document.onkeydown=e=>{if(!e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.repeat&&e.key.toLowerCase()==='f')$('full').onclick();else oldKeys(e)}
+reset()
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>render(latest)).observe(net)
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(frame)
+</script></html>
