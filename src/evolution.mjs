@@ -297,7 +297,7 @@ export function inspectGenome(member, image, target) {
 }
 
 export class Evolution {
-  constructor(data, seed = 42) {
+  constructor(data, seed = 42, corrections = []) {
     this.seed = seed >>> 0
     this.state = this.seed
     this.random = () => {
@@ -307,7 +307,7 @@ export class Evolution {
     this.outputs = data.classes.length
     const split = courseSplit(data)
     this.validation = { images: split.images, labels: split.labels }
-    this.exams = new Exams(split.fit, this.seed)
+    this.exams = new Exams(split.fit, this.seed, corrections)
     this.history = []
     this.advance()
   }
@@ -373,7 +373,7 @@ export class Evolution {
     }
     members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / POPULATION
-    const generation = { index, members, mean }
+    const generation = { index, members, mean, personal: this.training.personal }
     this.history.push(generation)
     return generation
   }

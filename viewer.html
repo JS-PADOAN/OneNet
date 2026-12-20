@@ -129,12 +129,16 @@
         <div id="ranking" role="group" aria-label="Individus classés par score de sélection"></div>
       </section>
       <section class="input panel explore-only">
-        <button class="evo-only quiet" id="showRoster"><svg class="flip"><use href="#arrow"/></svg>Population</button>
+        <div class="line evo-only" id="inputTools">
+          <button class="quiet" id="showRoster"><svg class="flip"><use href="#arrow"/></svg>Population</button>
+          <button class="quiet" id="myCorrections" aria-haspopup="dialog">Corrections (<span id="correctionCount">0</span>)</button>
+        </div>
         <div class="line"><h2><svg><use href="#edit"/></svg>Entrée</h2>
           <button id="clear" class="quiet" title="Effacer (C)"><svg><use href="#eraser"/></svg>Effacer</button>
         </div>
         <div class="paper"><canvas id="pad" width="320" height="320" aria-label="Zone de dessin"></canvas></div>
         <div id="status"></div>
+        <button id="correctDrawing" class="btn evo-only" aria-haspopup="dialog" title="Disponible pour tes propres dessins" disabled><svg><use href="#check"/></svg>Indiquer la bonne réponse</button>
         <div class="samples">
           <button id="prev" class="btn" title="Exemple précédent" aria-label="Exemple précédent"><svg class="flip"><use href="#arrow"/></svg></button>
           <button id="next" class="btn">Exemple suivant<svg><use href="#arrow"/></svg></button>
@@ -284,9 +288,24 @@
       <span class="offline">Calcul local · Hors ligne</span>
     </footer>
   </main>
+  <dialog id="corrections" aria-labelledby="correctionTitle">
+    <form method="dialog" class="line"><h2 id="correctionTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
+    <div id="labelDrawing">
+      <div class="drawing-review">
+        <canvas width="8" height="8" id="drawingPreview" aria-label="Ton dessin réduit à 8 × 8 pixels"></canvas>
+        <div><small id="drawingGuess"></small><p>Quelle est la bonne réponse ?</p></div>
+      </div>
+      <div id="labelOptions" role="group" aria-label="Bonne réponse"></div>
+    </div>
+    <div id="storedDrawings"></div>
+    <p id="correctionTiming"></p>
+    <p id="correctionStorage" role="status"></p>
+    <button class="btn primary" id="saveCorrection" disabled>Enregistrer la réponse</button>
+  </dialog>
   <dialog id="scoreDetail" aria-labelledby="scoreTitle">
     <form method="dialog" class="line"><h2 id="scoreTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p>Les douze réseaux passent le même examen. À chaque génération, on tire à nouveau 64 images par catégorie. Sur 16 d’entre elles, on fait varier l’inclinaison, la position et l’épaisseur du trait.</p>
+    <p id="examDrawings"></p>
     <dl><dt>Réussite globale</dt><dd id="examOverall"></dd><dt>Catégorie la moins réussie</dt><dd id="examWeakest"></dd></dl>
     <p>La réussite globale compte pour 80 % du score et la catégorie la moins réussie pour 20 %. Un réseau a donc intérêt à progresser sur ses points faibles.</p>
     <strong id="examFormula"></strong>
@@ -298,7 +317,7 @@
     <p id="resetInfo"></p>
     <form method="dialog" id="seedForm">
       <label>Graine aléatoire <input type="number" id="evoSeed" min="0" max="4294967295" required></label>
-      <p>La même graine reproduit les mêmes générations. Change-la pour observer une autre histoire.</p>
+      <p>Les corrections enregistrées seront utilisées dès la génération 0. Une graine reproduit les mêmes générations si les corrections et leur calendrier sont identiques.</p>
       <div class="actions"><button type="button" class="btn" id="cancelReset" autofocus>Annuler</button>
       <button class="btn primary" id="resetRun">Repartir de zéro</button></div>
     </form>
@@ -321,6 +340,7 @@
     <p>On conserve le champion et, s’il est différent, le réseau de perte minimale. Tous deux repassent l’examen. Les autres individus héritent de gènes de deux parents sélectionnés par tournois ou parmi les deux gagnants. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
     <p>Dans « Performances », suis les champions successifs catégorie par catégorie. Sélectionne une courbe et déplace le curseur pour remonter le temps. La matrice montre les résultats de l’individu choisi. Chaque ligne représente 25 images d’une même catégorie. La diagonale compte les bonnes réponses. Choisis une case puis une image pour inspecter les activations du réseau.</p>
+    <p>Dans « Dessiner », trace ton symbole puis choisis « Indiquer la bonne réponse ». Les dessins enregistrés participent aux prochains examens. Chaque catégorie peut inclure jusqu’à quatre dessins personnels et une variante de chacun, toujours parmi les 64 images. « Corrections » permet de les consulter et de les retirer. Les générations passées et la validation restent intactes.</p>
     <p>« Héritage » compare chaque poids actif au même lien chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
     <p>« Revoir la lignée » part d’un fondateur et suit une branche de l’arbre généalogique jusqu’à l’individu choisi. À chaque croisement, on suit le parent le mieux classé. Les deux parents sont accessibles par leur numéro. Sélectionner un individu quitte cette lecture.</p>
     <p>Chaque jeu conserve sa propre chronologie en mémoire, jusqu’à 1 000 générations. Le rechargement efface les expériences. Le bouton de retour au début conserve l’histoire. « Nouvelle expérience » la remplace pour le jeu courant.</p>

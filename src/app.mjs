@@ -5,6 +5,7 @@ import { Diagram } from './diagram.mjs'
 import { palette, setupThemes } from './themes.mjs'
 import { setupCourse } from './course.mjs'
 import { Drawing } from './drawing.mjs'
+import { setupCorrections } from './corrections.mjs'
 import { Replay, curve } from './replay.mjs'
 
 const $ = id => document.getElementById(id)
@@ -29,6 +30,15 @@ const pad = new Drawing($('pad'), $('history'), image => {
   render()
   return data.classes[prediction] || '—'
 }, () => { stopDemo(); timeline.stop() })
+
+function personalInput() {
+  return evolving && !pad.example && input?.some(Boolean) ? input : null
+}
+
+setupCorrections(timeline, personalInput, label => {
+  $('target').value = label
+  render()
+})
 
 function playButton(id, playing, text) {
   $(id).querySelector('use').setAttribute('href', playing ? '#pause' : '#start')
@@ -113,6 +123,7 @@ function showPrediction(probabilities) {
 }
 
 function render() {
+  $('correctDrawing').disabled = !personalInput()
   const { model } = session
   const idx = model.sample ?? 0
   const x = training ? model.images?.[idx] ?? normalize(data.train[idx]) : input

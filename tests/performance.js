@@ -44,6 +44,7 @@ async page => {
   check(await examples.count() === other[r][c], 'all matching drawings')
   await examples.first().click()
   check(await text('num') === String(c) && (await text('status')).includes('Cible ' + r), 'inspect actual mistake')
+  check(await el('correctDrawing').isDisabled(), 'no validation input in personal training set')
   check(await text('netTitle') === id && await el('pad').isVisible(), 'same individual')
   await click('performanceView')
   for (const [dataset, count] of [['1', 3], ['2', 4], ['0', 10]]) {

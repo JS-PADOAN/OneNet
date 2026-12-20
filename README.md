@@ -27,7 +27,15 @@ Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, ch
 - La **Chronologie** affiche la réussite du champion et la moyenne de la population sur les mêmes images de validation à chaque génération. Le curseur et les **Moments clés** ouvrent des instantanés exacts. La lecture suit par défaut le champion de chaque génération. Elle ne produit de nouveaux descendants qu’une fois le présent atteint.
 - Dans **Performances**, choisissez par exemple **8**. Chaque point mesure la part des 25 vrais 8 reconnus par le champion de cette génération. Le trait en pointillés indique sa réussite sur les 250 images. Faites glisser le curseur sur la courbe ou utilisez les flèches du clavier. Les dix miniatures partagent la même échelle de 0 à 100 %.
 - La **Matrice de confusion** porte sur l’individu sélectionné dans la liste. Les courbes à côté restent celles des champions. La ligne 8 et la colonne 1 indiquent combien de 8 ont été lus comme des 1. Choisissez une case, puis une vignette pour ouvrir l’image dans le réseau et examiner sa prédiction. La diagonale regroupe les bonnes réponses.
-- Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. Réutilisez la même graine pour reproduire une expérience.
+- Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. La reproduction à l’identique suppose la même graine et les mêmes corrections aux mêmes générations.
+
+### Corriger une prédiction
+
+Dans **Neuroévolution → Réseau → Dessiner**, tracez votre chiffre, choisissez **Indiquer la bonne réponse** et enregistrez la cible. Vous pouvez aussi confirmer une prédiction juste. Le bouton reste désactivé sur les exemples fournis. Le dessin entre dans le prochain examen à générer, même si vous êtes en train de revoir le passé. À la génération 1 000, démarrez une nouvelle expérience pour l’utiliser. Cette correction agit sur la sélection des descendants. Elle laisse les génomes déjà évalués, le modèle de référence, le cours et la validation intacts.
+
+Le menu **Corrections** affiche les dessins du jeu courant et permet de les retirer. Les 64 intensités et la cible sont enregistrées localement, jusqu’à 50 dessins par jeu. Si le navigateur refuse l’écriture, les changements restent en mémoire uniquement pour cette session. Une nouvelle expérience reprend les dessins enregistrés dès la génération 0.
+
+Chaque examen inclut au maximum quatre dessins personnels par catégorie, dont le dernier ajouté, et une variante de chacun. Les autres dessins de la catégorie passent à tour de rôle. Ces images remplacent des exemples dans le quota de 64. Ouvrez **Score** pour connaître le nombre de dessins personnels du lot affiché.
 
 ### Comment la population évolue
 
@@ -110,6 +118,7 @@ npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/bro
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/course.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/timeline.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/performance.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/corrections.js
 npx --yes --package @playwright/cli playwright-cli close
 ```
 

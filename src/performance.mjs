@@ -1,5 +1,6 @@
 import { matchingInputs, POPULATION } from './evolution.mjs'
 import { palette } from './themes.mjs'
+import { drawThumbnail } from './drawing.mjs'
 
 const chartLeft = 42, chartRight = 15
 export const points = n => (n * 100).toFixed(1).replace('.', ',')
@@ -237,12 +238,7 @@ export class PerformanceView {
     matches.forEach((image, i) => {
       const button = document.createElement('button')
       const thumb = document.createElement('canvas')
-      thumb.width = thumb.height = 8
-      const ctx = thumb.getContext('2d')
-      image.forEach((v, k) => {
-        ctx.fillStyle = 'rgba(255,250,242,' + v + ')'
-        ctx.fillRect(k % 8, Math.floor(k / 8), 1, 1)
-      })
+      drawThumbnail(thumb, image)
       button.append(thumb)
       button.title = 'Inspecter ' + classes[label] + ' reconnu comme ' + classes[predicted] + ' · ' + (i + 1) + ' / ' + count
       button.setAttribute('aria-label', button.title)

@@ -26,8 +26,9 @@ export function varyStroke(image, angle, dx, dy, thickness) {
 }
 
 export class Exams {
-  constructor(fit, seed) {
+  constructor(fit, seed, corrections = []) {
     this.seed = seed
+    this.corrections = corrections
     this.pool = fit.classes.map(() => [])
     fit.train.forEach((image, i) => this.pool[fit.targets[i]].push(normalize(image)))
   }
@@ -42,11 +43,20 @@ export class Exams {
     }
     const signed = limit => (2 * random() - 1) * limit
     const images = [], labels = []
+    let personal = 0
     this.pool.forEach((group, label) => {
       const pool = group.slice()
+      // The newest drawing is guaranteed a place in the next exam. Rotate
+      // through the others. Each also gets a variant, within the same quota.
+      const saved = this.corrections.filter(item => item.label === label)
+      const chosen = saved.slice(0, 1)
+      for (let i = 0; i < Math.min(3, saved.length - 1); i++) {
+        chosen.push(saved[1 + (index * 3 + i) % (saved.length - 1)])
+      }
+      personal += chosen.length
       for (let i = 0; i < PER_CLASS; i++) {
         const k = i + Math.floor(random() * (pool.length - i))
-        const source = pool[k]
+        const source = chosen[i < VARIANTS ? i : i - VARIANTS]?.image ?? pool[k]
         pool[k] = pool[i]
         images.push(i < VARIANTS
           ? varyStroke(source, signed(Math.PI / 24), signed(.35), signed(.35), signed(.18))
@@ -54,6 +64,6 @@ export class Exams {
         labels.push(label)
       }
     })
-    return { images, labels }
+    return { images, labels, personal }
   }
 }

@@ -185,3 +185,29 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   .evolving .graph .switch button { flex: auto; font-size: 10px }
   #geneKey { font-size: 11px }
 }
+#inputTools { gap: 2px 6px; flex-wrap: wrap; margin-bottom: 4px }
+#inputTools #showRoster { margin: 0 }
+#myCorrections { gap: 0; font-size: 12px }
+#correctDrawing { white-space: normal; font-size: 12px; min-height: 34px; padding: 5px 7px; color: var(--accent); margin: 0 0 9px }
+#correctDrawing:hover { border-color: var(--accent) }
+#corrections { max-width: 470px }
+#corrections #correctionStorage { font-size: 12px; color: var(--dim); margin: 10px 0 }
+#corrections canvas { width: 52px; border-radius: 7px; background: var(--chalk); padding: 5px; image-rendering: pixelated }
+.drawing-review { display: flex; align-items: center; gap: 15px; margin: 20px 0 }
+.drawing-review p { font-weight: 600; margin: 3px 0 }
+#labelOptions { display: grid; grid-template-columns: repeat(var(--choices), 1fr); gap: 6px; margin-bottom: 15px }
+#labelOptions button { font-size: 16px; padding: 2px }
+#labelOptions [aria-pressed=true] { border-color: var(--accent); background: var(--tint); color: var(--accent) }
+#saveCorrection { width: 100%; margin-top: 10px }
+#storedDrawings { max-height: 42vh; overflow-y: auto }
+#storedDrawings > div { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line) }
+#storedDrawings button { margin-left: auto; color: var(--accent) }
+#examDrawings { font-size: 13px; color: var(--dim) }
+@media (max-width: 570px) {
+  #myCorrections { font-size: 11px }
+  #inputTools .quiet { min-height: 21px }
+  #correctDrawing { font-size: 11px; margin-bottom: 5px; gap: 4px; padding-inline: 3px }
+  #correctDrawing svg { display: none }
+  #corrections { padding: 16px }
+  #labelOptions button { font-size: 14px }
+}

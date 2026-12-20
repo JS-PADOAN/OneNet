@@ -201,3 +201,58 @@ test('inheritance accounts for each link once, including clones and shared genes
     }
   }
 })
+
+test('personal drawings enter future exams only, keep per-class quotas and never affect validation data', async () => {
+  const { CorrectionBook } = await import('../src/corrections.mjs')
+  const book = new CorrectionBook(datasets[0])
+  const run = new Evolution(datasets[0], 42, book.items)
+  const before = structuredClone(run.history[0])
+  const validation = structuredClone(run.validation)
+  const image = new Float64Array(64)
+  assert.equal(book.save(image, 3), false)
+  image[27] = 1
+  assert.equal(book.save(image, 10), false)
+  assert.equal(book.save(image, 8), true)
+  assert.ok(book.find(image))
+  const first = book.items[0].image
+  image[27] = 0
+  assert.equal(first[27], 1)
+  const old = run.training.images
+  const next = run.advance()
+  assert.equal(next.personal, 1)
+  assert.equal(old.includes(first), false)
+  const index = run.training.images.indexOf(first)
+  assert.equal(run.training.labels[index], 8)
+  const plain = new Evolution(datasets[0]).exams.draw(1)
+  const changed = run.training.images.filter((v, i) => v.some((x, k) => x !== plain.images[i][k]))
+  assert.equal(changed.length, 2)
+  assert.ok(changed.includes(first))
+  assert.deepEqual(run.history[0], before)
+  assert.equal(book.save(first, 9), true)
+  assert.equal(book.items.length, 1)
+  assert.equal(run.advance().personal, 1)
+  assert.equal(run.training.labels[run.training.images.indexOf(book.items[0].image)], 9)
+  book.remove(book.items[0])
+  assert.equal(run.advance().personal, 0)
+  assert.equal(next.personal, 1)
+  assert.deepEqual(run.validation, validation)
+  assert.deepEqual(run.history[0], before)
+})
+
+test('personal examples rotate per class, with at most four originals and four variants per exam', () => {
+  const drawings = Array.from({ length: 10 }, (_, i) => ({
+    label: 5, image: Array.from({ length: 64 }, (_, k) => Number(k === i))
+  }))
+  const run = new Evolution(datasets[0], 123, drawings)
+  const seen = new Set()
+  for (let index = 0; index < 5; index++) {
+    const { images, labels, personal } = run.exams.draw(index)
+    assert.equal(labels.filter(x => x === 5).length, PER_CLASS)
+    assert.equal(personal, 4)
+    assert.ok(images.includes(drawings[0].image))
+    const included = drawings.filter(d => images.includes(d.image))
+    assert.equal(included.length, 4)
+    for (const item of included) seen.add(item)
+  }
+  assert.equal(seen.size, drawings.length)
+})

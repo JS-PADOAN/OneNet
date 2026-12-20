@@ -2,6 +2,7 @@ import { Evolution, LAST_GENERATION, POPULATION, classifyInheritance } from './e
 import { palette } from './themes.mjs'
 import { PER_CLASS } from './exams.mjs'
 import { PerformanceView, points, rateText, countText } from './performance.mjs'
+import { CorrectionBook } from './corrections.mjs'
 
 function recordMilestones(view, generation) {
   const { members, index } = generation
@@ -10,6 +11,7 @@ function recordMilestones(view, generation) {
     if (individual && !view.moments.has(label)) view.moments.set(label, [index, individual.id])
   }
   record('Origines', winner)
+  if (generation.personal) record('Premier examen avec tes dessins', winner)
   record('Premier neurone caché', members.find(m => m.hidden))
   record('Première chaîne de neurones', members.find(m => m.depth >= 2))
   record('Trois niveaux cachés', members.find(m => m.depth >= 3))
@@ -19,9 +21,9 @@ function recordMilestones(view, generation) {
   }
 }
 
-function createView(dataset, seed) {
-  const run = new Evolution(dataset, seed)
-  const view = { run, index: 0, rank: 0, moments: new Map() }
+function createView(dataset, seed, book = new CorrectionBook(dataset)) {
+  const run = new Evolution(dataset, seed, book.items)
+  const view = { run, book, index: 0, rank: 0, moments: new Map() }
   recordMilestones(view, run.history[0])
   return view
 }
@@ -69,6 +71,10 @@ export class Timeline {
     get('fitness').onclick = () => {
       this.stop()
       const m = this.member, count = this.view.run.training.images.length
+      const personal = this.generation.personal
+      get('examDrawings').textContent = personal ? 'Cet examen inclut ' +
+        countText(personal, 'dessin personnel', 'dessins personnels') + ' et une variante de chaque dessin.' :
+        'Cet examen utilise uniquement les images du jeu d’entraînement et leurs variantes.'
       get('scoreTitle').textContent = 'Score de sélection · #' + m.id
       get('examOverall').textContent = Math.round(m.accuracy * count) + ' / ' + count + ' · ' + rateText(m.accuracy)
       get('examWeakest').textContent = this.dataset.classes[m.weakestClass] + ' · ' +
@@ -96,7 +102,7 @@ export class Timeline {
     get('seedForm').onsubmit = e => {
       e.preventDefault()
       get('resetEvo').close()
-      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value))
+      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book))
       this.load(this.dataset)
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
@@ -112,6 +118,7 @@ export class Timeline {
     this.dataset = dataset
     if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
     this.view = this.views.get(dataset)
+    this.get('correctionCount').textContent = this.view.book.items.length
     document.body.classList.remove('try-input')
     this.performance.load()
     this.refresh()

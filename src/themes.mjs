@@ -11,8 +11,10 @@ export function recall(key, fallback) {
 }
 
 export function remember(key, value) {
-  try { localStorage.setItem('onenet:' + key, JSON.stringify(value)) }
-  catch { /* file:// and private windows may disallow storage. */ }
+  try {
+    localStorage.setItem('onenet:' + key, JSON.stringify(value))
+    return true
+  } catch { return false } // file:// and private windows may disallow storage.
 }
 
 export function setupThemes(get, redraw) {

@@ -22,6 +22,15 @@ export function pixels(rgba) {
   return input.map(x => Math.min(1, x * 1.32))
 }
 
+export function drawThumbnail(canvas, image) {
+  canvas.width = canvas.height = 8
+  const ctx = canvas.getContext('2d')
+  image.forEach((v, k) => {
+    ctx.fillStyle = 'rgba(255,250,242,' + v + ')'
+    ctx.fillRect(k % 8, Math.floor(k / 8), 1, 1)
+  })
+}
+
 export class Drawing {
   constructor(canvas, history, onInput, onStart) {
     this.canvas = canvas

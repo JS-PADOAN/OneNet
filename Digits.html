@@ -829,6 +829,32 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   .evolving .graph .switch button { flex: auto; font-size: 10px }
   #geneKey { font-size: 11px }
 }
+#inputTools { gap: 2px 6px; flex-wrap: wrap; margin-bottom: 4px }
+#inputTools #showRoster { margin: 0 }
+#myCorrections { gap: 0; font-size: 12px }
+#correctDrawing { white-space: normal; font-size: 12px; min-height: 34px; padding: 5px 7px; color: var(--accent); margin: 0 0 9px }
+#correctDrawing:hover { border-color: var(--accent) }
+#corrections { max-width: 470px }
+#corrections #correctionStorage { font-size: 12px; color: var(--dim); margin: 10px 0 }
+#corrections canvas { width: 52px; border-radius: 7px; background: var(--chalk); padding: 5px; image-rendering: pixelated }
+.drawing-review { display: flex; align-items: center; gap: 15px; margin: 20px 0 }
+.drawing-review p { font-weight: 600; margin: 3px 0 }
+#labelOptions { display: grid; grid-template-columns: repeat(var(--choices), 1fr); gap: 6px; margin-bottom: 15px }
+#labelOptions button { font-size: 16px; padding: 2px }
+#labelOptions [aria-pressed=true] { border-color: var(--accent); background: var(--tint); color: var(--accent) }
+#saveCorrection { width: 100%; margin-top: 10px }
+#storedDrawings { max-height: 42vh; overflow-y: auto }
+#storedDrawings > div { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line) }
+#storedDrawings button { margin-left: auto; color: var(--accent) }
+#examDrawings { font-size: 13px; color: var(--dim) }
+@media (max-width: 570px) {
+  #myCorrections { font-size: 11px }
+  #inputTools .quiet { min-height: 21px }
+  #correctDrawing { font-size: 11px; margin-bottom: 5px; gap: 4px; padding-inline: 3px }
+  #correctDrawing svg { display: none }
+  #corrections { padding: 16px }
+  #labelOptions button { font-size: 14px }
+}
 
 #viewSwitch { background: var(--panel); flex: none }
 #viewSwitch button { min-height: 32px; font-size: 13px; padding-inline: 14px }
@@ -1071,12 +1097,16 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         <div id="ranking" role="group" aria-label="Individus classés par score de sélection"></div>
       </section>
       <section class="input panel explore-only">
-        <button class="evo-only quiet" id="showRoster"><svg class="flip"><use href="#arrow"/></svg>Population</button>
+        <div class="line evo-only" id="inputTools">
+          <button class="quiet" id="showRoster"><svg class="flip"><use href="#arrow"/></svg>Population</button>
+          <button class="quiet" id="myCorrections" aria-haspopup="dialog">Corrections (<span id="correctionCount">0</span>)</button>
+        </div>
         <div class="line"><h2><svg><use href="#edit"/></svg>Entrée</h2>
           <button id="clear" class="quiet" title="Effacer (C)"><svg><use href="#eraser"/></svg>Effacer</button>
         </div>
         <div class="paper"><canvas id="pad" width="320" height="320" aria-label="Zone de dessin"></canvas></div>
         <div id="status"></div>
+        <button id="correctDrawing" class="btn evo-only" aria-haspopup="dialog" title="Disponible pour tes propres dessins" disabled><svg><use href="#check"/></svg>Indiquer la bonne réponse</button>
         <div class="samples">
           <button id="prev" class="btn" title="Exemple précédent" aria-label="Exemple précédent"><svg class="flip"><use href="#arrow"/></svg></button>
           <button id="next" class="btn">Exemple suivant<svg><use href="#arrow"/></svg></button>
@@ -1226,9 +1256,24 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
       <span class="offline">Calcul local · Hors ligne</span>
     </footer>
   </main>
+  <dialog id="corrections" aria-labelledby="correctionTitle">
+    <form method="dialog" class="line"><h2 id="correctionTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
+    <div id="labelDrawing">
+      <div class="drawing-review">
+        <canvas width="8" height="8" id="drawingPreview" aria-label="Ton dessin réduit à 8 × 8 pixels"></canvas>
+        <div><small id="drawingGuess"></small><p>Quelle est la bonne réponse ?</p></div>
+      </div>
+      <div id="labelOptions" role="group" aria-label="Bonne réponse"></div>
+    </div>
+    <div id="storedDrawings"></div>
+    <p id="correctionTiming"></p>
+    <p id="correctionStorage" role="status"></p>
+    <button class="btn primary" id="saveCorrection" disabled>Enregistrer la réponse</button>
+  </dialog>
   <dialog id="scoreDetail" aria-labelledby="scoreTitle">
     <form method="dialog" class="line"><h2 id="scoreTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p>Les douze réseaux passent le même examen. À chaque génération, on tire à nouveau 64 images par catégorie. Sur 16 d’entre elles, on fait varier l’inclinaison, la position et l’épaisseur du trait.</p>
+    <p id="examDrawings"></p>
     <dl><dt>Réussite globale</dt><dd id="examOverall"></dd><dt>Catégorie la moins réussie</dt><dd id="examWeakest"></dd></dl>
     <p>La réussite globale compte pour 80 % du score et la catégorie la moins réussie pour 20 %. Un réseau a donc intérêt à progresser sur ses points faibles.</p>
     <strong id="examFormula"></strong>
@@ -1240,7 +1285,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p id="resetInfo"></p>
     <form method="dialog" id="seedForm">
       <label>Graine aléatoire <input type="number" id="evoSeed" min="0" max="4294967295" required></label>
-      <p>La même graine reproduit les mêmes générations. Change-la pour observer une autre histoire.</p>
+      <p>Les corrections enregistrées seront utilisées dès la génération 0. Une graine reproduit les mêmes générations si les corrections et leur calendrier sont identiques.</p>
       <div class="actions"><button type="button" class="btn" id="cancelReset" autofocus>Annuler</button>
       <button class="btn primary" id="resetRun">Repartir de zéro</button></div>
     </form>
@@ -1263,6 +1308,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p>On conserve le champion et, s’il est différent, le réseau de perte minimale. Tous deux repassent l’examen. Les autres individus héritent de gènes de deux parents sélectionnés par tournois ou parmi les deux gagnants. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
     <p>Dans « Performances », suis les champions successifs catégorie par catégorie. Sélectionne une courbe et déplace le curseur pour remonter le temps. La matrice montre les résultats de l’individu choisi. Chaque ligne représente 25 images d’une même catégorie. La diagonale compte les bonnes réponses. Choisis une case puis une image pour inspecter les activations du réseau.</p>
+    <p>Dans « Dessiner », trace ton symbole puis choisis « Indiquer la bonne réponse ». Les dessins enregistrés participent aux prochains examens. Chaque catégorie peut inclure jusqu’à quatre dessins personnels et une variante de chacun, toujours parmi les 64 images. « Corrections » permet de les consulter et de les retirer. Les générations passées et la validation restent intactes.</p>
     <p>« Héritage » compare chaque poids actif au même lien chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
     <p>« Revoir la lignée » part d’un fondateur et suit une branche de l’arbre généalogique jusqu’à l’individu choisi. À chaque croisement, on suit le parent le mieux classé. Les deux parents sont accessibles par leur numéro. Sélectionner un individu quitte cette lecture.</p>
     <p>Chaque jeu conserve sa propre chronologie en mémoire, jusqu’à 1 000 générations. Le rechargement efface les expériences. Le bouton de retour au début conserve l’histoire. « Nouvelle expérience » la remplace pour le jeu courant.</p>
@@ -1479,8 +1525,10 @@ function recall(key, fallback) {
 }
 
 function remember(key, value) {
-  try { localStorage.setItem('onenet:' + key, JSON.stringify(value)) }
-  catch { /* file:// and private windows may disallow storage. */ }
+  try {
+    localStorage.setItem('onenet:' + key, JSON.stringify(value))
+    return true
+  } catch { return false } // file:// and private windows may disallow storage.
 }
 
 function setupThemes(get, redraw) {
@@ -1821,6 +1869,15 @@ function pixels(rgba) {
     }
   }
   return input.map(x => Math.min(1, x * 1.32))
+}
+
+function drawThumbnail(canvas, image) {
+  canvas.width = canvas.height = 8
+  const ctx = canvas.getContext('2d')
+  image.forEach((v, k) => {
+    ctx.fillStyle = 'rgba(255,250,242,' + v + ')'
+    ctx.fillRect(k % 8, Math.floor(k / 8), 1, 1)
+  })
 }
 
 class Drawing {
@@ -2691,8 +2748,9 @@ function varyStroke(image, angle, dx, dy, thickness) {
 }
 
 class Exams {
-  constructor(fit, seed) {
+  constructor(fit, seed, corrections = []) {
     this.seed = seed
+    this.corrections = corrections
     this.pool = fit.classes.map(() => [])
     fit.train.forEach((image, i) => this.pool[fit.targets[i]].push(normalize(image)))
   }
@@ -2707,11 +2765,20 @@ class Exams {
     }
     const signed = limit => (2 * random() - 1) * limit
     const images = [], labels = []
+    let personal = 0
     this.pool.forEach((group, label) => {
       const pool = group.slice()
+      // The newest drawing is guaranteed a place in the next exam. Rotate
+      // through the others. Each also gets a variant, within the same quota.
+      const saved = this.corrections.filter(item => item.label === label)
+      const chosen = saved.slice(0, 1)
+      for (let i = 0; i < Math.min(3, saved.length - 1); i++) {
+        chosen.push(saved[1 + (index * 3 + i) % (saved.length - 1)])
+      }
+      personal += chosen.length
       for (let i = 0; i < PER_CLASS; i++) {
         const k = i + Math.floor(random() * (pool.length - i))
-        const source = pool[k]
+        const source = chosen[i < VARIANTS ? i : i - VARIANTS]?.image ?? pool[k]
         pool[k] = pool[i]
         images.push(i < VARIANTS
           ? varyStroke(source, signed(Math.PI / 24), signed(.35), signed(.35), signed(.18))
@@ -2719,7 +2786,7 @@ class Exams {
         labels.push(label)
       }
     })
-    return { images, labels }
+    return { images, labels, personal }
   }
 }
 
@@ -3020,7 +3087,7 @@ function inspectGenome(member, image, target) {
 }
 
 class Evolution {
-  constructor(data, seed = 42) {
+  constructor(data, seed = 42, corrections = []) {
     this.seed = seed >>> 0
     this.state = this.seed
     this.random = () => {
@@ -3030,7 +3097,7 @@ class Evolution {
     this.outputs = data.classes.length
     const split = courseSplit(data)
     this.validation = { images: split.images, labels: split.labels }
-    this.exams = new Exams(split.fit, this.seed)
+    this.exams = new Exams(split.fit, this.seed, corrections)
     this.history = []
     this.advance()
   }
@@ -3096,7 +3163,7 @@ class Evolution {
     }
     members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / POPULATION
-    const generation = { index, members, mean }
+    const generation = { index, members, mean, personal: this.training.personal }
     this.history.push(generation)
     return generation
   }
@@ -3365,12 +3432,7 @@ class PerformanceView {
     matches.forEach((image, i) => {
       const button = document.createElement('button')
       const thumb = document.createElement('canvas')
-      thumb.width = thumb.height = 8
-      const ctx = thumb.getContext('2d')
-      image.forEach((v, k) => {
-        ctx.fillStyle = 'rgba(255,250,242,' + v + ')'
-        ctx.fillRect(k % 8, Math.floor(k / 8), 1, 1)
-      })
+      drawThumbnail(thumb, image)
       button.append(thumb)
       button.title = 'Inspecter ' + classes[label] + ' reconnu comme ' + classes[predicted] + ' · ' + (i + 1) + ' / ' + count
       button.setAttribute('aria-label', button.title)
@@ -3395,6 +3457,138 @@ class PerformanceView {
   }
 }
 
+// corrections.mjs
+const BOOK_LIMIT = 50
+
+class CorrectionBook {
+  constructor(dataset) {
+    this.key = 'dessins-v1:' + dataset.name
+    this.size = dataset.classes.length
+    const saved = recall(this.key, [])
+    this.items = Array.isArray(saved) ? saved.filter(item => this.valid(item)).slice(0, BOOK_LIMIT) : []
+    this.temporary = false
+  }
+
+  valid(item) {
+    return Number.isInteger(item?.label) && item.label >= 0 && item.label < this.size &&
+      Array.isArray(item.image) && item.image.length === 64 && item.image.some(Boolean) &&
+      item.image.every(v => Number.isFinite(v) && v >= 0 && v <= 1)
+  }
+
+  find(image) {
+    return this.items.find(item => item.image.every((v, k) => image[k] === v))
+  }
+
+  save(image, label) {
+    const item = { image: Array.from(image), label }
+    if (!this.valid(item)) return false
+    const old = this.find(image)
+    if (old) this.items.splice(this.items.indexOf(old), 1)
+    if (this.items.length >= BOOK_LIMIT) return false
+    // Keep the list shared with the exam generator. Previously archived exam
+    // results do not depend on subsequent edits to this list.
+    this.items.unshift(item)
+    this.temporary = !remember(this.key, this.items)
+    return true
+  }
+
+  remove(item) {
+    const index = this.items.indexOf(item)
+    if (index < 0) return
+    this.items.splice(index, 1)
+    this.temporary = !remember(this.key, this.items)
+  }
+}
+
+function setupCorrections(timeline, readDrawing, setTarget) {
+  const { get } = timeline
+  const dialog = get('corrections'), save = get('saveCorrection')
+  const options = get('labelOptions'), list = get('storedDrawings')
+  const storageInfo = book => {
+    get('correctionStorage').textContent = book.temporary
+      ? 'Écriture locale indisponible. Les dernières modifications sont limitées à cette session.'
+      : 'Seuls les 64 pixels et la réponse sont conservés dans ce navigateur. Tu peux les retirer dans « Corrections ».'
+  }
+  function showList() {
+    const { book } = timeline.view
+    const { classes } = timeline.dataset
+    get('correctionCount').textContent = book.items.length
+    get('correctionTitle').textContent = 'Mes corrections · ' + book.items.length + ' / ' + BOOK_LIMIT
+    get('labelDrawing').hidden = save.hidden = true
+    list.hidden = false
+    list.replaceChildren()
+    for (const item of book.items) {
+      const row = document.createElement('div')
+      const canvas = document.createElement('canvas')
+      drawThumbnail(canvas, item.image)
+      const label = document.createElement('strong')
+      label.textContent = classes[item.label]
+      const remove = document.createElement('button')
+      remove.className = 'quiet'
+      remove.textContent = 'Retirer'
+      remove.onclick = () => {
+        book.remove(item)
+        get('status').textContent = 'Correction retirée des prochains examens.'
+        showList()
+      }
+      row.append(canvas, label, remove)
+      list.append(row)
+    }
+    get('correctionTiming').textContent = book.items.length
+      ? 'Les changements concernent les prochains examens de « ' + timeline.dataset.name + ' ». Les générations passées gardent leurs résultats.'
+      : 'Aucune correction pour « ' + timeline.dataset.name + ' ». Trace ton propre dessin et indique la bonne réponse.'
+    storageInfo(book)
+  }
+  get('myCorrections').onclick = () => {
+    timeline.stop()
+    showList()
+    dialog.showModal()
+  }
+  get('correctDrawing').onclick = () => {
+    const image = readDrawing()
+    if (!image) return
+    timeline.stop()
+    const { book } = timeline.view, { classes } = timeline.dataset
+    const existing = book.find(image)
+    const full = !existing && book.items.length >= BOOK_LIMIT
+    let label = existing?.label
+    get('correctionTitle').textContent = 'Apprendre de ton dessin'
+    get('labelDrawing').hidden = save.hidden = false
+    list.hidden = true
+    get('drawingGuess').textContent = 'Prédiction de #' + timeline.member.id + ' · ' + get('num').textContent
+    drawThumbnail(get('drawingPreview'), image)
+    options.replaceChildren()
+    options.style.setProperty('--choices', Math.min(5, classes.length))
+    classes.forEach((name, i) => {
+      const choice = document.createElement('button')
+      choice.className = 'btn'
+      choice.textContent = name
+      choice.setAttribute('aria-pressed', i === label)
+      choice.onclick = () => {
+        label = i
+        Array.from(options.children).forEach((b, j) => b.setAttribute('aria-pressed', j === i))
+        save.disabled = full || label === existing?.label
+      }
+      options.append(choice)
+    })
+    save.disabled = true
+    save.textContent = existing ? 'Modifier la réponse' : 'Enregistrer la réponse'
+    const next = timeline.tip === LAST_GENERATION ? 'la prochaine expérience' : 'la génération ' + (timeline.tip + 1)
+    get('correctionTiming').textContent = full
+      ? 'Les 50 places sont occupées. Retire un dessin dans « Corrections » pour ajouter celui-ci.'
+      : 'Ton dessin et une variante entreront dans la sélection dès ' + next + '. Les résultats passés et la validation restent inchangés.'
+    storageInfo(book)
+    save.onclick = () => {
+      if (!book.save(image, label)) return
+      get('correctionCount').textContent = book.items.length
+      get('status').textContent = 'Cible ' + classes[label] + ' · dès ' + next + (book.temporary ? ' · pour cette session uniquement' : '')
+      setTarget(label)
+      dialog.close()
+    }
+    dialog.showModal()
+  }
+}
+
 // timeline.mjs
 function recordMilestones(view, generation) {
   const { members, index } = generation
@@ -3403,6 +3597,7 @@ function recordMilestones(view, generation) {
     if (individual && !view.moments.has(label)) view.moments.set(label, [index, individual.id])
   }
   record('Origines', winner)
+  if (generation.personal) record('Premier examen avec tes dessins', winner)
   record('Premier neurone caché', members.find(m => m.hidden))
   record('Première chaîne de neurones', members.find(m => m.depth >= 2))
   record('Trois niveaux cachés', members.find(m => m.depth >= 3))
@@ -3412,9 +3607,9 @@ function recordMilestones(view, generation) {
   }
 }
 
-function createView(dataset, seed) {
-  const run = new Evolution(dataset, seed)
-  const view = { run, index: 0, rank: 0, moments: new Map() }
+function createView(dataset, seed, book = new CorrectionBook(dataset)) {
+  const run = new Evolution(dataset, seed, book.items)
+  const view = { run, book, index: 0, rank: 0, moments: new Map() }
   recordMilestones(view, run.history[0])
   return view
 }
@@ -3462,6 +3657,10 @@ class Timeline {
     get('fitness').onclick = () => {
       this.stop()
       const m = this.member, count = this.view.run.training.images.length
+      const personal = this.generation.personal
+      get('examDrawings').textContent = personal ? 'Cet examen inclut ' +
+        countText(personal, 'dessin personnel', 'dessins personnels') + ' et une variante de chaque dessin.' :
+        'Cet examen utilise uniquement les images du jeu d’entraînement et leurs variantes.'
       get('scoreTitle').textContent = 'Score de sélection · #' + m.id
       get('examOverall').textContent = Math.round(m.accuracy * count) + ' / ' + count + ' · ' + rateText(m.accuracy)
       get('examWeakest').textContent = this.dataset.classes[m.weakestClass] + ' · ' +
@@ -3489,7 +3688,7 @@ class Timeline {
     get('seedForm').onsubmit = e => {
       e.preventDefault()
       get('resetEvo').close()
-      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value))
+      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book))
       this.load(this.dataset)
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
@@ -3505,6 +3704,7 @@ class Timeline {
     this.dataset = dataset
     if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
     this.view = this.views.get(dataset)
+    this.get('correctionCount').textContent = this.view.book.items.length
     document.body.classList.remove('try-input')
     this.performance.load()
     this.refresh()
@@ -3743,6 +3943,15 @@ const pad = new Drawing($('pad'), $('history'), image => {
   return data.classes[prediction] || '—'
 }, () => { stopDemo(); timeline.stop() })
 
+function personalInput() {
+  return evolving && !pad.example && input?.some(Boolean) ? input : null
+}
+
+setupCorrections(timeline, personalInput, label => {
+  $('target').value = label
+  render()
+})
+
 function playButton(id, playing, text) {
   $(id).querySelector('use').setAttribute('href', playing ? '#pause' : '#start')
   $(id).querySelector('span').textContent = text
@@ -3826,6 +4035,7 @@ function showPrediction(probabilities) {
 }
 
 function render() {
+  $('correctDrawing').disabled = !personalInput()
   const { model } = session
   const idx = model.sample ?? 0
   const x = training ? model.images?.[idx] ?? normalize(data.train[idx]) : input
