@@ -26,7 +26,7 @@ Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, ch
 - **Taux fixes** ouvre la liste des onze probabilités de mutation. Cliquez sur **Comparer les deux modes** pour les comparer aux taux héréditaires avec le même budget de calcul.
 - Sous **Population**, ouvrez **Reproduction**. Sélectionnez le dernier réseau puis cliquez sur **Tirer les parents** pour comparer sa probabilité à sa descendance réelle. Les numéros des enfants ouvrent leur réseau. Les flèches permettent de consulter les tirages déjà effectués. Dans **Moments clés**, « Champion issu du dernier classé » apparaît dès que le dernier d’une génération devient l’un des parents du champion suivant.
 - **Héritage** compare les poids de naissance aux poids transmissibles des parents, avant tout apprentissage de l’enfant. La légende distingue les poids identiques à un seul parent, ceux communs aux deux et ceux nouveaux ou modifiés. Elle exclut les biais et les liens supprimés.
-- Les numéros des parents ouvrent leur génération. **Revoir la lignée** remonte à un fondateur puis rejoue une branche jusqu’à l’individu choisi. À chaque fourche, on suit le parent le mieux classé. Les autres branches restent accessibles via les numéros des parents.
+- Les numéros des parents ouvrent leur génération. **Revoir la lignée** remonte à un fondateur puis rejoue une branche jusqu’à l’individu choisi. À chaque fourche, on suit le parent le mieux classé de la génération immédiatement précédente. Les autres branches restent accessibles via les numéros des parents.
 - La **Chronologie** affiche la réussite du champion et la moyenne de la population sur les mêmes images de validation à chaque génération. Le curseur et les **Moments clés** ouvrent des instantanés exacts. La lecture suit par défaut le champion de chaque génération. Elle ne produit de nouveaux descendants qu’une fois le présent atteint.
 - Dans **Performances**, choisissez par exemple **8**. Chaque point mesure la part des 25 vrais 8 reconnus par le champion de cette génération. La courbe verte en tirets indique sa réussite sur les 250 images. Avec apprentissage, les pointillés bruns montrent sa réussite sur les 8 à la naissance. Faites glisser le curseur sur la courbe ou utilisez les flèches du clavier. Les dix miniatures partagent la même échelle de 0 à 100 %.
 - La **Matrice de confusion** porte sur l’individu sélectionné dans la liste. Les courbes à côté restent celles des champions. La ligne 8 et la colonne 1 indiquent combien de 8 ont été lus comme des 1. Choisissez une case, puis une vignette pour ouvrir l’image dans le réseau et examiner sa prédiction. La diagonale regroupe les bonnes réponses.
@@ -47,6 +47,35 @@ Dès G0, les élèves des deux stratégies hybrides s’entraînent par défaut 
 Chaque génération réserve les images de sélection, puis puise les lots dans les exemples d’entraînement restants, par rotation des catégories. Les images peuvent resservir après épuisement d’une catégorie. À graine et génération égales, les élèves reçoivent les mêmes lots. Les dessins personnels restent dans la sélection. Aucun gradient d’entraînement ne provient de la validation ou du test.
 
 Le moteur calcule la dérivée de l’entropie croisée sur le graphe réel. Il remonte toutes les branches cachées et met à jour les biais et les poids présents, bornés entre −4 et 4. Un lien coupé reste coupé. Les moments d’Adam repartent de zéro à chaque naissance. La sélection utilise les résultats finaux. La diversité génétique porte sur les poids transmissibles.
+
+### Pourquoi la validation peut-elle baisser ?
+
+Cliquez sur l’écart à côté de **Avant / Après** ou sur **Quelles prédictions ont changé ?** dans **Performances**. Les vignettes distinguent les nouvelles erreurs, les corrections et les images qui changent de mauvaise réponse. Cliquez sur l’une d’elles puis sur **Avant** et **Après** pour comparer les sorties sur le même tracé.
+
+La rétropropagation cherche à réduire la perte sur les lots étudiés. Pour chaque image, l’entropie croisée vaut `−ln(p)`, où `p` est la probabilité attribuée à la bonne réponse. Passer de 55 % à 95 % sur un chiffre déjà bien reconnu réduit la perte et ne change pas le nombre de succès. Une faible variation suffit parfois à inverser les deux premières réponses sur un autre dessin. La perte moyenne peut donc baisser même quand la réussite recule. Les images de validation sont en outre distinctes des lots étudiés.
+
+**Exemple reproductible** avec MNIST, 16 × 16, 12 individus, Lamarck, taux fixes, graine 42, réglages initiaux et aucune correction. Sans duels, à G1000, l’individu n° 12004 réussit 225 images sur 250 avant sa leçon, puis 224. Un seul verdict change, un 7 devient un 9. La perte sur les 128 images de la leçon passe de 0,3692 à 0,3547 et celle sur la validation de 0,4363 à 0,4314. L’inspection recalcule ces mesures à la demande sans modifier le budget ni le génome.
+
+### Conserver et croiser les champions
+
+**Record des champions** donne la meilleure validation finale parmi les champions de G0 jusqu’à la génération affichée. Cliquez sur le record pour retrouver le premier champion à ce niveau et l’essayer sur votre dessin. Le record de l’exemple précédent atteint 92,8 % en G426. La validation sert ici à décrire l’historique. Elle ne sert jamais à désigner les parents. Un maximum sur des centaines d’observations peut être optimiste et ne garantit aucune performance sur des dessins inédits.
+
+Les **duels entre générations** sont facultatifs. Activez-les dans **Nouvelle expérience** ou au présent dans **Chronologie** ou **Reproduction**. À chaque génération suivante, l’ancien champion repasse sans apprentissage le même examen de sélection que les nouveaux individus. Son score d’origine, calculé sur d’autres dessins, reste dans l’historique. Le duel utilise le score du jour, puis la plus faible perte. Une égalité parfaite donne la main au nouveau champion. Le classement et la moyenne de la population courante gardent leur sens.
+
+Si l’ancien gagne, on conserve le réseau intact en dehors de la population. Il devient le second parent d’un seul croisement classique à la génération suivante, tant que les duels restent actifs. On tire le premier parent selon les probabilités habituelles. L’effectif reste inchangé. Darwin et Lamarck transmettent les poids finaux, Baldwin transmet les poids de naissance. Les taux héréditaires suivent le même tirage que dans les autres croisements. Les copies et les duels sont indépendants. Avec Darwin, une copie intacte du champion garantit déjà une performance au moins égale à la sienne sur le nouvel examen.
+
+Sur la même expérience MNIST avec les duels activés dès G0, le n° 339 de G28 bat le n° 354 de G29 sur les 640 images de G29. Le n° 339 contribue à la naissance du n° 365, champion de G30. Choisissez **Moments clés → Premier croisement entre générations**, puis cliquez sur les parents pour les retrouver. La relecture continue suit le parent de la génération immédiatement précédente lors d’un croisement entre générations.
+
+Ouvrez le détail du duel dans **Chronologie** et cliquez sur **Comparer avec et sans duels**. Chaque duel coûte une propagation du champion conservé sur chaque image de sélection. Cette dépense figure dans le budget de calcul. L’axe **Évaluations** compte les individus des populations, sans compter deux fois le champion conservé.
+
+| Graine | Sans duel à 42 GMAC | Avec duels à 42 GMAC | Sans duel à G1000 | Avec duels à G1000 |
+|---|---:|---:|---:|---:|
+| 42 | 89,2 % à G952 | 90,0 % à G924 | 89,6 % | 88,8 % |
+| 43 | 89,2 % à G954 | 89,2 % à G922 | 88,4 % | 87,6 % |
+| 44 | 90,4 % à G964 | 90,0 % à G928 | 90,4 % | 88,4 % |
+| Moyenne | 89,60 % | 89,73 % | 89,47 % | 88,27 % |
+
+Ces résultats donnent la réussite en validation du dernier champion après apprentissage avec les réglages ci-dessus. Pour les deux premières colonnes, entrez **42 000 MMAC** par population et par graine. Les deux dernières colonnes comparent des durées identiques en générations, avec des coûts différents. Les trois graines réutilisent les mêmes 250 images. L’écart change de sens selon le point de comparaison, ce qui justifie de garder les deux modes disponibles.
 
 ### MNIST et résolution d’entrée
 
@@ -90,6 +119,7 @@ Dans cet essai, le champion de Lamarck naît avec une grande partie des acquis d
 Le panneau **Décomposer le budget de calcul** utilise les conventions suivantes. Soit `L` le nombre de connexions présentes, `H` celles dont la source est un neurone caché, `V` le nombre d’images de validation, `S` celui des images de sélection et `B` le nombre d’images d’un lot.
 
 - Chaque individu paie `(S + V) × L` pour les examens finaux.
+- Un duel ajoute `S × L` pour les connexions du champion conservé. Il conserve ses poids et sa validation sans nouvel apprentissage.
 - Pour chaque élève, on ajoute `V × L` pour la validation de naissance.
 - Par lot et par élève, on ajoute `B × L` pour la propagation et `B × (L + H)` pour la rétropropagation. On accumule le gradient de chaque poids et on renvoie l’erreur aux neurones cachés. Les pixels restent fixes.
 - Chaque mise à jour ajoute `L` avec SGD ou `3 × L` avec Adam, qui actualise deux moyennes avant de corriger les poids. Le modèle compte les MAC des liens. Les opérations scalaires telles que les divisions et les racines carrées en sont exclues.
@@ -140,13 +170,13 @@ Chaque examen inclut au maximum quatre dessins personnels par catégorie, dont l
 
 Cliquez sur **Score** pour voir le calcul. Le score sur 100 combine la réussite globale (80 %) et le taux de réussite de la classe la moins bien reconnue (20 %). Par exemple, 90 % de réussite globale et 50 % sur la classe la plus faible donnent 82 points. À score égal, la plus petite entropie croisée l’emporte. Un changement d’examen peut faire varier le score d’un même génome.
 
-Par défaut, on copie le champion et l’individu de plus faible perte s’il est différent. Ces copies repassent l’examen. Les autres individus ont chacun deux parents tirés au sort. Tous les candidats participent à chaque tirage, y compris les derniers du classement. Un réseau sans copie et sans enfant ne fait plus partie de la génération suivante. L’historique permet toujours de l’inspecter.
+Par défaut, on copie le champion et l’individu de plus faible perte s’il est différent. Ces copies repassent l’examen. Les autres individus ont chacun deux parents tirés au sort, sauf quand un duel réserve une place de second parent à un ancien champion. Tous les candidats participent à chaque tirage, y compris les derniers du classement. Un réseau sans copie et sans enfant ne fait plus partie de la génération suivante. L’historique permet toujours de l’inspecter.
 
-La probabilité du premier parent combine trois parts. Par défaut, 20 % sont répartis à égalité, 40 % selon le rang au score et 40 % selon le rang à la perte (la plus faible en premier). Dans chaque classement, le poids du rang `r` (compté à partir de zéro) vaut `2^(-12 × r / effectif)` avant normalisation. Il est donc divisé par deux tous les douzièmes de la population, soit un rang pour 12 individus ou deux rangs pour 24. Cette règle conserve la pression de sélection à des rangs relatifs comparables. Les ex æquo se partagent les poids des places occupées. Pour le second parent, on exclut le premier et on ramène les poids restants à 100 %. Pour chaque nouvel enfant, tous les candidats sont de nouveau disponibles. La validation et le test restent hors du calcul.
+La probabilité du premier parent combine trois parts. Par défaut, 20 % sont répartis à égalité, 40 % selon le rang au score et 40 % selon le rang à la perte (la plus faible en premier). Dans chaque classement, le poids du rang `r` (compté à partir de zéro) vaut `2^(-12 × r / effectif)` avant normalisation. Il est donc divisé par deux tous les douzièmes de la population, soit un rang pour 12 individus ou deux rangs pour 24. Cette règle conserve la pression de sélection à des rangs relatifs comparables. Les ex æquo se partagent les poids des places occupées. Lors du tirage du second parent, on exclut le premier et on ramène les poids restants à 100 %. Pour chaque nouvel enfant, tous les candidats sont de nouveau disponibles. La validation et le test restent hors du calcul.
 
 Au présent, le curseur **Part uniforme** règle la fraction distribuée à parts égales. À 0 %, les seuls rangs déterminent les probabilités et chaque individu garde une chance. À 100 %, tous les réseaux ont les mêmes chances. Décochez **Conserver les meilleurs** pour obtenir uniquement des croisements. Ces réglages s’appliquent aux prochains tirages du jeu courant. L’historique garde les réglages et résultats de chaque tirage.
 
-La colonne **Au moins 1 enfant** tient compte des deux rôles et de tous les croisements, hors copies. Si la chance de participer à un croisement vaut `q`, celle de participer au moins une fois sur `n` croisements vaut `1 − (1 − q)ⁿ`. Par exemple, avec un tirage uniforme et sans copies, chaque parent a 2 chances sur 12 par croisement et environ 88,8 % de chances de participer au moins une fois sur les 12 croisements.
+La colonne **Au moins 1 enfant** tient compte des deux rôles et de tous les croisements, hors copies. Si la chance de participer à un croisement vaut `q`, celle de participer au moins une fois sur `n` croisements vaut `1 − (1 − q)ⁿ`. Si un ancien champion a une place de second parent réservée, la chance de participer pour un candidat actuel vaut `1 − (1 − q)ⁿ⁻¹ × (1 − p)`, où `p` est sa probabilité d’être premier parent. Par exemple, avec un tirage uniforme sans copies ni duels, chaque parent a 2 chances sur 12 par croisement et environ 88,8 % de chances de participer au moins une fois sur les 12 croisements.
 
 Le croisement combine les poids directs, les biais et les branches cachées en utilisant des identifiants de neurones héritables. L’effet d’une connexion peut dépendre des autres connexions du réseau. Cette interaction entre gènes s’appelle **épistasie**. Donner une chance aux réseaux mal classés permet d’essayer d’autres combinaisons. La réussite d’un descendant ne suffit pas à démontrer une interaction précise.
 
@@ -236,6 +266,7 @@ Les deux jeux synthétiques sont générés par [train.py](train.py) avec variat
 - [src/evolution.mjs](src/evolution.mjs) implémente la génétique et l’évaluation des graphes. [src/exams.mjs](src/exams.mjs) prépare les examens. [src/timeline.mjs](src/timeline.mjs) pilote le classement, la généalogie et la lecture. [src/performance.mjs](src/performance.mjs) affiche les courbes et la matrice.
 - [src/selection.mjs](src/selection.mjs) calcule les probabilités et tire les deux parents. [src/reproduction.mjs](src/reproduction.mjs) compare les probabilités aux enfants et aux copies enregistrés dans la chronologie.
 - [src/mutations.mjs](src/mutations.mjs) gère les probabilités héréditaires. [src/mutationControls.mjs](src/mutationControls.mjs) retrace leur origine et montre les modifications réellement observées à la naissance.
+- [src/champions.mjs](src/champions.mjs) présente le record de validation, les duels et les croisements entre générations.
 - [src/trials.mjs](src/trials.mjs) exécute les essais et aligne les budgets. [src/comparison.mjs](src/comparison.mjs) pilote le comparateur.
 - [src/learning.mjs](src/learning.mjs) gère les lots, la rétropropagation et le coût de l’apprentissage des graphes évolutifs. [src/network.mjs](src/network.mjs) contient le calcul numérique des réseaux denses du cours.
 - [src/diagram.mjs](src/diagram.mjs), [src/drawing.mjs](src/drawing.mjs) et [src/replay.mjs](src/replay.mjs) gèrent le réseau, le dessin et la relecture.
@@ -247,7 +278,7 @@ Pour reconstruire uniquement l’interface, la bibliothèque standard de Python 
 ```bash
 python3 build.py
 node test.cjs
-node --test tests/evolution.mjs tests/mnist.mjs tests/learning.mjs tests/mutations.mjs
+node --test tests/evolution.mjs tests/mnist.mjs tests/learning.mjs tests/mutations.mjs tests/champions.mjs
 ```
 
 Les tests Node vérifient les données, les prédictions, les gradients par différences finies, l’entraînement et la normalisation des tracés. Ils comparent aussi les probabilités de reproduction aux fréquences observées sur 20 000 tirages de générations et contrôlent les généalogies. Ils écrivent les 360 vecteurs de probabilités des chiffres dans `pred.json`.
@@ -261,7 +292,7 @@ python -m pip install -r requirements.txt
 python train.py
 python train.py --mnist
 node test.cjs
-node --test tests/evolution.mjs tests/mnist.mjs tests/learning.mjs tests/mutations.mjs
+node --test tests/evolution.mjs tests/mnist.mjs tests/learning.mjs tests/mutations.mjs tests/champions.mjs
 ```
 
 Pour tester les interactions dans Chrome, lancez `python3 -m http.server 8726 --bind 127.0.0.1` puis, dans un autre terminal à la racine du dépôt, avec Node.js et npm :
@@ -280,6 +311,7 @@ npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/ene
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/learning.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/strategies.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/mutations.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/champions.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/performance.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/corrections.js
 npx --yes --package @playwright/cli playwright-cli close
