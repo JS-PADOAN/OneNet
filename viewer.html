@@ -95,6 +95,7 @@
         </label>
           <button class="evo-only" id="gridButton" aria-haspopup="dialog" title="Changer la résolution d’entrée"><span id="activeGrid"></span><svg><use href="#down"/></svg></button>
           <button class="evo-only" id="strategyButton" aria-haspopup="dialog" title="Choisir la stratégie d’évolution"><span id="activeStrategy"></span><svg><use href="#down"/></svg></button>
+          <button class="evo-only" id="mutationButton" aria-haspopup="dialog" title="Observer les taux de mutation"><svg><use href="#dna"/></svg><span id="activeMutation"></span></button>
           <button class="evo-only" id="openMnist" title="Ouvrir les 70 000 chiffres de MNIST">MNIST<svg><use href="#arrow"/></svg></button>
         </h1>
         <small id="dataError" role="alert" hidden>Chargement impossible. Ouvre le fichier complet dans un navigateur récent.</small>
@@ -240,6 +241,7 @@
         </div>
         <canvas id="classCurve" role="slider" aria-label="Génération sur la courbe de validation" aria-valuemin="0" tabindex="0"></canvas>
         <small id="trackingHint"></small>
+        <button class="quiet" id="errorMilestone" hidden></button>
       </section>
       <section class="panel" id="confusion">
         <div class="line">
@@ -406,6 +408,7 @@
     <form method="dialog" class="line">
       <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer les populations</h2>
       <button type="button" class="quiet" id="strategyPreset" title="Même résolution et même effectif que ta chronologie">Comparer les 3 stratégies</button>
+      <button type="button" class="quiet" id="mutationPreset" title="Garder la stratégie, la résolution et l’effectif de ta chronologie">Taux fixes ou héréditaires</button>
       <button type="button" class="quiet" id="toggleThird" aria-controls="groupC"></button>
       <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
     </form>
@@ -417,21 +420,30 @@
           <label>Effectif<input type="number" id="sizeA" aria-label="Effectif A" required></label>
           <label>Résolution<select id="sideA" aria-label="Résolution A"></select></label>
           <small id="estimateA"></small>
-          <label class="armStrategy">Stratégie<select id="strategyA" aria-label="Stratégie A"></select></label>
+          <div class="armGenetics">
+            <label>Stratégie<select id="strategyA" aria-label="Stratégie A"></select></label>
+            <label>Taux de mutation<select id="mutationA" aria-label="Taux de mutation A"></select></label>
+          </div>
         </div>
         <div class="armB" id="groupB">
           <strong>B</strong><canvas id="previewB" aria-label="Grille B"></canvas>
           <label>Effectif<input type="number" id="sizeB" aria-label="Effectif B" required></label>
           <label>Résolution<select id="sideB" aria-label="Résolution B"></select></label>
           <small id="estimateB"></small>
-          <label class="armStrategy">Stratégie<select id="strategyB" aria-label="Stratégie B"></select></label>
+          <div class="armGenetics">
+            <label>Stratégie<select id="strategyB" aria-label="Stratégie B"></select></label>
+            <label>Taux de mutation<select id="mutationB" aria-label="Taux de mutation B"></select></label>
+          </div>
         </div>
         <div class="armC" id="groupC">
           <strong>C</strong><canvas id="previewC" aria-label="Grille C"></canvas>
           <label>Effectif<input type="number" id="sizeC" aria-label="Effectif C" required></label>
           <label>Résolution<select id="sideC" aria-label="Résolution C"></select></label>
           <small id="estimateC"></small>
-          <label class="armStrategy">Stratégie<select id="strategyC" aria-label="Stratégie C"></select></label>
+          <div class="armGenetics">
+            <label>Stratégie<select id="strategyC" aria-label="Stratégie C"></select></label>
+            <label>Taux de mutation<select id="mutationC" aria-label="Taux de mutation C"></select></label>
+          </div>
         </div>
       </div>
       <details class="lessonSettings" id="trialLesson" hidden></details>
@@ -458,6 +470,7 @@
           <select id="trialView" aria-label="Courbes à comparer" hidden>
             <option value="learning">Avant et après</option>
             <option value="diversity">Après et diversité</option>
+            <option value="rates">Validation et mutations</option>
           </select>
           <select id="trialClass" aria-label="Catégorie de validation"></select>
           <select id="trialSample" aria-label="Essai à afficher"></select>
@@ -475,7 +488,8 @@
           <canvas id="trialPerformance" aria-label="Réussite des champions en validation"></canvas>
         </section>
         <section id="distancePlot">
-          <div class="line"><h3>Diversité génétique</h3>
+          <div class="line"><h3 id="distanceTitle">Diversité génétique</h3>
+            <select id="trialRate" aria-label="Taux de mutation moyen" hidden></select>
             <select id="trialMetric" aria-label="Mesure de diversité"><option value="weights">Poids directs</option><option value="neurons">Neurones cachés</option></select>
           </div>
           <div class="trialValues" id="trialDistances"><span class="armA"></span><span class="armB"></span><b></b></div>
@@ -507,6 +521,44 @@
       <p>« Génération » place les réseaux au même âge. « Évaluations » les compare aux multiples communs du nombre d’individus évalués. Plus la grille est grande, plus chaque évaluation coûte de calcul.</p>
       <p>Les essais utilisent les réglages de reproduction et les corrections en vigueur au lancement dès G0. Les générations passées de ta chronologie peuvent donc différer. Les essais s’arrêtent au plafond de calcul ou à la génération cible, au plus tard à G1000, même après un sans-faute.</p>
     </details>
+  </dialog>
+  <dialog id="mutationDetail" aria-labelledby="mutationTitle">
+    <form method="dialog" class="line">
+      <h2 id="mutationTitle"><svg><use href="#dna"/></svg>Taux de mutation</h2>
+      <span id="mutationBadge"></span>
+      <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
+    </form>
+    <p id="mutationIntro"></p>
+    <div id="rateTime">
+      <strong id="rateGeneration"></strong>
+      <input type="range" min="0" value="0" id="rateSlider" aria-label="Génération à observer">
+      <select id="rateMember" aria-label="Individu à examiner"></select>
+    </div>
+    <div id="rateBoard">
+      <section>
+        <div class="rateRow" id="rateHeader"><span>Mutation</span><span id="rateValueTitle">Individu</span><span>Moyenne</span></div>
+        <div id="rateList" role="group" aria-label="Probabilité à suivre"></div>
+      </section>
+      <section id="rateStudy">
+        <h3 id="rateName"></h3>
+        <p id="rateMeaning"></p>
+        <div id="rateHistory">
+          <div class="curve-key"><span id="rateChampion"></span><span id="ratePopulation"></span></div>
+          <canvas id="rateCurve" aria-label="Taux du champion et moyenne de la population par génération"></canvas>
+        </div>
+        <div id="rateFamily"></div>
+        <p id="rateOrigin"></p>
+        <div id="rateExample">
+          <strong>Pourquoi le nombre de mutations varie-t-il ?</strong>
+          <p>Avec un taux de 20 % et 100 poids éligibles, chaque poids a une chance sur cinq de changer. On s’attend à 20 modifications en moyenne. Un enfant peut en avoir 16 et son frère 23.</p>
+        </div>
+        <div id="rateAudit"><strong id="rateChild"></strong><p id="rateObserved"></p></div>
+      </section>
+    </div>
+    <div class="actions">
+      <button class="btn" id="changeMutation" type="button"></button>
+      <button class="btn primary" id="compareMutation" type="button">Comparer les deux modes<svg><use href="#arrow"/></svg></button>
+    </div>
   </dialog>
   <dialog id="diversityDetail" aria-labelledby="diversityTitle">
     <form method="dialog" class="line"><h2 id="diversityTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
@@ -581,6 +633,8 @@
       <label>Stratégie <select id="runStrategy"></select></label>
       <small id="strategyHint"></small>
       <details class="lessonSettings" id="runLesson" hidden></details>
+      <label>Taux de mutation <select id="mutationMode"></select></label>
+      <small id="mutationHint"></small>
       <label>Individus par génération <input type="number" id="populationSize" step="1" required aria-describedby="sizeHint"></label>
       <small id="sizeHint">De 4 à 64 individus, pour toute l’expérience.</small>
       <label>Résolution d’entrée <select id="inputSide"></select></label>
@@ -606,6 +660,8 @@
     <p>Les sept leçons sont accessibles dans l’ordre de ton choix. Chaque leçon propose une expérience. Le bouton de fin de leçon marque ta progression. Le thème et le parcours sont enregistrés dans ce navigateur si le stockage local est disponible. Les activités du cours ne modifient pas tes modèles.</p>
     <h3 id="evoHelp">Suivre la neuroévolution</h3>
     <p>Un individu peut-il transmettre ce qu’il apprend ? Clique sur « Darwin » près de la résolution pour choisir une stratégie. Darwin évolue par reproduction et mutation. Lamarck apprend avant la sélection et transmet ses poids corrigés. Baldwin apprend aussi, mais transmet ses poids de naissance.</p>
+    <p>Une lignée peut-elle apprendre à moins muter ? Clique sur « Taux fixes », puis « Essayer les taux héréditaires ». Repars de zéro pour donner à chaque fondateur ses propres taux. Avance de dix générations, ouvre « Taux héréditaires » et sélectionne un enfant issu d’un croisement. Clique sur un taux, puis sur le parent qui l’a transmis. Qu’est-ce qui a changé ?</p>
+    <p>Avec « Comparer les deux modes », garde les mêmes réseaux de départ et le même budget de calcul. Dans « Validation et mutations », suis le taux moyen des poids directs. Une baisse du taux s’accompagne-t-elle toujours d’une meilleure réussite ? Change de graine pour vérifier.</p>
     <p>Choisis Lamarck puis un individu. Alterne « Avant » et « Après » pour comparer ses prédictions sur le même dessin. Dans « Performances », compare sa matrice aux deux étapes. La courbe en pointillés bruns montre le champion à sa naissance, avant la leçon de cette génération.</p>
     <p>Dans « Comparer les populations », clique sur « Comparer les 3 stratégies » puis sur « Comparer ». Les fondateurs partent avec les mêmes poids pour chaque graine. Lamarck et Baldwin apprennent sur les mêmes lots. À G0, leurs résultats coïncident. Passe à G1 pour voir l’effet de l’héritage.</p>
     <p>Reviens à « Calcul égal ». Combien de générations chaque population peut-elle financer ? « Décomposer le budget de calcul » détaille le coût de la validation de naissance, de la propagation des lots, de la rétropropagation et des mises à jour. Pour voir le gain moyen de tous les individus, choisis « Population · moyenne ».</p>
@@ -613,6 +669,7 @@
     <p>Dans la chronologie, clique sur l’éclair pour connaître le coût d’une prédiction et celui de la population. Un million de multiplications avec addition vaut 1 MMAC. Les courbes de validation restent indépendantes du coût.</p>
     <p>Clique sur l’effectif à côté de « Population » pour démarrer avec 4 à 64 individus. À la génération 0, chaque réseau relie les pixels de sa grille à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
     <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. La perte départage les ex æquo.</p>
+    <p>Sur les 250 images de validation de MNIST, 225 bonnes réponses donnent exactement 10 % d’erreur. Il en faut 226 pour passer en dessous. « Moments clés » retrouve la première génération qui franchit ce seuil. Un champion ultérieur peut faire moins bien, car le classement utilise l’examen de sélection.</p>
     <p>Par défaut, l’évolution se met en pause dès que le champion réussit toutes les images de sélection et de validation à la même génération. Le bilan mesure ensuite sa réussite sur le test indépendant. Décoche « Arrêt auto » pour laisser défiler les générations. Dans les deux cas, « Bilan » retrouve ce champion et « Moments clés » distingue le premier 100 % en validation de l’objectif atteint. Si tu continues, la pause automatique ne se répète pas pendant cette expérience.</p>
     <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois. Sans copie ni enfant, un individu disparaît de la génération suivante.</p>
     <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>

@@ -1,0 +1,72 @@
+#mutationButton { font-size: 12px; font-weight: 560; gap: 4px; white-space: nowrap; padding: 4px 6px;
+  color: var(--mutation); border-radius: 6px; background: color-mix(in srgb, currentColor 8%, transparent) }
+#mutationButton svg { width: 14px; height: 14px; color: currentColor }
+#mutationButton:hover, #errorMilestone:hover { text-decoration: underline }
+#mutationMode { width: 152px }
+#mutationHint { color: var(--mutation) }
+#errorMilestone { color: var(--secondary); align-self: flex-start; font-size: 12px; text-align: left; margin-top: 3px }
+#mutationDetail { width: min(96%, 940px); max-height: 96dvh; padding: clamp(14px, 2vw, 24px); font-size: 14px }
+#mutationDetail p { text-wrap: pretty; line-height: 1.5 }
+#mutationDetail .line { gap: 10px }
+#mutationDetail .icon { flex: none }
+#mutationBadge { margin-right: auto; font-size: 12px; font-weight: 600; color: var(--mutation);
+  padding: 4px 7px; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px }
+#rateTime { display: flex; gap: 14px; align-items: center; margin: 14px 0 }
+#rateTime strong { min-width: 54px; font-size: 16px; font-variant-numeric: tabular-nums }
+#rateSlider { flex: 1; accent-color: var(--accent) }
+#rateMember { font-size: 13px; padding: 7px; background: var(--panel) }
+#rateBoard { display: grid; grid-template-columns: minmax(335px, 1fr) minmax(0, 1.25fr); gap: 18px }
+#rateBoard > section { min-width: 0 }
+#rateBoard .rateRow { display: grid; grid-template-columns: 1fr 66px 70px; padding: 8px; gap: 6px; width: 100%; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums }
+#rateBoard .rateRow > :first-child { text-align: left }
+#rateBoard .rateRow > :last-child { color: var(--dim) }
+#rateBoard .rateRow b { font-weight: 600 }
+#rateBoard .rateRow:hover { background: var(--bg) }
+#rateBoard .rateRow[aria-pressed=true] { color: var(--accent); background: var(--tint) }
+#rateBoard #rateHeader { font-size: 12px; color: var(--dim); border-bottom: 1px solid var(--line); margin-bottom: 2px }
+#mutationDetail.is-fixed .rateRow { grid-template-columns: 1fr auto }
+#mutationDetail.is-fixed .rateRow > :last-child { display: none }
+#rateStudy { display: flex; flex-direction: column; border: 1px solid var(--line); padding: 16px; border-radius: 12px; background: var(--bg); font-size: 13px }
+#rateStudy h3 { margin: 0; font-size: 17px; color: var(--ink); font-weight: 600 }
+#rateCurve { width: 100%; height: 135px; cursor: crosshair }
+#ratePopulation::before { background: none; height: 0; border-top: 2px dashed var(--secondary) }
+#rateFamily { display: flex; flex-wrap: wrap; gap: 6px }
+#rateFamily:not(:empty) { margin-top: 6px }
+#rateFamily .btn { min-height: 30px; padding: 5px 8px; font-size: 12px; background: var(--panel) }
+#rateFamily .donor { border-color: var(--secondary); color: var(--secondary) }
+#rateStudy #rateOrigin { color: var(--secondary); font-weight: 540 }
+#rateAudit { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line) }
+#rateAudit p { margin: 4px 0 0 }
+#mutationDetail:not(.is-fixed) #rateExample { display: none }
+#rateExample { padding-block: 12px; border-top: 1px solid var(--line) }
+#mutationDetail .actions { justify-content: flex-end; gap: 9px; margin-top: 16px; flex-wrap: wrap }
+#mutationDetail .actions .btn { font-size: 13px }
+#trialRate { max-width: 52% }
+@media (max-width: 800px) {
+  #mutationDetail { font-size: 13px }
+  #rateBoard { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.2fr); gap: 10px }
+  #rateStudy { padding: 12px }
+  #rateBoard .rateRow { padding: 8px 4px; font-size: 12px; gap: 4px; grid-template-columns: 1fr 56px 58px }
+  #rateBoard #rateHeader { font-size: 11px }
+}
+@media (max-width: 680px) {
+  #mutationButton { font-size: 11px }
+  #mutationDetail h2 { font-size: 17px }
+  #rateBoard { display: flex; flex-direction: column-reverse }
+  #rateCurve { height: 118px }
+  #rateList { max-height: 230px; overflow-y: auto }
+  #rateTime { flex-wrap: wrap; gap: 6px }
+  #rateMember { width: 100% }
+  #mutationDetail .actions .btn { width: 100% }
+  #mutationDetail .line { gap: 4px; flex-wrap: wrap }
+  #mutationBadge { margin: 0; font-size: 11px }
+  #mutationDetail .icon { margin-left: auto }
+}
+@media (max-width: 364px) {
+  #mutationBadge { order: 1; flex-basis: 100%; text-align: center }
+}
+@media (max-width: 520px) {
+  #mutationMode { width: 48%; padding-inline: 5px }
+  #strategyPreset, #mutationPreset { font-size: 11px; padding: 5px; flex: 1 1 46% }
+  #populationLab #toggleThird { margin-left: 0 }
+}

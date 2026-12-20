@@ -7,6 +7,8 @@ import { palette } from './themes.mjs'
 import { gridOptions, gridText, reduceImage } from './images.mjs'
 import { normalize } from './network.mjs'
 import { drawThumbnail } from './drawing.mjs'
+import { RATE_KEYS, MUTATION_MODES } from './mutations.mjs'
+import { mutationOptions, mutationPercent, rateLabels, rateScale } from './mutationControls.mjs'
 
 const trialNumber = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
 const trialLetters = ['A', 'B', 'C']
@@ -21,22 +23,26 @@ export function setupComparison(timeline) {
   const slider = get('trialSlider'), third = get('toggleThird')
   const preset = get('strategyPreset'), lesson = lessonControls(get, 'trialLesson'), viewMode = get('trialView')
   const strategyIds = Object.keys(STRATEGIES)
+  const mutationPreset = get('mutationPreset'), rate = get('trialRate')
+  rate.replaceChildren(...RATE_KEYS.map(k => new Option(rateLabels[k][0], k)))
   const arms = trialLetters.map(letter => {
     const size = get('size' + letter), side = get('side' + letter)
     const strategy = get('strategy' + letter)
     strategyOptions(strategy)
+    const mutation = get('mutation' + letter)
+    mutationOptions(mutation)
     size.min = MIN_POPULATION
     size.max = MAX_POPULATION
-    return { size, side, strategy, preview: get('preview' + letter), estimate: get('estimate' + letter) }
+    return { size, side, strategy, mutation, preview: get('preview' + letter), estimate: get('estimate' + letter) }
   })
-  let trial, frame, lastPaint, axis, series, count, source, defaultBudget, hybrid, ledger
+  let trial, frame, lastPaint, axis, series, count, source, defaultBudget, hybrid, ledger, evolvingRates
   limit.max = LAST_GENERATION
 
   function settings() {
     const active = arms.slice(0, count)
     return {
       sizes: active.map(a => +a.size.value), sides: active.map(a => +a.side.value),
-      strategies: active.map(a => a.strategy.value), learning: lesson.read(),
+      strategies: active.map(a => a.strategy.value), mutations: active.map(a => a.mutation.value), learning: lesson.read(),
       seed: +seed.value, repeats: +repeats.value, limit: +limit.value,
       budget: mode.value === 'energy' ? +budget.value * 1e6 : null
     }
@@ -46,7 +52,7 @@ export function setupComparison(timeline) {
     if (!trial) return false
     const s = settings()
     return trial.sizes.length === count && s.sizes.every((n, i) => trial.sizes[i] === n && trial.sides[i] === s.sides[i]) &&
-      trial.plans.every((p, i) => p.strategy === s.strategies[i]) &&
+      trial.plans.every((p, i) => p.strategy === s.strategies[i] && p.mutation === s.mutations[i]) &&
       (!hybrid || Object.keys(DEFAULT_LESSON).every(k => trial.plans[0][k] === s.learning[k])) &&
       trial.seeds[0] === s.seed && trial.seeds.length === s.repeats && trial.budget === s.budget &&
       (trial.budget !== null || trial.limit === s.limit)
@@ -54,7 +60,7 @@ export function setupComparison(timeline) {
 
   function preview() {
     const data = timeline.dataset
-    const { sizes, sides, strategies, learning } = settings()
+    const { sizes, sides, strategies, mutations, learning } = settings()
     const costs = []
     const energy = mode.value === 'energy'
     get('budgetLabel').hidden = !energy
@@ -63,8 +69,9 @@ export function setupComparison(timeline) {
     third.textContent = count === 2 ? '+ Ajouter C' : '− Retirer C'
     third.setAttribute('aria-expanded', count === 3)
     arms.forEach(({ size, side, strategy, preview, estimate }, i) => {
-      const duplicate = sizes.some((n, j) => j < i && n === sizes[i] && sides[j] === sides[i] && strategies[j] === strategies[i])
-      size.setCustomValidity(duplicate ? 'Change la stratégie, la résolution ou l’effectif.' : '')
+      const duplicate = sizes.some((n, j) => j < i && n === sizes[i] && sides[j] === sides[i] &&
+        strategies[j] === strategies[i] && mutations[j] === mutations[i])
+      size.setCustomValidity(duplicate ? 'Change le mode de mutation, la stratégie, la résolution ou l’effectif.' : '')
       if (i >= count) return
       strategy.title = strategyNotes[strategy.value]
       const n = +side.value
@@ -87,10 +94,12 @@ export function setupComparison(timeline) {
 
   function controls() {
     const running = frame != null, same = sameSettings()
-    for (const field of [seed, repeats, mode, third, preset]) field.disabled = running
+    for (const field of [seed, repeats, mode, third, preset, mutationPreset]) field.disabled = running
     budget.disabled = running || mode.value !== 'energy'
     limit.disabled = running || mode.value === 'energy'
-    arms.forEach(({ size, side, strategy }, i) => { size.disabled = side.disabled = strategy.disabled = running || i >= count })
+    arms.forEach(({ size, side, strategy, mutation }, i) => {
+      size.disabled = side.disabled = strategy.disabled = mutation.disabled = running || i >= count
+    })
     lesson.show(arms.slice(0, count).some(a => a.strategy.value !== 'darwin'), running)
     start.textContent = running ? 'Pause' : !same ? 'Comparer' : trial.done ? 'Terminé' : 'Reprendre'
     start.disabled = !running && same && trial.done
@@ -113,15 +122,16 @@ export function setupComparison(timeline) {
       const at = series[i].x
       return axis === 'energy' ? trialNumber(at / 1e6) : axis === 'count' ? trialNumber(at) : 'G' + at
     }
-    const plot = (canvas, legend, read) => {
+    const plot = (canvas, legend, read, rates = false) => {
       const curves = values.map((value, i) => {
-        legend.children[i].textContent = trialLetters[i] + ' · ' + rateText(read(value))
+        legend.children[i].textContent = trialLetters[i] + ' · ' + (rates ? mutationPercent : rateText)(read(value))
         return [k => read(series[k].values[i]), strokes[i], dashes[i]]
       })
       const delta = read(values[1]) - read(values[0])
       legend.lastElementChild.textContent = 'B − A = ' + gainText(0, delta)
       legend.lastElementChild.hidden = values.length === 3
-      drawHistory(canvas, tip, index, colors, curves, true, tickLabel, axis === 'energy')
+      const ceiling = rates ? rateScale(series.reduce((peak, point) => Math.max(peak, ...point.values.map(read)), 0)) : 1
+      drawHistory(canvas, tip, index, colors, curves, true, tickLabel, axis === 'energy', ceiling)
     }
     const before = m => grade.value === 'all' ? m.beforeValidation : grade.value === 'mean' ? m.beforeMean : m.beforeRecall[+grade.value]
     const after = m => grade.value === 'all' ? m.validation : grade.value === 'mean' ? m.mean : m.recall[+grade.value]
@@ -131,15 +141,24 @@ export function setupComparison(timeline) {
     get('trialTarget').textContent = grade.value === 'mean' ? 'Population' : 'Champion'
     if (learning) plot(get('trialBeforeCurve'), get('trialBeforeScores'), before)
     plot(get('trialPerformance'), get('trialScores'), after)
-    if (!learning) plot(get('trialDiversity'), get('trialDistances'), m => m[metric.value])
+    const comparingRates = viewMode.value === 'rates'
+    if (!learning) {
+      metric.hidden = comparingRates
+      rate.hidden = !comparingRates
+      get('distanceTitle').textContent = comparingRates ? 'Taux de mutation moyen' : 'Diversité génétique'
+      get('trialDiversity').setAttribute('aria-label', get('distanceTitle').textContent)
+      plot(get('trialDiversity'), get('trialDistances'), comparingRates ?
+        m => m.meanRates[rate.value] : m => m[metric.value], comparingRates)
+    }
     values.forEach((value, i) => {
       const size = trial.sizes[i], box = get('trialCosts').children[i]
       const last = value.lastIndex ?? value.index
       const generation = 'G' + value.index + (last > value.index ? '–' + last : '')
       const attempts = last === value.index ? trialNumber((value.index + 1) * size) + ' évaluations' : 'selon la graine'
       const strategy = STRATEGIES[trial.plans[i].strategy]
+      const method = evolvingRates ? 'Taux ' + MUTATION_MODES[trial.plans[i].mutation].toLowerCase() + ' · ' : ''
       box.firstChild.textContent = trialLetters[i] + ' · ' + (hybrid ? strategy + ' · ' : '') +
-        size + ' individus · ' + generation + (hybrid ? '' : ' · ' + attempts)
+        method + size + ' individus · ' + generation + (hybrid ? '' : ' · ' + attempts)
       box.children[1].textContent = gridText(trial.sides[i]) + ' · ' + macText(value.spent)
       box.children[2].textContent = trialNumber(value.connections) + ' MAC par image' +
         (axis === 'energy' ? ' · ' + trialNumber(100 * value.spent / x) + ' % du budget' : '')
@@ -166,7 +185,9 @@ export function setupComparison(timeline) {
       ' Moyennes sur ' + trial.seeds.length + ' graines, coûts par essai.'
     const matched = grade.value === 'mean' ? 'Moyenne des mêmes individus avant et après.' :
       'Les deux mesures suivent le même champion, choisi après apprentissage.'
-    get('trialInsight').textContent = (hybrid ? matched + ' ' : '') + cost + hint
+    const reference = comparingRates && rate.value === 'direct' && trial.plans.some(p => p.mutation === 'fixed') ?
+      'Le taux fixe de 3,84 % est la moyenne théorique des régimes à 1,4 % et 7,5 %. ' : ''
+    get('trialInsight').textContent = reference + (learning ? matched + ' ' : '') + cost + hint
     timeline.energy.trial(values.map((v, i) => ({
       label: trialLetters[i] + ' (' + (hybrid ? STRATEGIES[trial.plans[i].strategy] : gridText(trial.sides[i])) + ')',
       spent: v.spent, connections: v.connections
@@ -219,9 +240,16 @@ export function setupComparison(timeline) {
     series = null
     axis = trial?.budget ? 'energy' : 'generation'
     metric.value = 'weights'
+    rate.value = 'direct'
     hybrid = trial?.plans.some(p => p.strategy !== 'darwin') ?? false
-    viewMode.hidden = get('trialLedger').hidden = get('trialTarget').hidden = !hybrid
-    viewMode.value = hybrid ? 'learning' : 'diversity'
+    evolvingRates = trial?.plans.some(p => p.mutation === 'evolving') ?? false
+    get('trialLedger').hidden = get('trialTarget').hidden = !hybrid
+    viewMode.hidden = !hybrid && !evolvingRates
+    viewMode.options[0].hidden = viewMode.options[0].disabled = !hybrid
+    viewMode.options[1].textContent = hybrid ? 'Après et diversité' : 'Validation et diversité'
+    viewMode.options[2].hidden = viewMode.options[2].disabled = !evolvingRates
+    const contrast = evolvingRates && trial.plans.some(p => p.mutation === 'fixed')
+    viewMode.value = contrast || (!hybrid && evolvingRates) ? 'rates' : hybrid ? 'learning' : 'diversity'
     get('trialPerformanceTitle').textContent = hybrid ? 'Après apprentissage' : 'Validation du champion'
     const classes = timeline.dataset.classes
     grade.replaceChildren(new Option(hybrid ? 'Champion · ensemble' : 'Ensemble', 'all'),
@@ -286,7 +314,8 @@ export function setupComparison(timeline) {
     source = normalize(dataset.samples[0])
     const mnist = dataset.side === 28
     const alternative = population <= MAX_POPULATION / 2 ? population * 2 : Math.floor(population / 2)
-    const custom = suggestedGrid && (suggestedGrid !== side || (suggested && suggested !== population) || suggestedPlan.strategy !== plan.strategy)
+    const custom = suggestedGrid && (suggestedGrid !== side || (suggested && suggested !== population) ||
+      suggestedPlan.strategy !== plan.strategy || suggestedPlan.mutation !== plan.mutation)
     const comparePlans = plan.strategy !== 'darwin'
     count = custom ? 2 : trial?.sizes.length ?? (mnist || comparePlans ? 3 : 2)
     const grids = comparePlans ? [side, side, side] : mnist ? [side === 28 || side === 14 ? 8 : side, 14, 28] :
@@ -307,13 +336,15 @@ export function setupComparison(timeline) {
     arms.forEach((arm, i) => {
       arm.size.value = custom ? sizes[i] : trial?.sizes[i] ?? sizes[i]
       arm.strategy.value = custom ? strategies[i] : trial?.plans[i]?.strategy ?? strategies[i]
+      arm.mutation.value = custom ? (i === 1 ? suggestedPlan.mutation : plan.mutation) : trial?.plans[i]?.mutation ?? plan.mutation
       gridOptions(arm.side, dataset, custom ? grids[i] : trial?.sides[i] ?? grids[i])
     })
     lesson.set(suggestedPlan ?? trial?.plans[0] ?? plan)
     seed.value = trial?.seeds[0] ?? view.run.seed
     limit.value = trial && !trial.budget ? trial.limit : 100
     repeats.value = trial?.seeds.length ?? 3
-    mode.value = (custom ? suggestedGrid !== side || strategies[0] !== strategies[1] : trial ? trial.budget : mnist || comparePlans) ?
+    mode.value = (custom ? suggestedGrid !== side || strategies[0] !== strategies[1] || suggestedPlan.mutation !== plan.mutation :
+      trial ? trial.budget : mnist || comparePlans) ?
       'energy' : 'generation'
     defaultBudget = !trial?.budget
     if (!defaultBudget) budget.value = trial.budget / 1e6
@@ -329,7 +360,7 @@ export function setupComparison(timeline) {
   get('compareFromReset').onclick = () => {
     const size = get('populationSize')
     if (!get('seedForm').reportValidity()) return
-    const plan = { ...timeline.runLesson.read(), strategy: get('runStrategy').value }
+    const plan = { ...timeline.runLesson.read(), strategy: get('runStrategy').value, mutation: get('mutationMode').value }
     get('resetEvo').close()
     open(+size.value, +get('inputSide').value, plan)
     seed.value = get('evoSeed').value
@@ -341,9 +372,23 @@ export function setupComparison(timeline) {
     const { population, side } = timeline.view.run
     arms.forEach((arm, i) => {
       arm.strategy.value = strategyIds[i]
+      arm.mutation.value = timeline.view.run.plan.mutation
       arm.size.value = population
       arm.side.value = side
     })
+    preview()
+  }
+  mutationPreset.onclick = () => {
+    count = 2
+    mode.value = 'energy'
+    const { population, side, plan } = timeline.view.run
+    arms.forEach((arm, i) => {
+      arm.strategy.value = plan.strategy
+      arm.mutation.value = i === 1 ? 'evolving' : 'fixed'
+      arm.size.value = population
+      arm.side.value = side
+    })
+    lesson.set(plan)
     preview()
   }
   dialog.onclose = () => {
@@ -353,8 +398,8 @@ export function setupComparison(timeline) {
   third.onclick = () => {
     count = count === 2 ? 3 : 2
     if (count === 3) {
-      const { sizes, sides, strategies } = settings()
-      if ([0, 1].some(i => sides[i] === sides[2] && sizes[i] === sizes[2] && strategies[i] === strategies[2])) {
+      const { sizes, sides, strategies, mutations } = settings()
+      if ([0, 1].some(i => sides[i] === sides[2] && sizes[i] === sizes[2] && strategies[i] === strategies[2] && mutations[i] === mutations[2])) {
         const available = [...arms[2].side.options].map(o => +o.value).filter(n => !sides.includes(n))
         arms[2].side.value = available.includes(14) ? 14 : available.at(-1)
       }
@@ -364,7 +409,8 @@ export function setupComparison(timeline) {
   }
   form.oninput = e => {
     if (e.target === budget) defaultBudget = false
-    if (arms.some(arm => arm.strategy === e.target || (arm.side === e.target && new Set(settings().sides).size > 1))) mode.value = 'energy'
+    if (arms.some(arm => arm.mutation === e.target || arm.strategy === e.target ||
+        (arm.side === e.target && new Set(settings().sides).size > 1))) mode.value = 'energy'
     preview()
   }
   form.onsubmit = e => {
@@ -386,7 +432,7 @@ export function setupComparison(timeline) {
     slider.value = position
     render()
   }
-  viewMode.onchange = metric.onchange = grade.onchange = render
+  viewMode.onchange = metric.onchange = rate.onchange = grade.onchange = render
   slider.onpointerdown = pause
   slider.oninput = () => {
     const position = slider.value

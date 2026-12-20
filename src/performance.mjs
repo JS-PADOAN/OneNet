@@ -14,8 +14,8 @@ export function curveIndex(canvas, clientX, tip) {
   return Math.round(Math.max(0, Math.min(1, fraction)) * tip)
 }
 
-// All performance and comparison charts have the same 0–100 % scale.
-export function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k => 'G' + k, stairs = false) {
+// Performance stays on a 0–100 % scale. Mutation probabilities can zoom in.
+export function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k => 'G' + k, stairs = false, ceiling = 1) {
   const width = canvas.clientWidth, height = canvas.clientHeight
   if (!width || !height) return
   const ratio = Math.min(2, devicePixelRatio || 1)
@@ -44,7 +44,7 @@ export function drawHistory(canvas, tip, index, colors, series, detail = true, t
     ctx.fillStyle = colors.dim
     for (const v of [0, .25, .5, .75, 1]) {
       line(left, y(v), right, y(v), colors.line)
-      ctx.fillText(classPercent(v), left - 8, y(v) + 4)
+      ctx.fillText(classPercent(v * ceiling), left - 8, y(v) + 4)
     }
     const steps = Math.min(tip, Math.max(1, Math.floor((right - left) / 95)))
     for (let i = 0; i <= steps; i++) {
@@ -61,8 +61,8 @@ export function drawHistory(canvas, tip, index, colors, series, detail = true, t
     ctx.setLineDash(Array.isArray(dashed) ? dashed : dashed ? [5, 3] : [])
     ctx.beginPath()
     for (let i = 0; i <= tip; i++) {
-      if (stairs && i) ctx.lineTo(x(i), y(value(i - 1)))
-      ctx.lineTo(x(i), y(value(i)))
+      if (stairs && i) ctx.lineTo(x(i), y(value(i - 1) / ceiling))
+      ctx.lineTo(x(i), y(value(i) / ceiling))
     }
     ctx.stroke()
     ctx.setLineDash([])
@@ -73,7 +73,7 @@ export function drawHistory(canvas, tip, index, colors, series, detail = true, t
       ctx.fill()
     }
     ctx.beginPath()
-    ctx.arc(x(index), y(value(index)), detail ? 4.5 : 3, 0, 2 * Math.PI)
+    ctx.arc(x(index), y(value(index) / ceiling), detail ? 4.5 : 3, 0, 2 * Math.PI)
     ctx.fillStyle = color
     ctx.fill()
   }
@@ -102,6 +102,10 @@ export class PerformanceView {
       timeline.stop()
       timeline.view.phase = e.target.value
       this.refresh()
+    }
+    get('errorMilestone').onclick = () => {
+      timeline.view.phase = 'after'
+      timeline.seek(timeline.view.firstUnderTen, 0)
     }
     const chart = get('classCurve')
     const scrub = e => timeline.seek(curveIndex(chart, e.clientX, timeline.tip), 0)
@@ -224,7 +228,12 @@ export class PerformanceView {
     })
     select.value = view.rank
     get('matrixSummary').textContent = 'Validation · ' + Math.round(member.validation * sampleSize) +
-      ' / ' + sampleSize + ' · ' + rateText(member.validation) + ' de réussite'
+      ' / ' + sampleSize + ' · ' + rateText(member.validation) + ' de réussite · ' + rateText(1 - member.validation) + ' d’erreur'
+    get('errorMilestone').hidden = view.firstUnderTen == null
+    if (view.firstUnderTen != null) {
+      get('errorMilestone').textContent = 'Sous 10 % d’erreur · ' + view.underTen + ' / ' +
+        (timeline.tip + 1).toLocaleString('fr-FR') + ' générations · Revoir le premier passage à G' + view.firstUnderTen + ' →'
+    }
     this.rows.forEach(({ card, cells, row, rate }, i) => {
       card.children[1].textContent = classPercent(champion.recall[i])
       card.setAttribute('aria-pressed', i === label)
