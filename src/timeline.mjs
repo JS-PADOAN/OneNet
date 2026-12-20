@@ -3,6 +3,7 @@ import { palette } from './themes.mjs'
 import { PER_CLASS } from './exams.mjs'
 import { PerformanceView, points, rateText, countText } from './performance.mjs'
 import { CorrectionBook } from './corrections.mjs'
+import { setupReproduction } from './reproduction.mjs'
 
 function recordMilestones(view, generation) {
   const { members, index } = generation
@@ -14,6 +15,9 @@ function recordMilestones(view, generation) {
   if (generation.personal) record('Premier examen avec tes dessins', winner)
   record('Premier neurone caché', members.find(m => m.hidden))
   record('Premier croisement ciblé', members.find(m => m.focus?.weakest))
+  if (index && winner.parents.length === 2 && winner.parents.includes(view.run.history[index - 1].members.at(-1).id)) {
+    record('Champion issu du dernier classé', winner)
+  }
   record('Première chaîne de neurones', members.find(m => m.depth >= 2))
   record('Trois niveaux cachés', members.find(m => m.depth >= 3))
   record('Premier retrait de neurone', members.find(m => m.events.some(e => e.startsWith('retrait'))))
@@ -36,6 +40,7 @@ export class Timeline {
     this.views = new WeakMap()
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
+    setupReproduction(this)
     this.buttons = Array.from({ length: POPULATION }, (_, rank) => {
       const row = document.createElement('button')
       row.className = 'rank-line'

@@ -22,12 +22,13 @@ Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, ch
 
 - **+1**, **+10** et **+100** avancent dans le temps. La vitesse de lecture va de 0,5 à 50 générations par seconde, selon les performances du navigateur. La flèche de retour au début conserve l’historique.
 - Sélectionnez une ligne de la **Population** pour mettre en pause et voir les scores, la prédiction, les activations et les gradients d’un individu. **Dessiner** permet d’essayer votre propre entrée. **Population** ramène au classement en conservant le dessin.
+- Sous **Population**, ouvrez **Reproduction**. Sélectionnez le dernier réseau puis cliquez sur **Tirer les parents** pour comparer sa probabilité à sa descendance réelle. Les numéros des enfants ouvrent leur réseau. Les flèches permettent de consulter les tirages déjà effectués. Dans **Moments clés**, « Champion issu du dernier classé » apparaît dès que le dernier d’une génération devient l’un des parents du champion suivant.
 - **Héritage** compare le poids de chaque connexion active aux poids des mêmes connexions chez les deux parents. La légende distingue les poids identiques à un seul parent, ceux communs aux deux et ceux nouveaux ou modifiés. Elle exclut les biais et les liens supprimés.
 - Les numéros des parents ouvrent leur génération. **Revoir la lignée** remonte à un fondateur puis rejoue une branche jusqu’à l’individu choisi. À chaque fourche, on suit le parent le mieux classé. Les autres branches restent accessibles via les numéros des parents.
 - La **Chronologie** affiche la réussite du champion et la moyenne de la population sur les mêmes images de validation à chaque génération. Le curseur et les **Moments clés** ouvrent des instantanés exacts. La lecture suit par défaut le champion de chaque génération. Elle ne produit de nouveaux descendants qu’une fois le présent atteint.
 - Dans **Performances**, choisissez par exemple **8**. Chaque point mesure la part des 25 vrais 8 reconnus par le champion de cette génération. Le trait en pointillés indique sa réussite sur les 250 images. Faites glisser le curseur sur la courbe ou utilisez les flèches du clavier. Les dix miniatures partagent la même échelle de 0 à 100 %.
 - La **Matrice de confusion** porte sur l’individu sélectionné dans la liste. Les courbes à côté restent celles des champions. La ligne 8 et la colonne 1 indiquent combien de 8 ont été lus comme des 1. Choisissez une case, puis une vignette pour ouvrir l’image dans le réseau et examiner sa prédiction. La diagonale regroupe les bonnes réponses.
-- Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. La reproduction à l’identique suppose la même graine et les mêmes corrections aux mêmes générations.
+- Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. La reproduction à l’identique suppose la même graine, les mêmes réglages de reproduction et les mêmes corrections aux mêmes générations.
 
 ### Corriger une prédiction
 
@@ -46,6 +47,10 @@ Cliquez sur **Score** pour voir le calcul. Le score sur 100 combine la réussite
 Par défaut, on copie le champion et l’individu de plus faible perte s’il est différent. Ces copies repassent l’examen. Les 10 ou 11 autres individus ont chacun deux parents tirés au sort. Les 12 candidats participent à chaque tirage, y compris les derniers du classement. Un réseau sans copie et sans enfant ne fait plus partie de la génération suivante. L’historique permet toujours de l’inspecter.
 
 La probabilité du premier parent combine trois parts. Par défaut, 20 % sont répartis à égalité, 40 % selon le rang au score et 40 % selon le rang à la perte (la plus faible en premier). Dans chaque classement, le poids est divisé par deux d’un rang au suivant. Les ex æquo se partagent les poids des places occupées. Pour le second parent, on exclut le premier et on ramène les poids restants à 100 %. Pour chaque nouvel enfant, les 12 candidats sont de nouveau disponibles. La validation et le test restent hors du calcul.
+
+Au présent, le curseur **Part uniforme** règle la fraction distribuée à parts égales. À 0 %, les seuls rangs déterminent les probabilités et chaque individu garde une chance. À 100 %, les douze réseaux ont les mêmes chances. Décochez **Conserver les meilleurs** pour obtenir 12 croisements sans copie. Ces réglages s’appliquent aux prochains tirages du jeu courant. L’historique garde les réglages et résultats de chaque tirage.
+
+La colonne **Au moins 1 enfant** tient compte des deux rôles et de tous les croisements, hors copies. Si la chance de participer à un croisement vaut `q`, celle de participer au moins une fois sur `n` croisements vaut `1 − (1 − q)ⁿ`. Par exemple, avec un tirage uniforme et sans copies, chaque parent a 2 chances sur 12 par croisement et environ 88,8 % de chances de participer au moins une fois sur les 12 croisements.
 
 Le croisement combine les poids directs, les biais et les branches cachées en utilisant des identifiants de neurones héritables. L’effet d’une connexion peut dépendre des autres connexions du réseau. Cette interaction entre gènes s’appelle **épistasie**. Donner une chance aux réseaux mal classés permet d’essayer d’autres combinaisons. La réussite d’un descendant ne suffit pas à démontrer une interaction précise.
 
@@ -90,6 +95,7 @@ Les deux jeux synthétiques sont générés par [train.py](train.py) avec variat
 - [viewer.html](viewer.html) et [src/style.css](src/style.css) définissent la page et la mise en forme.
 - [src/course.mjs](src/course.mjs) présente les activités, [src/lessons.mjs](src/lessons.mjs) gère les expériences numériques et [src/course.css](src/course.css) leur mise en page. [src/themes.mjs](src/themes.mjs) coordonne les palettes CSS et les couleurs des canevas.
 - [src/evolution.mjs](src/evolution.mjs) implémente la génétique et l’évaluation des graphes. [src/exams.mjs](src/exams.mjs) prépare les examens. [src/timeline.mjs](src/timeline.mjs) pilote le classement, la généalogie et la lecture. [src/performance.mjs](src/performance.mjs) affiche les courbes et la matrice.
+- [src/selection.mjs](src/selection.mjs) calcule les probabilités et tire les deux parents. [src/reproduction.mjs](src/reproduction.mjs) compare les probabilités aux enfants et aux copies enregistrés dans la chronologie.
 - [src/network.mjs](src/network.mjs) contient le calcul numérique, les gradients et Adam.
 - [src/diagram.mjs](src/diagram.mjs), [src/drawing.mjs](src/drawing.mjs) et [src/replay.mjs](src/replay.mjs) gèrent le réseau, le dessin et la relecture.
 - [src/app.mjs](src/app.mjs) coordonne les sessions, les contrôles et les mises à jour.
@@ -103,7 +109,7 @@ node test.cjs
 node --test tests/evolution.mjs
 ```
 
-Les tests Node vérifient les données, les prédictions, les gradients par différences finies, l’entraînement et la normalisation des tracés. Ils écrivent les 360 vecteurs de probabilités des chiffres dans `pred.json`.
+Les tests Node vérifient les données, les prédictions, les gradients par différences finies, l’entraînement et la normalisation des tracés. Ils comparent aussi les probabilités de reproduction aux fréquences observées sur 20 000 tirages de générations et contrôlent les généalogies. Ils écrivent les 360 vecteurs de probabilités des chiffres dans `pred.json`.
 
 Pour régénérer les données et réentraîner les références, depuis la racine du dépôt, avec Python 3.13 sous macOS ou Linux :
 
@@ -123,6 +129,7 @@ npx --yes --package @playwright/cli playwright-cli open http://127.0.0.1:8726/Di
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/browser.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/course.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/timeline.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/reproduction.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/performance.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/corrections.js
 npx --yes --package @playwright/cli playwright-cli close

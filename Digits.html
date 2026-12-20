@@ -974,6 +974,79 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #performanceBoard p { margin-bottom: 10px }
   #classCurve { min-height: 152px }
 }
+
+#reproduction { color: var(--accent); margin-top: 10px; min-height: 34px; font-size: 12px; padding: 4px 8px }
+#reproduction svg:last-child { margin-left: auto }
+#breeding { width: min(96%, 710px); padding: clamp(14px, 2vw, 24px); max-height: 94dvh }
+#breeding h2 svg { width: 23px; height: 23px }
+#roundTools { margin: 4px 0 12px; gap: 5px; flex-wrap: wrap }
+#roundTools > div { display: flex; align-items: center; gap: 6px }
+#roundLabel { color: var(--accent); font-size: 15px; font-weight: 600 }
+#roundTools .icon { width: 29px; height: 29px; border: 1px solid var(--line); border-radius: 7px }
+#roundTools svg { width: 15px }
+#roundPresent { color: var(--secondary) }
+.breeding-options {
+  background: var(--muted); border-radius: 10px; padding: 12px 16px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px 32px;
+}
+.breeding-options label { font-weight: 550; font-size: 13px; display: flex; align-items: center; gap: 8px }
+#uniformValue { margin-left: auto; font-weight: 650; color: var(--accent) }
+#uniformShare { width: 100%; display: block; margin-top: 5px }
+#keepCopies { cursor: pointer; width: 15px; height: 15px }
+.breeding-options small { display: block; margin: 4px 0 0 23px; font-size: 12px }
+#drawMix { margin: 8px 0; font-size: 12px; color: var(--dim) }
+#odds { width: 100%; border-collapse: collapse; font-size: 13px; text-align: right }
+#odds th, #odds td { padding: 4px 7px }
+#odds th { font-weight: 550 }
+#odds th:first-child { text-align: left }
+#odds thead { font-size: 12px; color: var(--dim); border-bottom: 1px solid var(--line) }
+#odds tbody tr { cursor: pointer }
+#odds tbody tr:hover { background: var(--muted) }
+#odds .selected { color: var(--accent); background: var(--tint) }
+#odds tbody button { color: var(--accent); font-weight: 600 }
+#odds td:nth-child(3) { color: var(--dim) }
+#odds td:nth-child(5) { width: 29% }
+#odds td:nth-child(5) i {
+  display: inline-block; vertical-align: middle; width: calc(100% - 77px); height: 5px;
+  border-radius: 10px; background: linear-gradient(90deg, var(--secondary) var(--chance), var(--line) var(--chance));
+}
+#odds b { display: inline-block; color: var(--secondary); min-width: 77px; font-weight: 550 }
+#familyResult { border-top: 1px solid var(--line); padding: 10px 0; margin-top: 5px; font-size: 13px }
+#parentResult { color: var(--soft); font-weight: 550 }
+#offspring { display: flex; gap: 6px; flex-wrap: wrap; align-items: center }
+#offspring:not(:empty) { margin-top: 7px }
+#offspring button { border-radius: 6px; background: var(--tint); padding: 4px 7px; color: var(--accent); font-size: 12px }
+#offspring button:hover { text-decoration: underline }
+#breedingFooter { gap: 12px; padding-top: 10px; border-top: 1px solid var(--line) }
+#drawSummary { font-size: 12px; text-wrap: pretty }
+#breeding details { margin-top: 12px; font-size: 13px }
+#breeding summary { cursor: pointer; color: var(--secondary); font-weight: 550 }
+@media (max-width: 570px) {
+  #reproduction { font-size: 11px; gap: 4px; padding: 3px; margin-top: 5px; min-height: 29px }
+  #reproduction svg:last-child { display: none }
+  #breeding { padding: 11px }
+  #breeding h2 { font-size: 17px }
+  #roundLabel { font-size: 13px }
+  .breeding-options { grid-template-columns: 1fr; gap: 8px; padding: 10px }
+  .breeding-options label { font-size: 12px }
+  #odds { font-size: 11px }
+  #odds thead { font-size: 10px }
+  #odds th, #odds td { padding: 4px 3px }
+  #odds tr > :nth-child(3) { display: none }
+  #odds td:nth-child(5) { width: auto }
+  #odds td:nth-child(5) i { display: none }
+  #odds b { min-width: 0; white-space: nowrap }
+  #breedingFooter { flex-wrap: wrap; gap: 7px }
+  #makeRound { flex: 1 }
+}
+@media (max-width: 375px) {
+  #odds tr > :nth-child(2), #reproduction svg { display: none }
+}
+@media (max-height: 810px) {
+  #odds td, #odds th { padding-block: 3px }
+  #breeding { padding-block: 12px }
+  #roundTools { margin: 2px 0 8px }
+}
 </style>
 </head>
 <body>
@@ -1095,6 +1168,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         </div>
         <div class="rank-line labels"><span>Individu</span><span title="Neurones cachés">Cachés</span><span>Score / 100</span></div>
         <div id="ranking" role="group" aria-label="Individus classés par score de sélection"></div>
+        <button id="reproduction" class="btn" aria-haspopup="dialog"><svg><use href="#dna"/></svg>Reproduction<svg><use href="#arrow"/></svg></button>
       </section>
       <section class="input panel explore-only">
         <div class="line evo-only" id="inputTools">
@@ -1270,6 +1344,54 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p id="correctionStorage" role="status"></p>
     <button class="btn primary" id="saveCorrection" disabled>Enregistrer la réponse</button>
   </dialog>
+  <dialog id="breeding" aria-labelledby="breedingTitle">
+    <div class="line">
+      <h2 id="breedingTitle"><svg><use href="#dna"/></svg>Reproduction</h2>
+      <form method="dialog"><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
+    </div>
+    <div class="line" id="roundTools">
+      <div>
+        <button id="roundBack" class="icon" aria-label="Tirage précédent"><svg class="flip"><use href="#arrow"/></svg></button>
+        <strong id="roundLabel"></strong>
+        <button id="roundNext" class="icon" aria-label="Tirage suivant"><svg><use href="#arrow"/></svg></button>
+      </div>
+      <button class="quiet" id="roundPresent">Revenir au présent</button>
+    </div>
+    <div class="breeding-options">
+      <div>
+        <label for="uniformShare">Part uniforme <output id="uniformValue" for="uniformShare"></output></label>
+        <input type="range" min="0" max="100" step="5" id="uniformShare">
+      </div>
+      <div>
+        <label><input id="keepCopies" type="checkbox">Conserver les meilleurs</label>
+        <small id="roundSize"></small>
+      </div>
+    </div>
+    <p id="drawMix"></p>
+    <table id="odds">
+      <thead><tr>
+        <th>Individu</th><th>Score</th><th>Perte</th><th>1ᵉʳ parent</th>
+        <th>Au moins 1 enfant</th><th>Enfants</th><th>Copie</th>
+      </tr></thead>
+      <tbody id="oddsBody"></tbody>
+    </table>
+    <div id="familyResult">
+      <strong id="parentResult"></strong>
+      <div id="offspring"></div>
+    </div>
+    <div class="line" id="breedingFooter">
+      <small id="drawSummary" role="status"></small>
+      <button class="btn primary" id="makeRound"></button>
+    </div>
+    <details>
+      <summary>Comment lire ces probabilités ?</summary>
+      <p>« 1ᵉʳ parent » donne la chance de commencer un croisement. Le second parent est tiré avec les mêmes poids, une fois le premier retiré. Les douze candidats reviennent en jeu pour chaque enfant.</p>
+      <p>« Au moins 1 enfant » réunit les deux rôles et tous les croisements de la génération. Plusieurs réseaux peuvent avoir des enfants, les pourcentages de cette colonne peuvent donc dépasser 100 % au total.</p>
+      <p>La part uniforme donne la même chance à chacun. Le reste est réparti à égalité entre le classement au score et celui à la perte, où la plus petite valeur arrive en tête. Dans chaque classement, le poids diminue de moitié par rang. Les ex æquo se partagent les poids de leurs places.</p>
+      <p>« Conserver les meilleurs » copie le champion et, s’il est différent, le réseau de perte minimale. Un réseau peut être copié sans avoir été tiré comme parent. Sans enfant ni copie, sa lignée directe s’arrête ici.</p>
+      <p>Un gène peu utile chez un parent peut devenir précieux avec d’autres gènes. C’est le principe de l’épistasie. Une fois le tirage fait, choisis un enfant puis « Héritage » pour observer ce qu’il a reçu de chaque parent.</p>
+    </details>
+  </dialog>
   <dialog id="scoreDetail" aria-labelledby="scoreTitle">
     <form method="dialog" class="line"><h2 id="scoreTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p>Les douze réseaux passent le même examen. À chaque génération, on tire à nouveau 64 images par catégorie. Sur 16 d’entre elles, on fait varier l’inclinaison, la position et l’épaisseur du trait.</p>
@@ -1285,7 +1407,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p id="resetInfo"></p>
     <form method="dialog" id="seedForm">
       <label>Graine aléatoire <input type="number" id="evoSeed" min="0" max="4294967295" required></label>
-      <p>Les corrections enregistrées seront utilisées dès la génération 0. Une graine reproduit les mêmes générations si les corrections et leur calendrier sont identiques.</p>
+      <p>Les corrections enregistrées seront utilisées dès la génération 0. Les réglages de reproduction reviennent aux valeurs par défaut. Pour reproduire une expérience, utilise la même graine et applique les mêmes réglages et corrections aux mêmes générations.</p>
       <div class="actions"><button type="button" class="btn" id="cancelReset" autofocus>Annuler</button>
       <button class="btn primary" id="resetRun">Repartir de zéro</button></div>
     </form>
@@ -1306,6 +1428,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p>À la génération 0, chacun des 12 réseaux relie les 64 pixels à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
     <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. La perte départage les ex æquo.</p>
     <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement, on tire deux parents distincts parmi les 12, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois. Sans copie ni enfant, un individu disparaît de la génération suivante.</p>
+    <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>
     <p>Une connexion peu utile dans un réseau peut devenir décisive dans un autre. Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Quatre descendants explorent chaque fois une seule sortie. Deux ciblent un point faible du premier parent et deux choisissent une sortie au hasard. Ils recombinent et modifient uniquement ses poids directs et son biais. Les autres descendants peuvent modifier tout le réseau.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
@@ -3676,6 +3799,145 @@ function setupCorrections(timeline, readDrawing, setTarget) {
   }
 }
 
+// reproduction.mjs
+// Do not round a rare event to "impossible", or a likely one to "certain".
+function chanceText(p) {
+  return p < .0005 ? '< 0,1 %' : p >= .9995 ? '> 99,9 %' : rateText(p)
+}
+
+function setupReproduction(timeline) {
+  const { get } = timeline
+  const dialog = get('breeding')
+  const share = get('uniformShare'), copies = get('keepCopies')
+  let index, selected
+
+  const rows = Array.from({ length: POPULATION }, (_, rank) => {
+    const row = get('oddsBody').insertRow()
+    row.innerHTML = '<th scope="row"><button></button></th><td></td><td></td><td></td>' +
+      '<td><i></i><b></b></td><td></td><td></td>'
+    row.onclick = () => {
+      selected = rank
+      renderRound()
+    }
+    return row
+  })
+
+  function showFamily(parent, children, clone, pendingPlan) {
+    const links = get('offspring')
+    links.replaceChildren()
+    const link = (at, m, prefix) => {
+      const button = document.createElement('button')
+      button.textContent = prefix + '#' + m.id
+      button.title = 'Inspecter #' + m.id + ' en G' + at
+      button.onclick = () => {
+        dialog.close()
+        timeline.visit(at, m.id)
+      }
+      links.append(button)
+    }
+    if (pendingPlan) {
+      const forecast = pendingPlan.copies.includes(selected) ?
+        'Copie garantie. Le tirage peut aussi lui donner des enfants.' :
+        chanceText(1 - pendingPlan.chances[selected]) + ' de risque de rester sans descendance en G' + (index + 1) + '.'
+      get('parentResult').textContent = '#' + parent.id + ' · ' + forecast
+      return
+    }
+    const result = !children.length && !clone ? 'Aucun enfant ni copie. Sa lignée directe s’arrête ici.' :
+      !children.length ? 'Son génome est copié, sans croisement.' :
+      'Descendance en G' + (index + 1)
+    get('parentResult').textContent = '#' + parent.id + ' · ' + result
+    link(index, parent, 'Voir ')
+    if (children.length) links.append(' → ')
+    for (const child of children) link(index + 1, child, '')
+    if (clone) link(index + 1, clone, 'Copie ')
+  }
+
+  function renderRound() {
+    const { run } = timeline.view
+    const { members } = run.history[index]
+    const next = run.history[index + 1]
+    // A recorded draw is always read from the generation it produced. The
+    // pending preview uses no random numbers and never changes the history.
+    const plan = next ? next.reproduction : reproductionPlan(members, run.selection)
+    get('roundLabel').textContent = 'G' + index + ' → G' + (index + 1)
+    get('roundBack').disabled = index === 0
+    get('roundNext').disabled = index >= Math.min(timeline.tip, LAST_GENERATION - 1)
+    get('roundPresent').hidden = get('roundNext').disabled
+    share.disabled = copies.disabled = !!next
+    share.value = plan.uniform
+    copies.checked = plan.preserve
+    get('uniformValue').textContent = plan.uniform + ' %'
+    get('roundSize').textContent = countText(plan.copies.length, 'copie', 'copies') + ' · ' + plan.crosses + ' croisements'
+    const part = String((100 - plan.uniform) / 2).replace('.', ',') + ' %'
+    get('drawMix').textContent = plan.uniform === 100 ? 'Tirage uniforme. Les douze candidats ont la même chance.' :
+      plan.uniform + ' % à parts égales · ' + part + ' selon le score · ' + part + ' selon la perte'
+    let parents = 0, eliminated = 0
+    rows.forEach((row, i) => {
+      const m = members[i], cells = row.cells
+      const children = next?.members.filter(c => c.parents.length === 2 && c.parents.includes(m.id)) ?? []
+      const clone = next?.members.find(c => c.parents.length === 1 && c.parents[0] === m.id)
+      if (children.length) parents++
+      else if (!clone) eliminated++
+      const button = row.querySelector('button')
+      button.textContent = '#' + m.id
+      button.setAttribute('aria-pressed', selected === i)
+      row.classList.toggle('selected', selected === i)
+      cells[1].textContent = points(m.fitness)
+      cells[2].textContent = m.loss.toFixed(3).replace('.', ',')
+      cells[3].textContent = chanceText(plan.weights[i])
+      cells[4].querySelector('i').style.setProperty('--chance', plan.chances[i] * 100 + '%')
+      cells[4].querySelector('b').textContent = chanceText(plan.chances[i])
+      cells[5].textContent = next ? children.length : '—'
+      cells[6].textContent = plan.copies.includes(i) ? 'Oui' : 'Non'
+      if (selected === i) showFamily(m, children, clone, next ? null : plan)
+    })
+    get('drawSummary').textContent = next ?
+      'Tirage enregistré · ' + parents + ' parents distincts · ' + countText(eliminated, 'individu sans descendance', 'individus sans descendance') :
+      'Tes réglages s’appliquent à ce tirage et aux suivants. Les copies sont comptées à part.'
+    get('makeRound').textContent = next ? 'Voir G' + (index + 1) : 'Tirer les parents'
+  }
+
+  function viewRound(at) {
+    index = at
+    selected = index === timeline.view.index ? timeline.view.rank : 0
+    if (index + 1 === timeline.view.index) {
+      // When looking back from a child, highlight its lowest-ranked parent.
+      const parents = timeline.member.parents
+      selected = timeline.view.run.history[at].members.findLastIndex(m => parents.includes(m.id))
+    }
+    renderRound()
+  }
+
+  get('reproduction').onclick = () => {
+    timeline.stop()
+    viewRound(Math.min(timeline.view.index, LAST_GENERATION - 1))
+    dialog.querySelector('details').open = false
+    dialog.showModal()
+    dialog.scrollTop = 0
+  }
+  get('roundBack').onclick = () => viewRound(index - 1)
+  get('roundNext').onclick = () => viewRound(index + 1)
+  get('roundPresent').onclick = () => viewRound(Math.min(timeline.tip, LAST_GENERATION - 1))
+  share.oninput = copies.onchange = () => {
+    if (index !== timeline.tip) return
+    timeline.view.run.selection = { uniform: +share.value, preserve: copies.checked }
+    renderRound()
+  }
+  get('makeRound').onclick = () => {
+    if (index < timeline.tip) {
+      dialog.close()
+      timeline.seek(index + 1, 0)
+      return
+    }
+    // A preview reached with the dialog arrows may be ahead of the main
+    // timeline cursor. Continue from the present, never fork a recorded run.
+    timeline.seek(index, 0)
+    timeline.move()
+    timeline.refresh()
+    renderRound()
+  }
+}
+
 // timeline.mjs
 function recordMilestones(view, generation) {
   const { members, index } = generation
@@ -3687,6 +3949,9 @@ function recordMilestones(view, generation) {
   if (generation.personal) record('Premier examen avec tes dessins', winner)
   record('Premier neurone caché', members.find(m => m.hidden))
   record('Premier croisement ciblé', members.find(m => m.focus?.weakest))
+  if (index && winner.parents.length === 2 && winner.parents.includes(view.run.history[index - 1].members.at(-1).id)) {
+    record('Champion issu du dernier classé', winner)
+  }
   record('Première chaîne de neurones', members.find(m => m.depth >= 2))
   record('Trois niveaux cachés', members.find(m => m.depth >= 3))
   record('Premier retrait de neurone', members.find(m => m.events.some(e => e.startsWith('retrait'))))
@@ -3709,6 +3974,7 @@ class Timeline {
     this.views = new WeakMap()
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
+    setupReproduction(this)
     this.buttons = Array.from({ length: POPULATION }, (_, rank) => {
       const row = document.createElement('button')
       row.className = 'rank-line'
