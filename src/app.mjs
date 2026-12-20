@@ -143,22 +143,22 @@ function render() {
   const blank = !x.some(Boolean)
   const spatial = evolving && timeline.spatial
   document.body.classList.toggle('spatial', spatial)
+  const phase = evolving && showGenes && !spatial ? 'birth' : timeline.view?.phase
+  if (evolving) {
+    $('atBirth').setAttribute('aria-pressed', phase === 'birth')
+    $('afterLesson').setAttribute('aria-pressed', phase === 'after')
+  }
   if (spatial) {
     const expected = validationTarget ?? (sample >= 0 && pad.example ? data.labels[sample] : null)
     $('signalTarget').textContent = expected == null ? 'Dessin' :
       (validationTarget == null ? 'Cible ' : 'Validation · ') + data.classes[expected]
-    const trace = volume.display(timeline.member, x, data.classes, timeline.playing)
+    const trace = volume.display(timeline.member, x, data.classes, timeline.playing, phase)
     prediction = blank ? -1 : trace.prediction
     showPrediction(trace.probabilities)
     return
   }
   volume.clear()
-  const phase = evolving && showGenes ? 'birth' : timeline.view?.phase
   const graph = evolving ? inspectGenome(timeline.member, x, target, phase) : null
-  if (graph) {
-    $('atBirth').setAttribute('aria-pressed', phase === 'birth')
-    $('afterLesson').setAttribute('aria-pressed', phase === 'after')
-  }
   if (graph && showGenes) timeline.inheritance(graph)
   const values = graph?.layers ?? (blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x))
   if (blank && graph) values.forEach(layer => layer.fill(0))

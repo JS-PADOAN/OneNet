@@ -38,12 +38,13 @@
   #learningCosts { font-size: 11px; padding: 6px }
 }
 
-#strategyPreset { margin-left: auto; color: var(--secondary); background: color-mix(in srgb, currentColor 8%, transparent);
+#strategyPreset { margin-left: auto }
+#strategyPreset, #mutationPreset { color: var(--secondary); background: color-mix(in srgb, currentColor 8%, transparent);
   padding: 7px 10px; font-size: 13px; font-weight: 580 }
-#strategyPreset:hover { text-decoration: underline }
+#strategyPreset:hover, #mutationPreset:hover { text-decoration: underline }
 #populationLab #toggleThird { margin-left: 4px }
-#trialGroups .armStrategy { display: flex; grid-column: 1/-1; align-items: center; gap: 8px; margin-top: 3px }
-#trialGroups .armStrategy select { flex: 1; background: var(--panel); font-weight: 580; color: var(--ink); margin-top: 0 }
+#trialGroups .armGenetics { display: grid; grid-column: 1/-1; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 8px; margin-top: 2px }
+#trialGroups .armGenetics select { font-weight: 580; color: var(--ink) }
 .trialFilters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
 #trialCosts b { order: -1; font-variant-numeric: tabular-nums; white-space: pre-wrap; font-size: 14px; font-weight: 610 }
 #trialCosts span { order: -2 }
@@ -65,13 +66,12 @@
   #populationLab #trialTools { padding-block: 8px }
   #populationLab #trialProgress { margin: 8px 0 }
 }
-@media (min-width: 591px) and (max-width: 790px) {
-  #trialGroups > div { grid-template-columns: 15px auto 1fr 1.25fr 1.25fr 1.35fr; gap: 6px 9px }
-  #trialGroups .armStrategy { grid-column: auto; display: block; margin: 0 }
-  #trialGroups .armStrategy select { margin-top: 3px }
+@media (min-width: 650px) and (max-width: 790px) {
+  #trialGroups > div { grid-template-columns: 15px auto .75fr 1fr 1fr 2.4fr; gap: 6px 9px }
+  #trialGroups .armGenetics { grid-column: auto; margin: 0 }
 }
-@media (max-width: 690px) {
-  #strategyPreset { order: 2; margin-left: 0; font-size: 12px }
+@media (max-width: 910px) {
+  #strategyPreset, #mutationPreset { order: 2; margin-left: 0; font-size: 12px }
   #populationLab #toggleThird { order: 3; margin-left: auto; width: auto; font-size: 12px }
   #labTitle { flex: 1 1 80% }
   #trialCosts b { grid-column: 1 / -1; font-size: 13px }
@@ -80,8 +80,7 @@
   #trialLedger tr > :first-child { width: 34% }
 }
 @media (max-width: 500px) {
-  #trialGroups .armStrategy { gap: 8px; margin-top: 2px; padding-left: 21px }
-  #trialGroups .armStrategy select { flex: 1; min-width: 0; height: 28px }
+  #trialGroups .armGenetics select { min-width: 0; height: 28px; font-size: 12px }
   #trialTools .trialFilters { width: 100%; display: grid; grid-template-columns: 1fr 1fr }
   #trialTools .trialFilters select { min-width: 0 }
   #trialTools #trialView:not([hidden]) ~ #trialSample { grid-column: 1 / -1 }

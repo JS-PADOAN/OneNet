@@ -116,8 +116,8 @@ export class SpatialView {
     this.time = this.playing ? 0 : .5
   }
 
-  display(member, image, classes, evolving) {
-    const trace = this.trace = spatialTrace(member, image)
+  display(member, image, classes, evolving, phase) {
+    const trace = this.trace = spatialTrace(member, image, phase)
     this.classes = classes
     this.blank = !image.some(Boolean)
     const slider = this.get('signalTime'), select = this.get('spaceCell')

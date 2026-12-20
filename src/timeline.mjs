@@ -10,9 +10,12 @@ import { CorrectionBook } from './corrections.mjs'
 import { setupReproduction } from './reproduction.mjs'
 import { setupComparison } from './comparison.mjs'
 import { setupEnergy } from './energy.mjs'
-import { STRATEGIES, usesLesson } from './learning.mjs'
+import { STRATEGIES, usesLesson, inheritsBirth } from './learning.mjs'
 import { lessonControls, strategyNotes, strategyOptions, gainText } from './learningControls.mjs'
 import { spatialCost, spatialDistance } from './spatial.mjs'
+import { setupMutations } from './mutationControls.mjs'
+
+const errorThresholdLabel = 'Moins de 10 % d’erreur en validation'
 
 export function recordMilestones(view, generation) {
   const { members, index } = generation
@@ -39,7 +42,11 @@ export function recordMilestones(view, generation) {
   for (const threshold of [25, 50, 75, 90, 100]) {
     if (winner.validation >= threshold / 100) record('Validation à ' + threshold + ' %', winner)
   }
-  if (winner.validation > .90) record('Moins de 10 % d’erreur en validation', winner)
+  if (winner.validation > .90) {
+    record(errorThresholdLabel, winner)
+    view.firstUnderTen ??= index
+    view.underTen = (view.underTen ?? 0) + 1
+  }
   // Keep the original snapshot even if a later champion also passes both exams.
   if (!view.goal && winner.accuracy === 1 && winner.validation === 1) {
     view.goal = generation
@@ -65,6 +72,7 @@ export class Timeline {
     this.performance = new PerformanceView(this, inspectInput)
     this.energy = setupEnergy(get)
     this.runLesson = lessonControls(get, 'runLesson')
+    setupMutations(this)
     setupReproduction(this)
     setupComparison(this)
     get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
@@ -102,6 +110,7 @@ export class Timeline {
     get('genSpeed').onchange = () => { if (this.playing) this.play() }
     get('moments').onchange = e => {
       const [index, id] = this.view.moments.get(e.target.value)
+      if (e.target.value === errorThresholdLabel) this.view.phase = 'after'
       this.visit(index, id)
     }
     get('tryDrawing').onclick = () => {
@@ -156,8 +165,11 @@ export class Timeline {
     get('newRun').onclick = get('gridButton').onclick = get('strategyButton').onclick = get('resizePopulation').onclick = () => {
       this.stop()
       strategyOptions(strategy, this.spatial)
-      strategy.disabled = this.spatial
+      get('mutationMode').disabled = this.spatial
+      get('mutationMode').parentElement.hidden = get('mutationHint').hidden = this.spatial
       strategy.value = this.view.run.plan.strategy
+      get('mutationMode').value = this.view.run.plan.mutation
+      get('mutationMode').onchange()
       this.runLesson.set(this.view.run.plan)
       strategy.onchange()
       size.value = this.view.run.population
@@ -200,7 +212,10 @@ export class Timeline {
         get('backpropCost').textContent = formatCost(costs.backward)
         get('updateCost').textContent = formatCost(costs.update)
         get('costLesson').textContent = countText(generation.members.filter(m => m.trained).length, 'élève', 'élèves') +
-          ' · ' + this.view.run.practiceCount + ' images par élève. La rétropropagation calcule le gradient de chaque poids et renvoie l’erreur vers les neurones cachés. Depuis G0, elle représente ' +
+          ' · ' + this.view.run.practiceCount + ' images par élève. ' + (this.spatial ?
+            'L’erreur remonte chaque cycle. Les poids récurrents cumulent les gradients des cycles et sont ajustés une fois par lot.' :
+            'La rétropropagation calcule le gradient de chaque poids et renvoie l’erreur vers les neurones cachés.') +
+          ' Depuis G0, elle représente ' +
           macText(cumulative.backward) + '.'
       }
       get('energyDetail').showModal()
@@ -208,7 +223,7 @@ export class Timeline {
     get('seedForm').onsubmit = e => {
       e.preventDefault()
       get('resetEvo').close()
-      const plan = { ...this.runLesson.read(), strategy: strategy.value }
+      const plan = { ...this.runLesson.read(), strategy: strategy.value, mutation: get('mutationMode').value }
       const views = this.spatial ? this.spatialViews : this.views
       views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value, plan))
       this.load(this.dataset)
@@ -290,6 +305,8 @@ export class Timeline {
       (spatial ? 'de sortie' : 'directs') + ' par génération')
     this.get('activeGrid').textContent = gridText(this.view.run.side)
     this.get('activeStrategy').textContent = STRATEGIES[this.view.run.plan.strategy]
+    this.get('mutationButton').hidden = spatial
+    this.get('activeMutation').textContent = this.view.run.plan.mutation === 'fixed' ? 'Taux fixes' : 'Taux héréditaires'
     this.get('populationCount').textContent = this.view.run.population
     this.buttons = this.generation.members.map((_, rank) => {
       const row = document.createElement('button')
@@ -481,7 +498,8 @@ export class Timeline {
       if (m.spatial) {
         get('origin').textContent = 'Les premiers réseaux 3D'
         get('story').textContent = run.population + ' réseaux naissent avec ' + m.hidden + ' neurones chacun. Chaque pixel alimente deux neurones proches. Ils échangent des signaux pendant ' + m.cycles + ' cycles avant la prédiction.'
-        get('evoHint').textContent = 'Lance l’évolution pour voir changer les positions, les voisins et le nombre de cycles.'
+        get('evoHint').textContent = run.practiceCount ? strategyNotes[run.plan.strategy] :
+          'Lance l’évolution pour voir changer les positions, les voisins et le nombre de cycles.'
         return
       }
       get('origin').textContent = 'Les origines'
@@ -516,7 +534,7 @@ export class Timeline {
     }
     parents.append(' · G' + (index - 1))
     if (run.practiceCount) {
-      if (inherited) get('story').textContent = 'Copie des poids ' + (run.plan.strategy === 'baldwin' ?
+      if (inherited) get('story').textContent = 'Copie des poids ' + (inheritsBirth(run.plan.strategy) ?
         'de naissance' : 'finaux') + ' de #' + parent.id + '. Cette copie passe ensuite son propre examen.'
       if (m.focus) get('story').textContent += ' L’apprentissage peut ensuite modifier les autres poids.'
     }

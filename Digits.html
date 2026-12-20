@@ -1334,12 +1334,13 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #learningCosts { font-size: 11px; padding: 6px }
 }
 
-#strategyPreset { margin-left: auto; color: var(--secondary); background: color-mix(in srgb, currentColor 8%, transparent);
+#strategyPreset { margin-left: auto }
+#strategyPreset, #mutationPreset { color: var(--secondary); background: color-mix(in srgb, currentColor 8%, transparent);
   padding: 7px 10px; font-size: 13px; font-weight: 580 }
-#strategyPreset:hover { text-decoration: underline }
+#strategyPreset:hover, #mutationPreset:hover { text-decoration: underline }
 #populationLab #toggleThird { margin-left: 4px }
-#trialGroups .armStrategy { display: flex; grid-column: 1/-1; align-items: center; gap: 8px; margin-top: 3px }
-#trialGroups .armStrategy select { flex: 1; background: var(--panel); font-weight: 580; color: var(--ink); margin-top: 0 }
+#trialGroups .armGenetics { display: grid; grid-column: 1/-1; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 8px; margin-top: 2px }
+#trialGroups .armGenetics select { font-weight: 580; color: var(--ink) }
 .trialFilters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
 #trialCosts b { order: -1; font-variant-numeric: tabular-nums; white-space: pre-wrap; font-size: 14px; font-weight: 610 }
 #trialCosts span { order: -2 }
@@ -1361,13 +1362,12 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #populationLab #trialTools { padding-block: 8px }
   #populationLab #trialProgress { margin: 8px 0 }
 }
-@media (min-width: 591px) and (max-width: 790px) {
-  #trialGroups > div { grid-template-columns: 15px auto 1fr 1.25fr 1.25fr 1.35fr; gap: 6px 9px }
-  #trialGroups .armStrategy { grid-column: auto; display: block; margin: 0 }
-  #trialGroups .armStrategy select { margin-top: 3px }
+@media (min-width: 650px) and (max-width: 790px) {
+  #trialGroups > div { grid-template-columns: 15px auto .75fr 1fr 1fr 2.4fr; gap: 6px 9px }
+  #trialGroups .armGenetics { grid-column: auto; margin: 0 }
 }
-@media (max-width: 690px) {
-  #strategyPreset { order: 2; margin-left: 0; font-size: 12px }
+@media (max-width: 910px) {
+  #strategyPreset, #mutationPreset { order: 2; margin-left: 0; font-size: 12px }
   #populationLab #toggleThird { order: 3; margin-left: auto; width: auto; font-size: 12px }
   #labTitle { flex: 1 1 80% }
   #trialCosts b { grid-column: 1 / -1; font-size: 13px }
@@ -1376,12 +1376,84 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #trialLedger tr > :first-child { width: 34% }
 }
 @media (max-width: 500px) {
-  #trialGroups .armStrategy { gap: 8px; margin-top: 2px; padding-left: 21px }
-  #trialGroups .armStrategy select { flex: 1; min-width: 0; height: 28px }
+  #trialGroups .armGenetics select { min-width: 0; height: 28px; font-size: 12px }
   #trialTools .trialFilters { width: 100%; display: grid; grid-template-columns: 1fr 1fr }
   #trialTools .trialFilters select { min-width: 0 }
   #trialTools #trialView:not([hidden]) ~ #trialSample { grid-column: 1 / -1 }
   #populationLab #trialPlots .line { min-height: 24px }
+}
+
+#mutationButton { font-size: 12px; font-weight: 560; gap: 4px; white-space: nowrap; padding: 4px 6px;
+  color: var(--mutation); border-radius: 6px; background: color-mix(in srgb, currentColor 8%, transparent) }
+#mutationButton svg { width: 14px; height: 14px; color: currentColor }
+#mutationButton:hover, #errorMilestone:hover { text-decoration: underline }
+#mutationMode { width: 152px }
+#mutationHint { color: var(--mutation) }
+#errorMilestone { color: var(--secondary); align-self: flex-start; font-size: 12px; text-align: left; margin-top: 3px }
+#mutationDetail { width: min(96%, 940px); max-height: 96dvh; padding: clamp(14px, 2vw, 24px); font-size: 14px }
+#mutationDetail p { text-wrap: pretty; line-height: 1.5 }
+#mutationDetail .line { gap: 10px }
+#mutationDetail .icon { flex: none }
+#mutationBadge { margin-right: auto; font-size: 12px; font-weight: 600; color: var(--mutation);
+  padding: 4px 7px; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px }
+#rateTime { display: flex; gap: 14px; align-items: center; margin: 14px 0 }
+#rateTime strong { min-width: 54px; font-size: 16px; font-variant-numeric: tabular-nums }
+#rateSlider { flex: 1; accent-color: var(--accent) }
+#rateMember { font-size: 13px; padding: 7px; background: var(--panel) }
+#rateBoard { display: grid; grid-template-columns: minmax(335px, 1fr) minmax(0, 1.25fr); gap: 18px }
+#rateBoard > section { min-width: 0 }
+#rateBoard .rateRow { display: grid; grid-template-columns: 1fr 66px 70px; padding: 8px; gap: 6px; width: 100%; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums }
+#rateBoard .rateRow > :first-child { text-align: left }
+#rateBoard .rateRow > :last-child { color: var(--dim) }
+#rateBoard .rateRow b { font-weight: 600 }
+#rateBoard .rateRow:hover { background: var(--bg) }
+#rateBoard .rateRow[aria-pressed=true] { color: var(--accent); background: var(--tint) }
+#rateBoard #rateHeader { font-size: 12px; color: var(--dim); border-bottom: 1px solid var(--line); margin-bottom: 2px }
+#mutationDetail.is-fixed .rateRow { grid-template-columns: 1fr auto }
+#mutationDetail.is-fixed .rateRow > :last-child { display: none }
+#rateStudy { display: flex; flex-direction: column; border: 1px solid var(--line); padding: 16px; border-radius: 12px; background: var(--bg); font-size: 13px }
+#rateStudy h3 { margin: 0; font-size: 17px; color: var(--ink); font-weight: 600 }
+#rateCurve { width: 100%; height: 135px; cursor: crosshair }
+#ratePopulation::before { background: none; height: 0; border-top: 2px dashed var(--secondary) }
+#rateFamily { display: flex; flex-wrap: wrap; gap: 6px }
+#rateFamily:not(:empty) { margin-top: 6px }
+#rateFamily .btn { min-height: 30px; padding: 5px 8px; font-size: 12px; background: var(--panel) }
+#rateFamily .donor { border-color: var(--secondary); color: var(--secondary) }
+#rateStudy #rateOrigin { color: var(--secondary); font-weight: 540 }
+#rateAudit { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line) }
+#rateAudit p { margin: 4px 0 0 }
+#mutationDetail:not(.is-fixed) #rateExample { display: none }
+#rateExample { padding-block: 12px; border-top: 1px solid var(--line) }
+#mutationDetail .actions { justify-content: flex-end; gap: 9px; margin-top: 16px; flex-wrap: wrap }
+#mutationDetail .actions .btn { font-size: 13px }
+#trialRate { max-width: 52% }
+@media (max-width: 800px) {
+  #mutationDetail { font-size: 13px }
+  #rateBoard { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.2fr); gap: 10px }
+  #rateStudy { padding: 12px }
+  #rateBoard .rateRow { padding: 8px 4px; font-size: 12px; gap: 4px; grid-template-columns: 1fr 56px 58px }
+  #rateBoard #rateHeader { font-size: 11px }
+}
+@media (max-width: 680px) {
+  #mutationButton { font-size: 11px }
+  #mutationDetail h2 { font-size: 17px }
+  #rateBoard { display: flex; flex-direction: column-reverse }
+  #rateCurve { height: 118px }
+  #rateList { max-height: 230px; overflow-y: auto }
+  #rateTime { flex-wrap: wrap; gap: 6px }
+  #rateMember { width: 100% }
+  #mutationDetail .actions .btn { width: 100% }
+  #mutationDetail .line { gap: 4px; flex-wrap: wrap }
+  #mutationBadge { margin: 0; font-size: 11px }
+  #mutationDetail .icon { margin-left: auto }
+}
+@media (max-width: 364px) {
+  #mutationBadge { order: 1; flex-basis: 100%; text-align: center }
+}
+@media (max-width: 520px) {
+  #mutationMode { width: 48%; padding-inline: 5px }
+  #strategyPreset, #mutationPreset { font-size: 11px; padding: 5px; flex: 1 1 46% }
+  #populationLab #toggleThird { margin-left: 0 }
 }
 
 #evolutionModes { display: grid; gap: 5px; flex: none }
@@ -1541,6 +1613,7 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
         </label>
           <button class="evo-only" id="gridButton" aria-haspopup="dialog" title="Changer la résolution d’entrée"><span id="activeGrid"></span><svg><use href="#down"/></svg></button>
           <button class="evo-only" id="strategyButton" aria-haspopup="dialog" title="Choisir la stratégie d’évolution"><span id="activeStrategy"></span><svg><use href="#down"/></svg></button>
+          <button class="evo-only" id="mutationButton" aria-haspopup="dialog" title="Observer les taux de mutation"><svg><use href="#dna"/></svg><span id="activeMutation"></span></button>
           <button class="evo-only" id="openMnist" title="Ouvrir les 70 000 chiffres de MNIST">MNIST<svg><use href="#arrow"/></svg></button>
         </h1>
         <small id="dataError" role="alert" hidden>Chargement impossible. Ouvre le fichier complet dans un navigateur récent.</small>
@@ -1714,6 +1787,7 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
         </div>
         <canvas id="classCurve" role="slider" aria-label="Génération sur la courbe de validation" aria-valuemin="0" tabindex="0"></canvas>
         <small id="trackingHint"></small>
+        <button class="quiet" id="errorMilestone" hidden></button>
       </section>
       <section class="panel" id="confusion">
         <div class="line">
@@ -1881,6 +1955,7 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
       <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer les populations</h2>
       <button type="button" class="quiet" id="spatialPreset" title="Comparer Darwin et Darwin 3D à grille et effectif identiques"><svg><use href="#cube"/></svg>Classique / 3D</button>
       <button type="button" class="quiet" id="strategyPreset" title="Même résolution et même effectif que ta chronologie">Comparer les 3 stratégies</button>
+      <button type="button" class="quiet" id="mutationPreset" title="Garder la stratégie, la résolution et l’effectif de ta chronologie">Taux fixes ou héréditaires</button>
       <button type="button" class="quiet" id="toggleThird" aria-controls="groupC"></button>
       <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
     </form>
@@ -1892,21 +1967,30 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
           <label>Effectif<input type="number" id="sizeA" aria-label="Effectif A" required></label>
           <label>Résolution<select id="sideA" aria-label="Résolution A"></select></label>
           <small id="estimateA"></small>
-          <label class="armStrategy">Stratégie<select id="strategyA" aria-label="Stratégie A"></select></label>
+          <div class="armGenetics">
+            <label>Stratégie<select id="strategyA" aria-label="Stratégie A"></select></label>
+            <label>Taux de mutation<select id="mutationA" aria-label="Taux de mutation A"></select></label>
+          </div>
         </div>
         <div class="armB" id="groupB">
           <strong>B</strong><canvas id="previewB" aria-label="Grille B"></canvas>
           <label>Effectif<input type="number" id="sizeB" aria-label="Effectif B" required></label>
           <label>Résolution<select id="sideB" aria-label="Résolution B"></select></label>
           <small id="estimateB"></small>
-          <label class="armStrategy">Stratégie<select id="strategyB" aria-label="Stratégie B"></select></label>
+          <div class="armGenetics">
+            <label>Stratégie<select id="strategyB" aria-label="Stratégie B"></select></label>
+            <label>Taux de mutation<select id="mutationB" aria-label="Taux de mutation B"></select></label>
+          </div>
         </div>
         <div class="armC" id="groupC">
           <strong>C</strong><canvas id="previewC" aria-label="Grille C"></canvas>
           <label>Effectif<input type="number" id="sizeC" aria-label="Effectif C" required></label>
           <label>Résolution<select id="sideC" aria-label="Résolution C"></select></label>
           <small id="estimateC"></small>
-          <label class="armStrategy">Stratégie<select id="strategyC" aria-label="Stratégie C"></select></label>
+          <div class="armGenetics">
+            <label>Stratégie<select id="strategyC" aria-label="Stratégie C"></select></label>
+            <label>Taux de mutation<select id="mutationC" aria-label="Taux de mutation C"></select></label>
+          </div>
         </div>
       </div>
       <details class="lessonSettings" id="trialLesson" hidden></details>
@@ -1933,6 +2017,7 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
           <select id="trialView" aria-label="Courbes à comparer" hidden>
             <option value="learning">Avant et après</option>
             <option value="diversity">Après et diversité</option>
+            <option value="rates">Validation et mutations</option>
           </select>
           <select id="trialClass" aria-label="Catégorie de validation"></select>
           <select id="trialSample" aria-label="Essai à afficher"></select>
@@ -1951,6 +2036,7 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
         </section>
         <section id="distancePlot">
           <div class="line"><h3 id="distanceTitle">Diversité génétique</h3>
+            <select id="trialRate" aria-label="Taux de mutation moyen" hidden></select>
             <select id="trialMetric" aria-label="Mesure de diversité"><option value="weights">Poids directs</option><option value="neurons">Neurones cachés</option></select>
           </div>
           <div class="trialValues" id="trialDistances"><span class="armA"></span><span class="armB"></span><b></b></div>
@@ -1984,6 +2070,44 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
       <p>« Génération » place les réseaux au même âge. « Évaluations » les compare aux multiples communs du nombre d’individus évalués. Plus la grille est grande, plus chaque évaluation coûte de calcul.</p>
       <p>Les essais utilisent les réglages de reproduction et les corrections en vigueur au lancement dès G0. Les générations passées de ta chronologie peuvent donc différer. Les essais s’arrêtent au plafond de calcul ou à la génération cible, au plus tard à G1000, même après un sans-faute.</p>
     </details>
+  </dialog>
+  <dialog id="mutationDetail" aria-labelledby="mutationTitle">
+    <form method="dialog" class="line">
+      <h2 id="mutationTitle"><svg><use href="#dna"/></svg>Taux de mutation</h2>
+      <span id="mutationBadge"></span>
+      <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
+    </form>
+    <p id="mutationIntro"></p>
+    <div id="rateTime">
+      <strong id="rateGeneration"></strong>
+      <input type="range" min="0" value="0" id="rateSlider" aria-label="Génération à observer">
+      <select id="rateMember" aria-label="Individu à examiner"></select>
+    </div>
+    <div id="rateBoard">
+      <section>
+        <div class="rateRow" id="rateHeader"><span>Mutation</span><span id="rateValueTitle">Individu</span><span>Moyenne</span></div>
+        <div id="rateList" role="group" aria-label="Probabilité à suivre"></div>
+      </section>
+      <section id="rateStudy">
+        <h3 id="rateName"></h3>
+        <p id="rateMeaning"></p>
+        <div id="rateHistory">
+          <div class="curve-key"><span id="rateChampion"></span><span id="ratePopulation"></span></div>
+          <canvas id="rateCurve" aria-label="Taux du champion et moyenne de la population par génération"></canvas>
+        </div>
+        <div id="rateFamily"></div>
+        <p id="rateOrigin"></p>
+        <div id="rateExample">
+          <strong>Pourquoi le nombre de mutations varie-t-il ?</strong>
+          <p>Avec un taux de 20 % et 100 poids éligibles, chaque poids a une chance sur cinq de changer. On s’attend à 20 modifications en moyenne. Un enfant peut en avoir 16 et son frère 23.</p>
+        </div>
+        <div id="rateAudit"><strong id="rateChild"></strong><p id="rateObserved"></p></div>
+      </section>
+    </div>
+    <div class="actions">
+      <button class="btn" id="changeMutation" type="button"></button>
+      <button class="btn primary" id="compareMutation" type="button">Comparer les deux modes<svg><use href="#arrow"/></svg></button>
+    </div>
   </dialog>
   <dialog id="diversityDetail" aria-labelledby="diversityTitle">
     <form method="dialog" class="line"><h2 id="diversityTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
@@ -2061,6 +2185,8 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
       <label>Stratégie <select id="runStrategy"></select></label>
       <small id="strategyHint"></small>
       <details class="lessonSettings" id="runLesson" hidden></details>
+      <label>Taux de mutation <select id="mutationMode"></select></label>
+      <small id="mutationHint"></small>
       <label>Individus par génération <input type="number" id="populationSize" step="1" required aria-describedby="sizeHint"></label>
       <small id="sizeHint">De 4 à 64 individus, pour toute l’expérience.</small>
       <label>Résolution d’entrée <select id="inputSide"></select></label>
@@ -2093,6 +2219,8 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
     <p>Pour tester les deux architectures, ouvre « Comparer les populations », clique sur « Classique / 3D » puis sur « Comparer ». Essaie « Calcul égal » puis « Génération ». Les liens récurrents servent plusieurs fois. Compare les MAC par image, les octets du génome et le temps de calcul pour comprendre le coût de chaque résultat.</p>
     <h3>Essayer les stratégies classiques</h3>
     <p>Un individu peut-il transmettre ce qu’il apprend ? En mode classique, clique sur « Darwin » près de la résolution pour choisir une stratégie. Darwin évolue par reproduction et mutation. Lamarck apprend avant la sélection et transmet ses poids corrigés. Baldwin apprend aussi, mais transmet ses poids de naissance.</p>
+    <p>Une lignée peut-elle apprendre à moins muter ? Clique sur « Taux fixes », puis « Essayer les taux héréditaires ». Repars de zéro pour donner à chaque fondateur ses propres taux. Avance de dix générations, ouvre « Taux héréditaires » et sélectionne un enfant issu d’un croisement. Clique sur un taux, puis sur le parent qui l’a transmis. Qu’est-ce qui a changé ?</p>
+    <p>Avec « Comparer les deux modes », garde les mêmes réseaux de départ et le même budget de calcul. Dans « Validation et mutations », suis le taux moyen des poids directs. Une baisse du taux s’accompagne-t-elle toujours d’une meilleure réussite ? Change de graine pour vérifier.</p>
     <p>Choisis Lamarck puis un individu. Alterne « Avant » et « Après » pour comparer ses prédictions sur le même dessin. Dans « Performances », compare sa matrice aux deux étapes. La courbe en pointillés bruns montre le champion à sa naissance, avant la leçon de cette génération.</p>
     <p>Dans « Comparer les populations », clique sur « Comparer les 3 stratégies » puis sur « Comparer ». Les fondateurs partent avec les mêmes poids pour chaque graine. Lamarck et Baldwin apprennent sur les mêmes lots. À G0, leurs résultats coïncident. Passe à G1 pour voir l’effet de l’héritage.</p>
     <p>Reviens à « Calcul égal ». Combien de générations chaque population peut-elle financer ? « Décomposer le budget de calcul » détaille le coût de la validation de naissance, de la propagation des lots, de la rétropropagation et des mises à jour. Pour voir le gain moyen de tous les individus, choisis « Population · moyenne ».</p>
@@ -2101,6 +2229,7 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
     <p>Dans la chronologie, clique sur l’éclair pour connaître le coût d’une prédiction et celui de la population. Un million de multiplications avec addition vaut 1 MMAC. Les courbes de validation restent indépendantes du coût.</p>
     <p>Clique sur l’effectif à côté de « Population » pour démarrer avec 4 à 64 individus. À la génération 0, chaque réseau classique relie les pixels de sa grille à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
     <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. En cas d’égalité, la 3D privilégie le réseau le moins coûteux en MAC avant de comparer les pertes. Le mode classique compare directement les pertes.</p>
+    <p>Sur les 250 images de validation de MNIST, 225 bonnes réponses donnent exactement 10 % d’erreur. Il en faut 226 pour passer en dessous. « Moments clés » retrouve la première génération qui franchit ce seuil. Un champion ultérieur peut faire moins bien, car le classement utilise l’examen de sélection.</p>
     <p>Par défaut, l’évolution se met en pause dès que le champion réussit toutes les images de sélection et de validation à la même génération. Le bilan mesure ensuite sa réussite sur le test indépendant. Décoche « Arrêt auto » pour laisser défiler les générations. Dans les deux cas, « Bilan » retrouve ce champion et « Moments clés » distingue le premier 100 % en validation de l’objectif atteint. Si tu continues, la pause automatique ne se répète pas pendant cette expérience.</p>
     <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois. Sans copie ni enfant, un individu disparaît de la génération suivante.</p>
     <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>
@@ -4987,8 +5116,8 @@ function curveIndex(canvas, clientX, tip) {
   return Math.round(Math.max(0, Math.min(1, fraction)) * tip)
 }
 
-// All performance and comparison charts have the same 0–100 % scale.
-function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k => 'G' + k, stairs = false) {
+// Performance stays on a 0–100 % scale. Mutation probabilities can zoom in.
+function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k => 'G' + k, stairs = false, ceiling = 1) {
   const width = canvas.clientWidth, height = canvas.clientHeight
   if (!width || !height) return
   const ratio = Math.min(2, devicePixelRatio || 1)
@@ -5017,7 +5146,7 @@ function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k
     ctx.fillStyle = colors.dim
     for (const v of [0, .25, .5, .75, 1]) {
       line(left, y(v), right, y(v), colors.line)
-      ctx.fillText(classPercent(v), left - 8, y(v) + 4)
+      ctx.fillText(classPercent(v * ceiling), left - 8, y(v) + 4)
     }
     const steps = Math.min(tip, Math.max(1, Math.floor((right - left) / 95)))
     for (let i = 0; i <= steps; i++) {
@@ -5034,8 +5163,8 @@ function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k
     ctx.setLineDash(Array.isArray(dashed) ? dashed : dashed ? [5, 3] : [])
     ctx.beginPath()
     for (let i = 0; i <= tip; i++) {
-      if (stairs && i) ctx.lineTo(x(i), y(value(i - 1)))
-      ctx.lineTo(x(i), y(value(i)))
+      if (stairs && i) ctx.lineTo(x(i), y(value(i - 1) / ceiling))
+      ctx.lineTo(x(i), y(value(i) / ceiling))
     }
     ctx.stroke()
     ctx.setLineDash([])
@@ -5046,7 +5175,7 @@ function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k
       ctx.fill()
     }
     ctx.beginPath()
-    ctx.arc(x(index), y(value(index)), detail ? 4.5 : 3, 0, 2 * Math.PI)
+    ctx.arc(x(index), y(value(index) / ceiling), detail ? 4.5 : 3, 0, 2 * Math.PI)
     ctx.fillStyle = color
     ctx.fill()
   }
@@ -5075,6 +5204,10 @@ class PerformanceView {
       timeline.stop()
       timeline.view.phase = e.target.value
       this.refresh()
+    }
+    get('errorMilestone').onclick = () => {
+      timeline.view.phase = 'after'
+      timeline.seek(timeline.view.firstUnderTen, 0)
     }
     const chart = get('classCurve')
     const scrub = e => timeline.seek(curveIndex(chart, e.clientX, timeline.tip), 0)
@@ -5197,7 +5330,12 @@ class PerformanceView {
     })
     select.value = view.rank
     get('matrixSummary').textContent = 'Validation · ' + Math.round(member.validation * sampleSize) +
-      ' / ' + sampleSize + ' · ' + rateText(member.validation) + ' de réussite'
+      ' / ' + sampleSize + ' · ' + rateText(member.validation) + ' de réussite · ' + rateText(1 - member.validation) + ' d’erreur'
+    get('errorMilestone').hidden = view.firstUnderTen == null
+    if (view.firstUnderTen != null) {
+      get('errorMilestone').textContent = 'Sous 10 % d’erreur · ' + view.underTen + ' / ' +
+        (timeline.tip + 1).toLocaleString('fr-FR') + ' générations · Revoir le premier passage à G' + view.firstUnderTen + ' →'
+    }
     this.rows.forEach(({ card, cells, row, rate }, i) => {
       card.children[1].textContent = classPercent(champion.recall[i])
       card.setAttribute('aria-pressed', i === label)
@@ -5772,6 +5910,170 @@ function lessonControls(get, id) {
   }
 }
 
+// mutationControls.mjs
+const rateLabels = {
+  direct: ['Poids direct', 'Lors d’un croisement classique, chaque lien actif entre un pixel et une sortie peut changer de poids.'],
+  targeted: ['Poids ciblé', 'Lors d’un croisement ciblé, chaque poids direct actif de la seule sortie choisie peut changer.'],
+  incoming: ['Entrée cachée', 'Chaque connexion vers un neurone caché peut changer de poids lors d’un croisement classique.'],
+  outgoing: ['Sortie cachée', 'Chaque lien actif entre un neurone caché et une sortie peut changer de poids.'],
+  hiddenBias: ['Biais caché', 'Chaque neurone caché peut modifier son biais, ce qui décale son seuil d’activation.'],
+  addNode: ['Ajout d’un neurone', 'Un enfant peut scinder une connexion pour créer un neurone, dans la limite de 24 neurones cachés.'],
+  removeNode: ['Retrait d’un neurone', 'Si le réseau a des neurones cachés, il peut en supprimer un. Les branches isolées sont ensuite retirées.'],
+  toggleDirect: ['Lien direct', 'Une liaison pixel → sortie choisie au hasard peut être coupée ou rétablie.'],
+  rewire: ['Lien caché', 'Le réseau peut ajouter, retirer ou modifier une entrée d’un neurone caché.'],
+  strong: ['Forte variation', 'Un tirage par enfant classique détermine si la variation maximale des poids directs passe de 0,26 à 0,65.'],
+  strongTargeted: ['Forte variation ciblée', 'Un tirage par enfant détermine si la variation maximale des poids directs de la sortie ciblée passe de 0,25 à 0,65.']
+}
+
+const mutationPercent = p => (100 * p).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' %'
+const rateScale = peak => [.04, .08, .12, .2, .4, .6, .8, 1].find(s => s >= peak) ?? 1
+
+function mutationOptions(select) {
+  select.replaceChildren(...Object.entries(MUTATION_MODES).map(([id, name]) => new Option(name, id)))
+}
+
+function setupMutations(timeline) {
+  const { get } = timeline
+  const dialog = get('mutationDetail'), mode = get('mutationMode')
+  const slider = get('rateSlider'), selector = get('rateMember'), canvas = get('rateCurve')
+  let key = 'direct'
+  mutationOptions(mode)
+  mode.onchange = () => {
+    get('mutationHint').textContent = mode.value === 'fixed' ?
+      'Les mêmes règles de mutation s’appliquent à toutes les générations.' :
+      'Chaque individu hérite de 11 probabilités. Elles peuvent muter lors du croisement et agir dès sa naissance.'
+  }
+  const rows = RATE_KEYS.map(name => {
+    const row = document.createElement('button')
+    row.className = 'rateRow'
+    row.innerHTML = '<span></span><b></b><span></span>'
+    row.firstChild.textContent = rateLabels[name][0]
+    row.onclick = () => { key = name; render() }
+    get('rateList').append(row)
+    return row
+  })
+
+  function graph() {
+    if (!dialog.open || !timeline.member.rates) return
+    const colors = palette(), { index, run } = timeline.view
+    const champion = i => run.history[i].members[0].rates[key]
+    const average = i => run.history[i].meanRates[key]
+    const peak = run.history.reduce((max, g) => Math.max(max, champion(g.index), average(g.index)), 0)
+    get('rateChampion').textContent = 'Champion ' + mutationPercent(champion(index))
+    get('ratePopulation').textContent = 'Moyenne ' + mutationPercent(average(index))
+    drawHistory(canvas, timeline.tip, index, colors, [[champion, colors.accent], [average, colors.secondary, true]],
+      true, undefined, false, rateScale(peak))
+  }
+
+  function showOrigin(m) {
+    const family = get('rateFamily'), origin = get('rateOrigin')
+    family.replaceChildren()
+    if (!m.rates) {
+      origin.textContent = key === 'direct' ?
+        '3,84 % est la moyenne des deux régimes. Un enfant classique reçoit un taux de 1,4 % dans 60 % des cas, de 7,5 % dans les autres cas.' :
+        'Ce taux reste fixe. Il s’applique seulement quand la mutation est possible.'
+      return
+    }
+    const { run, index } = timeline.view
+    const parents = m.parents.map(id => run.history[index - 1].members.find(p => p.id === id))
+    const donor = parents[(m.secondParentMask >> RATE_KEYS.indexOf(key)) & 1]
+    if (!donor) {
+      origin.textContent = 'Ce fondateur reçoit un taux initial autour de la référence de ' + mutationPercent(FIXED_RATES[key]) + '.'
+      return
+    }
+    for (const p of parents) {
+      const button = document.createElement('button')
+      button.className = 'btn'
+      button.classList.toggle('donor', p === donor)
+      button.textContent = '#' + p.id + ' · ' + mutationPercent(p.rates[key])
+      button.title = 'Revoir le parent en G' + (index - 1)
+      button.onclick = () => { timeline.visit(index - 1, p.id); render() }
+      family.append(button)
+    }
+    const from = mutationPercent(donor.rates[key]), to = mutationPercent(m.rates[key])
+    const label = donor.rates[key] === m.rates[key] ? ' transmis sans modification.' :
+      from === to ? ' modifié de moins de 0,01 point.' : ' modifié de ' + from + ' à ' + to + '.'
+    origin.textContent = 'Taux de #' + donor.id + label
+  }
+
+  function render() {
+    const { view, generation, member } = timeline
+    const { index, rank } = view, rates = member.rates ?? FIXED_RATES
+    const evolving = !!member.rates
+    get('rateGeneration').textContent = 'G' + index
+    slider.value = index
+    slider.setAttribute('aria-valuetext', 'Génération ' + index)
+    generation.members.forEach((m, i) => {
+      selector.options[i].textContent = (i ? 'Rang ' + (i + 1) : 'Champion') + ' · #' + m.id
+    })
+    selector.value = rank
+    dialog.classList.toggle('is-fixed', !evolving)
+    get('rateValueTitle').textContent = evolving ? 'Individu' : 'Référence'
+    get('rateHistory').hidden = !evolving
+    rows.forEach((row, i) => {
+      const name = RATE_KEYS[i]
+      row.setAttribute('aria-pressed', key === name)
+      row.children[1].textContent = mutationPercent(rates[name])
+      row.children[2].textContent = mutationPercent(generation.meanRates[name])
+    })
+    get('rateName').textContent = rateLabels[key][0] + ' · ' + mutationPercent(rates[key])
+    get('rateMeaning').textContent = rateLabels[key][1]
+    showOrigin(member)
+    const audit = member.directMutation
+    get('rateChild').textContent = 'Naissance de #' + member.id + ' · ' + (!index ? 'fondateur' :
+      !audit ? 'copie' : member.focus ? 'croisement ciblé' : 'croisement classique')
+    const observed = get('rateObserved')
+    if (!audit) {
+      observed.textContent = !index ? 'Poids aléatoires, sans croisement.' : 'Copie sans mutation.' +
+        (member.trained ? ' L’apprentissage individuel peut ensuite corriger les poids.' : '')
+    } else if (!audit.eligible) {
+      observed.textContent = 'Aucun poids direct éligible à la mutation.'
+    } else {
+      const scope = member.focus ? 'Sortie « ' + timeline.dataset.classes[member.focus.output] + ' »' : 'Toutes les sorties'
+      const expected = (audit.rate * audit.eligible).toLocaleString('fr-FR', { maximumFractionDigits: 1 })
+      observed.textContent = scope + ' · ' + mutationPercent(audit.rate) + ' par poids direct. Sur ' + audit.eligible +
+        ' poids éligibles, ' + audit.changed + ' modifiés par mutation avant apprentissage (' +
+        mutationPercent(audit.changed / audit.eligible) + '), pour ' + expected + ' attendus en moyenne.'
+    }
+    graph()
+  }
+
+  get('mutationButton').onclick = () => {
+    timeline.stop()
+    const evolving = !!timeline.member.rates
+    key = timeline.member.focus ? 'targeted' : 'direct'
+    get('mutationBadge').textContent = MUTATION_MODES[timeline.view.run.plan.mutation]
+    get('mutationIntro').textContent = evolving ?
+      'Lors d’un croisement, chaque taux vient d’un des deux parents, à chances égales. Il a ensuite ' + mutationPercent(RATE_MUTATION) +
+      ' de chances de varier. Choisis une ligne pour suivre ce taux au fil des générations.' :
+      'Les probabilités de mutation suivent des règles communes. Avec les taux héréditaires, chaque lignée peut évoluer vers ses propres réglages.'
+    get('changeMutation').textContent = evolving ? 'Passer aux taux fixes' : 'Essayer les taux héréditaires'
+    selector.replaceChildren(...timeline.generation.members.map((_, i) => new Option('', i)))
+    slider.max = timeline.tip
+    slider.disabled = !timeline.tip
+    dialog.showModal()
+    render()
+    dialog.scrollTop = 0
+  }
+  const seek = i => { timeline.seek(i, 0); render() }
+  slider.oninput = () => seek(+slider.value)
+  selector.onchange = () => { timeline.seek(timeline.view.index, +selector.value); render() }
+  canvas.onclick = e => seek(curveIndex(canvas, e.clientX, timeline.tip))
+  new ResizeObserver(graph).observe(canvas)
+  get('changeMutation').onclick = () => {
+    dialog.close()
+    get('newRun').click()
+    mode.value = timeline.member.rates ? 'fixed' : 'evolving'
+    mode.onchange()
+    mode.focus()
+  }
+  get('compareMutation').onclick = () => {
+    dialog.close()
+    get('comparePopulations').click()
+    get('mutationPreset').click()
+  }
+}
+
 // comparison.mjs
 const trialNumber = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
 const trialLetters = ['A', 'B', 'C']
@@ -5785,24 +6087,27 @@ function setupComparison(timeline) {
   const grade = get('trialClass'), metric = get('trialMetric'), sample = get('trialSample')
   const slider = get('trialSlider'), third = get('toggleThird')
   const preset = get('strategyPreset'), lesson = lessonControls(get, 'trialLesson'), viewMode = get('trialView')
-  const strategyIds = ['darwin', 'lamarck', 'baldwin']
   const spatialPreset = get('spatialPreset')
+  const mutationPreset = get('mutationPreset'), rate = get('trialRate')
+  rate.replaceChildren(...RATE_KEYS.map(k => new Option(rateLabels[k][0], k)))
   const arms = trialLetters.map(letter => {
     const size = get('size' + letter), side = get('side' + letter)
     const strategy = get('strategy' + letter)
     strategyOptions(strategy)
+    const mutation = get('mutation' + letter)
+    mutationOptions(mutation)
     size.min = MIN_POPULATION
     size.max = MAX_POPULATION
-    return { size, side, strategy, preview: get('preview' + letter), estimate: get('estimate' + letter) }
+    return { size, side, strategy, mutation, preview: get('preview' + letter), estimate: get('estimate' + letter) }
   })
-  let trial, frame, lastPaint, axis, series, count, source, defaultBudget, hybrid, ledger
+  let trial, frame, lastPaint, axis, series, count, source, defaultBudget, hybrid, ledger, evolvingRates
   limit.max = LAST_GENERATION
 
   function settings() {
     const active = arms.slice(0, count)
     return {
       sizes: active.map(a => +a.size.value), sides: active.map(a => +a.side.value),
-      strategies: active.map(a => a.strategy.value), learning: lesson.read(),
+      strategies: active.map(a => a.strategy.value), mutations: active.map(a => a.mutation.value), learning: lesson.read(),
       seed: +seed.value, repeats: +repeats.value, limit: +limit.value,
       budget: mode.value === 'energy' ? +budget.value * 1e6 : null
     }
@@ -5812,7 +6117,7 @@ function setupComparison(timeline) {
     if (!trial) return false
     const s = settings()
     return trial.sizes.length === count && s.sizes.every((n, i) => trial.sizes[i] === n && trial.sides[i] === s.sides[i]) &&
-      trial.plans.every((p, i) => p.strategy === s.strategies[i]) &&
+      trial.plans.every((p, i) => p.strategy === s.strategies[i] && p.mutation === s.mutations[i]) &&
       (!hybrid || Object.keys(DEFAULT_LESSON).every(k => trial.plans[0][k] === s.learning[k])) &&
       trial.seeds[0] === s.seed && trial.seeds.length === s.repeats && trial.budget === s.budget &&
       (trial.budget !== null || trial.limit === s.limit)
@@ -5820,7 +6125,8 @@ function setupComparison(timeline) {
 
   function preview() {
     const data = timeline.dataset
-    const { sizes, sides, strategies, learning } = settings()
+    for (const arm of arms) if (isSpatialStrategy(arm.strategy.value)) arm.mutation.value = 'fixed'
+    const { sizes, sides, strategies, mutations, learning } = settings()
     const costs = []
     const energy = mode.value === 'energy'
     get('budgetLabel').hidden = !energy
@@ -5829,8 +6135,9 @@ function setupComparison(timeline) {
     third.textContent = count === 2 ? '+ Ajouter C' : '− Retirer C'
     third.setAttribute('aria-expanded', count === 3)
     arms.forEach(({ size, side, strategy, preview, estimate }, i) => {
-      const duplicate = sizes.some((n, j) => j < i && n === sizes[i] && sides[j] === sides[i] && strategies[j] === strategies[i])
-      size.setCustomValidity(duplicate ? 'Change la stratégie, la résolution ou l’effectif.' : '')
+      const duplicate = sizes.some((n, j) => j < i && n === sizes[i] && sides[j] === sides[i] &&
+        strategies[j] === strategies[i] && mutations[j] === mutations[i])
+      size.setCustomValidity(duplicate ? 'Change le mode de mutation, la stratégie, la résolution ou l’effectif.' : '')
       if (i >= count) return
       strategy.title = strategyNotes[strategy.value]
       const n = +side.value
@@ -5853,10 +6160,13 @@ function setupComparison(timeline) {
 
   function controls() {
     const running = frame != null, same = sameSettings()
-    for (const field of [seed, repeats, mode, third, preset, spatialPreset]) field.disabled = running
+    for (const field of [seed, repeats, mode, third, preset, spatialPreset, mutationPreset]) field.disabled = running
     budget.disabled = running || mode.value !== 'energy'
     limit.disabled = running || mode.value === 'energy'
-    arms.forEach(({ size, side, strategy }, i) => { size.disabled = side.disabled = strategy.disabled = running || i >= count })
+    arms.forEach(({ size, side, strategy, mutation }, i) => {
+      size.disabled = side.disabled = strategy.disabled = running || i >= count
+      mutation.disabled = strategy.disabled || isSpatialStrategy(strategy.value)
+    })
     lesson.show(arms.slice(0, count).some(a => usesLesson(a.strategy.value)), running)
     start.textContent = running ? 'Pause' : !same ? 'Comparer' : trial.done ? 'Terminé' : 'Reprendre'
     start.disabled = !running && same && trial.done
@@ -5879,16 +6189,17 @@ function setupComparison(timeline) {
       const at = series[i].x
       return axis === 'energy' ? trialNumber(at / 1e6) : axis === 'count' ? trialNumber(at) : 'G' + at
     }
-    const plot = (canvas, legend, read) => {
+    const plot = (canvas, legend, read, rates = false) => {
       const curves = values.map((value, i) => {
         const strategy = trial.spatial ? ' ' + STRATEGIES[trial.plans[i].strategy] : ''
-        legend.children[i].textContent = trialLetters[i] + strategy + ' · ' + rateText(read(value))
+        legend.children[i].textContent = trialLetters[i] + strategy + ' · ' + (rates ? mutationPercent : rateText)(read(value))
         return [k => read(series[k].values[i]), strokes[i], dashes[i]]
       })
       const delta = read(values[1]) - read(values[0])
       legend.lastElementChild.textContent = 'B − A = ' + gainText(0, delta)
       legend.lastElementChild.hidden = values.length === 3
-      drawHistory(canvas, tip, index, colors, curves, true, tickLabel, axis === 'energy')
+      const ceiling = rates ? rateScale(series.reduce((peak, point) => Math.max(peak, ...point.values.map(read)), 0)) : 1
+      drawHistory(canvas, tip, index, colors, curves, true, tickLabel, axis === 'energy', ceiling)
     }
     const before = m => grade.value === 'all' ? m.beforeValidation : grade.value === 'mean' ? m.beforeMean : m.beforeRecall[+grade.value]
     const after = m => grade.value === 'all' ? m.validation : grade.value === 'mean' ? m.mean : m.recall[+grade.value]
@@ -5898,15 +6209,25 @@ function setupComparison(timeline) {
     get('trialTarget').textContent = grade.value === 'mean' ? 'Population' : 'Champion'
     if (learning) plot(get('trialBeforeCurve'), get('trialBeforeScores'), before)
     plot(get('trialPerformance'), get('trialScores'), after)
-    if (!learning) plot(get('trialDiversity'), get('trialDistances'), m => m[metric.value])
+    const comparingRates = viewMode.value === 'rates'
+    if (!learning) {
+      metric.hidden = comparingRates
+      rate.hidden = !comparingRates
+      get('distanceTitle').textContent = comparingRates ? 'Taux de mutation moyen' : trial.spatial ? 'Population' : 'Diversité génétique'
+      get('trialDiversity').setAttribute('aria-label', get('distanceTitle').textContent)
+      plot(get('trialDiversity'), get('trialDistances'), comparingRates ?
+        m => m.meanRates[rate.value] : m => m[metric.value], comparingRates)
+    }
     values.forEach((value, i) => {
       const size = trial.sizes[i], box = get('trialCosts').children[i]
       const last = value.lastIndex ?? value.index
       const generation = 'G' + value.index + (last > value.index ? '–' + last : '')
       const attempts = last === value.index ? trialNumber((value.index + 1) * size) + ' évaluations' : 'selon la graine'
       const strategy = STRATEGIES[trial.plans[i].strategy]
+      const method = evolvingRates || trial.plans[i].mutation === 'evolving' ?
+        'Taux ' + MUTATION_MODES[trial.plans[i].mutation].toLowerCase() + ' · ' : ''
       box.firstChild.textContent = trialLetters[i] + ' · ' + (hybrid || trial.spatial ? strategy + ' · ' : '') +
-        size + ' individus · ' + generation + (hybrid ? '' : ' · ' + attempts)
+        method + size + ' individus · ' + generation + (hybrid ? '' : ' · ' + attempts)
       box.children[1].textContent = gridText(trial.sides[i]) + ' · ' + macText(value.spent)
       box.children[2].textContent = trialNumber(value.macs ?? value.connections) + ' MAC par image' +
         (axis === 'energy' ? ' · ' + trialNumber(100 * value.spent / x) + ' % du budget' : '')
@@ -5938,7 +6259,9 @@ function setupComparison(timeline) {
       ' Moyennes sur ' + trial.seeds.length + ' graines, coûts par essai.'
     const matched = grade.value === 'mean' ? 'Moyenne des mêmes individus avant et après.' :
       'Les deux mesures suivent le même champion, choisi après apprentissage.'
-    get('trialInsight').textContent = (hybrid ? matched + ' ' : '') + cost + hint
+    const reference = comparingRates && rate.value === 'direct' && trial.plans.some(p => p.mutation === 'fixed') ?
+      'Le taux fixe de 3,84 % est la moyenne théorique des régimes à 1,4 % et 7,5 %. ' : ''
+    get('trialInsight').textContent = reference + (learning ? matched + ' ' : '') + cost + hint
     timeline.energy.trial(values.map((v, i) => ({
       label: trialLetters[i] + ' (' + (hybrid || trial.spatial ? STRATEGIES[trial.plans[i].strategy] : gridText(trial.sides[i])) + ')',
       spent: v.spent, macs: v.macs ?? v.connections
@@ -5998,10 +6321,16 @@ function setupComparison(timeline) {
       new Option(spatial ? 'Diversité des neurones' : 'Neurones cachés', 'neurons'))
     metric.setAttribute('aria-label', spatial ? 'Mesure de population' : 'Mesure de diversité')
     get('trialDiversity').setAttribute('aria-label', spatial ? 'Validation moyenne ou diversité des neurones' : 'Diversité des populations')
-    viewMode.options[1].textContent = spatial ? 'Après et population' : 'Après et diversité'
+    rate.value = 'direct'
     hybrid = trial?.plans.some(p => usesLesson(p.strategy)) ?? false
-    viewMode.hidden = get('trialLedger').hidden = get('trialTarget').hidden = !hybrid
-    viewMode.value = hybrid ? 'learning' : 'diversity'
+    evolvingRates = !spatial && !!trial?.plans.some(p => p.mutation === 'evolving')
+    get('trialLedger').hidden = get('trialTarget').hidden = !hybrid
+    viewMode.hidden = !hybrid && !evolvingRates
+    viewMode.options[0].hidden = viewMode.options[0].disabled = !hybrid
+    viewMode.options[1].textContent = spatial ? 'Après et population' : hybrid ? 'Après et diversité' : 'Validation et diversité'
+    viewMode.options[2].hidden = viewMode.options[2].disabled = !evolvingRates
+    const contrast = evolvingRates && trial.plans.some(p => p.mutation === 'fixed')
+    viewMode.value = contrast || (!hybrid && evolvingRates) ? 'rates' : hybrid ? 'learning' : 'diversity'
     get('trialPerformanceTitle').textContent = hybrid ? 'Après apprentissage' : 'Validation du champion'
     const classes = timeline.dataset.classes
     grade.replaceChildren(new Option(hybrid ? 'Champion · ensemble' : 'Ensemble', 'all'),
@@ -6057,6 +6386,8 @@ function setupComparison(timeline) {
     timeline.stop()
     const { view, dataset } = timeline
     const { population, selection, side, plan } = view.run
+    const strategyIds = timeline.spatial ? SPATIAL_STRATEGIES : CLASSIC_STRATEGIES
+    mutationPreset.hidden = timeline.spatial
     const { uniform, preserve } = selection
     const corrections = view.book.items
     trial = view.trial
@@ -6067,13 +6398,14 @@ function setupComparison(timeline) {
     source = normalize(dataset.samples[0])
     const mnist = dataset.side === 28
     const alternative = population <= MAX_POPULATION / 2 ? population * 2 : Math.floor(population / 2)
-    const custom = suggestedGrid && (suggestedGrid !== side || (suggested && suggested !== population) || suggestedPlan.strategy !== plan.strategy)
+    const custom = suggestedGrid && (suggestedGrid !== side || (suggested && suggested !== population) ||
+      suggestedPlan.strategy !== plan.strategy || suggestedPlan.mutation !== plan.mutation)
     const comparePlans = plan.strategy !== 'darwin'
-    count = custom ? 2 : trial?.sizes.length ?? (timeline.spatial ? 2 : mnist || comparePlans ? 3 : 2)
+    count = custom ? 2 : trial?.sizes.length ?? (plan.strategy === 'spatial' ? 2 : mnist || comparePlans ? 3 : 2)
     const grids = comparePlans ? [side, side, side] : mnist ? [side === 28 || side === 14 ? 8 : side, 14, 28] :
       [side, side, side === 4 ? 6 : 4]
     const sizes = [population, mnist || comparePlans ? population : alternative, population]
-    const strategies = timeline.spatial ? ['darwin', 'spatial', 'lamarck'] :
+    const strategies = plan.strategy === 'spatial' ? ['darwin', 'spatial', 'lamarck'] :
       comparePlans ? strategyIds.slice() : Array(3).fill('darwin')
     if (custom) {
       grids[0] = side
@@ -6089,13 +6421,15 @@ function setupComparison(timeline) {
     arms.forEach((arm, i) => {
       arm.size.value = custom ? sizes[i] : trial?.sizes[i] ?? sizes[i]
       arm.strategy.value = custom ? strategies[i] : trial?.plans[i]?.strategy ?? strategies[i]
+      arm.mutation.value = custom ? (i === 1 ? suggestedPlan.mutation : plan.mutation) : trial?.plans[i]?.mutation ?? plan.mutation
       gridOptions(arm.side, dataset, custom ? grids[i] : trial?.sides[i] ?? grids[i])
     })
     lesson.set(suggestedPlan ?? trial?.plans[0] ?? plan)
     seed.value = trial?.seeds[0] ?? view.run.seed
     limit.value = trial && !trial.budget ? trial.limit : 100
     repeats.value = trial?.seeds.length ?? 3
-    mode.value = (custom ? suggestedGrid !== side || strategies[0] !== strategies[1] : trial ? trial.budget : mnist || comparePlans) ?
+    mode.value = (custom ? suggestedGrid !== side || strategies[0] !== strategies[1] || suggestedPlan.mutation !== plan.mutation :
+      trial ? trial.budget : mnist || comparePlans) ?
       'energy' : 'generation'
     defaultBudget = !trial?.budget
     if (!defaultBudget) budget.value = trial.budget / 1e6
@@ -6111,19 +6445,22 @@ function setupComparison(timeline) {
   get('compareFromReset').onclick = () => {
     const size = get('populationSize')
     if (!get('seedForm').reportValidity()) return
-    const plan = { ...timeline.runLesson.read(), strategy: get('runStrategy').value }
+    const plan = { ...timeline.runLesson.read(), strategy: get('runStrategy').value, mutation: get('mutationMode').value }
     get('resetEvo').close()
     open(+size.value, +get('inputSide').value, plan)
     seed.value = get('evoSeed').value
     controls()
   }
-  function applyPreset(spatial) {
-    count = spatial ? 2 : 3
+  function applyPreset(pair) {
+    count = pair ? 2 : 3
     mode.value = 'energy'
-    const { population, side } = timeline.view.run
-    const strategies = spatial ? ['darwin', 'spatial', 'lamarck'] : strategyIds
+    const { population, side, plan } = timeline.view.run
+    const group = timeline.spatial ? SPATIAL_STRATEGIES : CLASSIC_STRATEGIES
+    const index = group.indexOf(plan.strategy)
+    const strategies = pair ? [CLASSIC_STRATEGIES[index], SPATIAL_STRATEGIES[index], index === 1 ? 'darwin' : 'lamarck'] : group
     arms.forEach((arm, i) => {
       arm.strategy.value = strategies[i]
+      arm.mutation.value = pair ? 'fixed' : plan.mutation
       arm.size.value = population
       arm.side.value = side
     })
@@ -6131,6 +6468,19 @@ function setupComparison(timeline) {
   }
   preset.onclick = () => applyPreset(false)
   spatialPreset.onclick = () => applyPreset(true)
+  mutationPreset.onclick = () => {
+    count = 2
+    mode.value = 'energy'
+    const { population, side, plan } = timeline.view.run
+    arms.forEach((arm, i) => {
+      arm.strategy.value = plan.strategy
+      arm.mutation.value = i === 1 ? 'evolving' : 'fixed'
+      arm.size.value = population
+      arm.side.value = side
+    })
+    lesson.set(plan)
+    preview()
+  }
   dialog.onclose = () => {
     pause()
     trial = series = null
@@ -6138,8 +6488,8 @@ function setupComparison(timeline) {
   third.onclick = () => {
     count = count === 2 ? 3 : 2
     if (count === 3) {
-      const { sizes, sides, strategies } = settings()
-      if ([0, 1].some(i => sides[i] === sides[2] && sizes[i] === sizes[2] && strategies[i] === strategies[2])) {
+      const { sizes, sides, strategies, mutations } = settings()
+      if ([0, 1].some(i => sides[i] === sides[2] && sizes[i] === sizes[2] && strategies[i] === strategies[2] && mutations[i] === mutations[2])) {
         const available = [...arms[2].side.options].map(o => +o.value).filter(n => !sides.includes(n))
         arms[2].side.value = available.includes(14) ? 14 : available.at(-1)
       }
@@ -6149,7 +6499,8 @@ function setupComparison(timeline) {
   }
   form.oninput = e => {
     if (e.target === budget) defaultBudget = false
-    if (arms.some(arm => arm.strategy === e.target || (arm.side === e.target && new Set(settings().sides).size > 1))) mode.value = 'energy'
+    if (arms.some(arm => arm.mutation === e.target || arm.strategy === e.target ||
+        (arm.side === e.target && new Set(settings().sides).size > 1))) mode.value = 'energy'
     preview()
   }
   form.onsubmit = e => {
@@ -6171,7 +6522,7 @@ function setupComparison(timeline) {
     slider.value = position
     render()
   }
-  viewMode.onchange = metric.onchange = grade.onchange = render
+  viewMode.onchange = metric.onchange = rate.onchange = grade.onchange = render
   slider.onpointerdown = pause
   slider.oninput = () => {
     const position = slider.value
@@ -6256,6 +6607,8 @@ function setupEnergy(get) {
 }
 
 // timeline.mjs
+const errorThresholdLabel = 'Moins de 10 % d’erreur en validation'
+
 function recordMilestones(view, generation) {
   const { members, index } = generation
   const winner = members[0]
@@ -6281,7 +6634,11 @@ function recordMilestones(view, generation) {
   for (const threshold of [25, 50, 75, 90, 100]) {
     if (winner.validation >= threshold / 100) record('Validation à ' + threshold + ' %', winner)
   }
-  if (winner.validation > .90) record('Moins de 10 % d’erreur en validation', winner)
+  if (winner.validation > .90) {
+    record(errorThresholdLabel, winner)
+    view.firstUnderTen ??= index
+    view.underTen = (view.underTen ?? 0) + 1
+  }
   // Keep the original snapshot even if a later champion also passes both exams.
   if (!view.goal && winner.accuracy === 1 && winner.validation === 1) {
     view.goal = generation
@@ -6307,6 +6664,7 @@ class Timeline {
     this.performance = new PerformanceView(this, inspectInput)
     this.energy = setupEnergy(get)
     this.runLesson = lessonControls(get, 'runLesson')
+    setupMutations(this)
     setupReproduction(this)
     setupComparison(this)
     get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
@@ -6344,6 +6702,7 @@ class Timeline {
     get('genSpeed').onchange = () => { if (this.playing) this.play() }
     get('moments').onchange = e => {
       const [index, id] = this.view.moments.get(e.target.value)
+      if (e.target.value === errorThresholdLabel) this.view.phase = 'after'
       this.visit(index, id)
     }
     get('tryDrawing').onclick = () => {
@@ -6398,8 +6757,11 @@ class Timeline {
     get('newRun').onclick = get('gridButton').onclick = get('strategyButton').onclick = get('resizePopulation').onclick = () => {
       this.stop()
       strategyOptions(strategy, this.spatial)
-      strategy.disabled = this.spatial
+      get('mutationMode').disabled = this.spatial
+      get('mutationMode').parentElement.hidden = get('mutationHint').hidden = this.spatial
       strategy.value = this.view.run.plan.strategy
+      get('mutationMode').value = this.view.run.plan.mutation
+      get('mutationMode').onchange()
       this.runLesson.set(this.view.run.plan)
       strategy.onchange()
       size.value = this.view.run.population
@@ -6442,7 +6804,10 @@ class Timeline {
         get('backpropCost').textContent = formatCost(costs.backward)
         get('updateCost').textContent = formatCost(costs.update)
         get('costLesson').textContent = countText(generation.members.filter(m => m.trained).length, 'élève', 'élèves') +
-          ' · ' + this.view.run.practiceCount + ' images par élève. La rétropropagation calcule le gradient de chaque poids et renvoie l’erreur vers les neurones cachés. Depuis G0, elle représente ' +
+          ' · ' + this.view.run.practiceCount + ' images par élève. ' + (this.spatial ?
+            'L’erreur remonte chaque cycle. Les poids récurrents cumulent les gradients des cycles et sont ajustés une fois par lot.' :
+            'La rétropropagation calcule le gradient de chaque poids et renvoie l’erreur vers les neurones cachés.') +
+          ' Depuis G0, elle représente ' +
           macText(cumulative.backward) + '.'
       }
       get('energyDetail').showModal()
@@ -6450,7 +6815,7 @@ class Timeline {
     get('seedForm').onsubmit = e => {
       e.preventDefault()
       get('resetEvo').close()
-      const plan = { ...this.runLesson.read(), strategy: strategy.value }
+      const plan = { ...this.runLesson.read(), strategy: strategy.value, mutation: get('mutationMode').value }
       const views = this.spatial ? this.spatialViews : this.views
       views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value, plan))
       this.load(this.dataset)
@@ -6532,6 +6897,8 @@ class Timeline {
       (spatial ? 'de sortie' : 'directs') + ' par génération')
     this.get('activeGrid').textContent = gridText(this.view.run.side)
     this.get('activeStrategy').textContent = STRATEGIES[this.view.run.plan.strategy]
+    this.get('mutationButton').hidden = spatial
+    this.get('activeMutation').textContent = this.view.run.plan.mutation === 'fixed' ? 'Taux fixes' : 'Taux héréditaires'
     this.get('populationCount').textContent = this.view.run.population
     this.buttons = this.generation.members.map((_, rank) => {
       const row = document.createElement('button')
@@ -6723,7 +7090,8 @@ class Timeline {
       if (m.spatial) {
         get('origin').textContent = 'Les premiers réseaux 3D'
         get('story').textContent = run.population + ' réseaux naissent avec ' + m.hidden + ' neurones chacun. Chaque pixel alimente deux neurones proches. Ils échangent des signaux pendant ' + m.cycles + ' cycles avant la prédiction.'
-        get('evoHint').textContent = 'Lance l’évolution pour voir changer les positions, les voisins et le nombre de cycles.'
+        get('evoHint').textContent = run.practiceCount ? strategyNotes[run.plan.strategy] :
+          'Lance l’évolution pour voir changer les positions, les voisins et le nombre de cycles.'
         return
       }
       get('origin').textContent = 'Les origines'
@@ -6758,7 +7126,7 @@ class Timeline {
     }
     parents.append(' · G' + (index - 1))
     if (run.practiceCount) {
-      if (inherited) get('story').textContent = 'Copie des poids ' + (run.plan.strategy === 'baldwin' ?
+      if (inherited) get('story').textContent = 'Copie des poids ' + (inheritsBirth(run.plan.strategy) ?
         'de naissance' : 'finaux') + ' de #' + parent.id + '. Cette copie passe ensuite son propre examen.'
       if (m.focus) get('story').textContent += ' L’apprentissage peut ensuite modifier les autres poids.'
     }
@@ -6927,8 +7295,8 @@ class SpatialView {
     this.time = this.playing ? 0 : .5
   }
 
-  display(member, image, classes, evolving) {
-    const trace = this.trace = spatialTrace(member, image)
+  display(member, image, classes, evolving, phase) {
+    const trace = this.trace = spatialTrace(member, image, phase)
     this.classes = classes
     this.blank = !image.some(Boolean)
     const slider = this.get('signalTime'), select = this.get('spaceCell')
@@ -7281,22 +7649,22 @@ function render() {
   const blank = !x.some(Boolean)
   const spatial = evolving && timeline.spatial
   document.body.classList.toggle('spatial', spatial)
+  const phase = evolving && showGenes && !spatial ? 'birth' : timeline.view?.phase
+  if (evolving) {
+    $('atBirth').setAttribute('aria-pressed', phase === 'birth')
+    $('afterLesson').setAttribute('aria-pressed', phase === 'after')
+  }
   if (spatial) {
     const expected = validationTarget ?? (sample >= 0 && pad.example ? data.labels[sample] : null)
     $('signalTarget').textContent = expected == null ? 'Dessin' :
       (validationTarget == null ? 'Cible ' : 'Validation · ') + data.classes[expected]
-    const trace = volume.display(timeline.member, x, data.classes, timeline.playing)
+    const trace = volume.display(timeline.member, x, data.classes, timeline.playing, phase)
     prediction = blank ? -1 : trace.prediction
     showPrediction(trace.probabilities)
     return
   }
   volume.clear()
-  const phase = evolving && showGenes ? 'birth' : timeline.view?.phase
   const graph = evolving ? inspectGenome(timeline.member, x, target, phase) : null
-  if (graph) {
-    $('atBirth').setAttribute('aria-pressed', phase === 'birth')
-    $('afterLesson').setAttribute('aria-pressed', phase === 'after')
-  }
   if (graph && showGenes) timeline.inheritance(graph)
   const values = graph?.layers ?? (blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x))
   if (blank && graph) values.forEach(layer => layer.fill(0))
