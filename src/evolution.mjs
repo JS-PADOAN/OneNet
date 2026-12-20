@@ -2,7 +2,7 @@ import { courseSplit } from './lessons.mjs'
 import { reduceImage, resolutions } from './images.mjs'
 import { Exams, PER_CLASS } from './exams.mjs'
 import { DEFAULT_SELECTION, reproductionPlan, drawParents } from './selection.mjs'
-import { spatialFounder, spatialCross, packSpatial, unpackSpatial, spatialKernel, spatialDistance, spatialCost, spatialFrames } from './spatial.mjs'
+import { spatialFounder, spatialCross, spatialAudit, packSpatial, unpackSpatial, spatialKernel, spatialDistance, spatialCost, spatialFrames } from './spatial.mjs'
 import { learningPlan, learnerSlots, usesLesson, lessonCost, teachGenome, isSpatialStrategy, inheritsBirth } from './learning.mjs'
 import { teachSpatial } from './spatialLearning.mjs'
 import { FIXED_RATES, inheritRates, populationRates } from './mutations.mjs'
@@ -590,7 +590,7 @@ export class Evolution {
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const beforeMean = members.reduce((sum, m) => sum + (m.before ?? m).validation, 0) / this.population
     const diversity = geneticDiversity(inheritsBirth(this.plan.strategy) ? members.map(m => genome(m, 'inherited')) : graphs)
-    return { index, members, mean, beforeMean, diversity, meanRates: this.spatial ? null : populationRates(members),
+    return { index, members, mean, beforeMean, diversity, meanRates: populationRates(members),
       personal: this.training.personal, reproduction, state,
       costs, cumulative, cost, spent }
   }
@@ -600,12 +600,12 @@ export class Evolution {
     const parents = prior?.map(m => genome(m, 'inherited'))
     const learners = learnerSlots(this.plan, this.population, this.seed, index)
     const random = this.random, members = []
-    const ratesFor = (id, first, second) => this.plan.mutation === 'evolving' ? inheritRates(this.seed, id, first, second) : null
+    const ratesFor = (id, first, second) => this.plan.mutation === 'evolving' ? inheritRates(this.seed, id, first, second, spatial) : null
     const birth = (id, graph, ancestors, events, profile, audit) => {
       const genes = spatial ? packSpatial(graph) : pack(graph)
       const member = { id, inputs: this.inputs, outputs: this.outputs, genes, parents: ancestors, events, spatial }
       if (profile) Object.assign(member, profile)
-      if (audit) member.directMutation = audit
+      if (audit) member[spatial ? 'spatialMutation' : 'directMutation'] = audit
       member.strategy = this.plan.strategy
       member.trained = learners.has(members.length)
       members.push(member)
@@ -630,20 +630,21 @@ export class Evolution {
         // probabilities govern graph mutation, before any lifetime learning.
         const profile = ratesFor(id, prior[a], prior[b])
         const rates = profile?.rates ?? FIXED_RATES
-        const audit = spatial ? null : { eligible: 0, changed: 0 }
+        const audit = spatial ? spatialAudit() : { eligible: 0, changed: 0 }
         if (remaining && slot % 4 >= 2) {
           // Alternate the odd remaining slot between weak and random targets.
           const weakest = slot % 2 === 0 && (remaining > 1 || index % 2 === 1)
           remaining--
           const output = weakest ? prior[a].weakestClass : Math.floor(random() * this.outputs)
-          const child = spatial ? spatialCross(parents[a], parents[b], id, random, [], output) :
+          const child = spatial ? spatialCross(parents[a], parents[b], id, random, [], output, profile?.rates, audit) :
             focusCross(parents[a], parents[b], output, random, rates, audit)
           const event = 'variation sur « ' + this.classes[output] + ' »' + (weakest ? ' (point faible)' : ' (tirage au sort)')
           const member = birth(id, child, ids, [event], profile, audit)
           member.focus = { output, weakest }
         } else if (spatial) {
           const events = []
-          birth(id, spatialCross(parents[a], parents[b], id, random, events), ids, events)
+          const child = spatialCross(parents[a], parents[b], id, random, events, null, profile?.rates, audit)
+          birth(id, child, ids, events, profile, audit)
         } else {
           const child = crossover(parents[a], parents[b], random)
           const events = mutate(child, this.inputs + id, random, rates, audit)

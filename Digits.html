@@ -3984,6 +3984,11 @@ const FIXED_RATES = Object.freeze({
   strong: .15, strongTargeted: .50
 })
 const RATE_KEYS = Object.keys(FIXED_RATES)
+const SPATIAL_RATES = Object.freeze({
+  move: .70, rewire: .35, addNode: .32, removeNode: .30, cycles: .25,
+  threshold: .10, memory: .10, plasticity: .10, lateral: .08, outgoing: .055, targeted: .30
+})
+const SPATIAL_RATE_KEYS = Object.keys(SPATIAL_RATES)
 const RATE_MUTATION = .20
 
 // Perturb odds, not a fixed number of percentage points, so that a small
@@ -3996,7 +4001,7 @@ function varyRate(p, draw) {
 // The heritable genome has two parts: the packed neural graph and these
 // immutable genetic parameters. A separate stream leaves G0 weights, exam
 // draws and optimizer batches identical to those of the control population.
-function inheritRates(seed, id, first, second) {
+function inheritRates(seed, id, first, second, spatial = first?.spatial ?? false) {
   if (first && !second) return { rates: first.rates, secondParentMask: 0 }
   let state = seed ^ Math.imul(id, 0x94d049bb) ^ 0x6a09e667
   const draw = () => {
@@ -4005,9 +4010,11 @@ function inheritRates(seed, id, first, second) {
   }
   const rates = {}
   let secondParentMask = 0
-  RATE_KEYS.forEach((key, i) => {
+  const defaults = spatial ? SPATIAL_RATES : FIXED_RATES
+  const keys = spatial ? SPATIAL_RATE_KEYS : RATE_KEYS
+  keys.forEach((key, i) => {
     if (!first) {
-      rates[key] = varyRate(FIXED_RATES[key], draw())
+      rates[key] = varyRate(defaults[key], draw())
       return
     }
     const donor = draw() < .5 ? first : second
@@ -4019,9 +4026,12 @@ function inheritRates(seed, id, first, second) {
 }
 
 function populationRates(members) {
-  if (!members[0].rates) return FIXED_RATES
+  const { spatial } = members[0]
+  if (!members[0].rates) return spatial ? SPATIAL_RATES : FIXED_RATES
   const rates = {}
-  for (const key of RATE_KEYS) rates[key] = members.reduce((sum, m) => sum + m.rates[key], 0) / members.length
+  for (const key of spatial ? SPATIAL_RATE_KEYS : RATE_KEYS) {
+    rates[key] = members.reduce((sum, m) => sum + m.rates[key], 0) / members.length
+  }
   return rates
 }
 
@@ -4041,9 +4051,6 @@ const DEFAULT_LESSON = Object.freeze({ steps: 4, batch: 32, rate: .1, optimizer:
 function learningPlan(options = {}) {
   const plan = { strategy: 'darwin', mutation: 'fixed', ...DEFAULT_LESSON, ...options }
   if (!Object.hasOwn(MUTATION_MODES, plan.mutation)) throw new RangeError('Mode de mutation inconnu')
-  if (isSpatialStrategy(plan.strategy) && plan.mutation !== 'fixed') {
-    throw new RangeError('Les probabilités de mutation héréditaires concernent les réseaux classiques')
-  }
   const { strategy, steps, batch, rate, optimizer, share } = plan
   const within = (value, max) => Number.isInteger(value) && value >= 1 && value <= max
   if (!Object.hasOwn(STRATEGIES, strategy) || !within(steps, 32) || !within(batch, 128) ||
@@ -4212,7 +4219,24 @@ function spatialFounder(outputs, random) {
   }
 }
 
-function spatialCross(a, b, birthId, random, events, focus) {
+const spatialRateIndex = Object.fromEntries(SPATIAL_RATE_KEYS.map((key, i) => [key, i]))
+
+function spatialAudit() {
+  return { eligible: new Uint16Array(SPATIAL_RATE_KEYS.length), triggered: new Uint16Array(SPATIAL_RATE_KEYS.length) }
+}
+
+function spatialCross(a, b, birthId, random, events, focus, rates = SPATIAL_RATES, audit) {
+  // Count successful draws, even at a parameter bound. Recombination draws
+  // are separate and unchanged, as is the control's random number sequence.
+  const mutate = key => {
+    const hit = random() < rates[key]
+    if (audit) {
+      const i = spatialRateIndex[key]
+      audit.eligible[i]++
+      if (hit) audit.triggered[i]++
+    }
+    return hit
+  }
   const change = (v, scale) => bounded(v + (random() + random() - 1) * scale, -4, 4)
   const pick = n => Math.floor(random() * n)
   const bias = a.bias.slice(), outputs = bias.length
@@ -4228,7 +4252,7 @@ function spatialCross(a, b, birthId, random, events, focus) {
   const donor = new Map(b.nodes.map(n => [n.id, n.out[label]]))
   for (const n of nodes) {
     if (donor.has(n.id) && random() < .7) n.out[label] = donor.get(n.id)
-    if (random() < .3) n.out[label] = change(n.out[label], .65)
+    if (mutate('targeted')) n.out[label] = change(n.out[label], .65)
   }
   bias[label] = change(b.bias[label], .18)
   if (focus != null) return { nodes, bias, cycles: a.cycles }
@@ -4236,36 +4260,36 @@ function spatialCross(a, b, birthId, random, events, focus) {
   for (const n of peers.values()) {
     if (nodes.length < 24 && random() < .25) nodes.push({ ...n, out: n.out.slice(), lateral: n.lateral.slice() })
   }
-  if (nodes.length > 8 && random() < .3) {
+  if (nodes.length > 8 && mutate('removeNode')) {
     const [removed] = nodes.splice(pick(nodes.length), 1)
     events.push('retrait de N' + removed.id)
   }
-  if (nodes.length < 24 && random() < .32) {
+  if (nodes.length < 24 && mutate('addNode')) {
     const id = INITIAL_CELLS + birthId
     nodes.push(spatialCell(id, outputs, random))
     events.push('naissance de N' + id)
   }
   nodes.sort((l, r) => l.id - r.id)
-  if (random() < .7) {
+  if (mutate('move')) {
     const n = nodes[pick(nodes.length)]
     for (const axis of ['x', 'y', 'z']) n[axis] = bounded(change(n[axis], .2))
     events.push('déplacement de N' + n.id)
   }
-  if (random() < .35) {
+  if (mutate('rewire')) {
     const n = nodes[pick(nodes.length)]
     const old = Math.min(n.reach, nodes.length - 2)
     n.reach = 2 + (old - 2 + 1 + pick(nodes.length - 4)) % (nodes.length - 3)
     events.push('nouveau voisin de N' + n.id)
   }
   for (const n of nodes) {
-    if (random() < .1) n.threshold = bounded(change(n.threshold, .1), 0, .6)
-    if (random() < .1) n.memory = bounded(change(n.memory, .15), 0, .8)
-    if (random() < .1) n.plasticity = bounded(change(n.plasticity, .1), -.2, .2)
-    for (let k = 0; k < PEERS; k++) if (random() < .08) n.lateral[k] = change(n.lateral[k], .25)
-    for (let j = 0; j < outputs; j++) if (random() < .055) n.out[j] = change(n.out[j], .45)
+    if (mutate('threshold')) n.threshold = bounded(change(n.threshold, .1), 0, .6)
+    if (mutate('memory')) n.memory = bounded(change(n.memory, .15), 0, .8)
+    if (mutate('plasticity')) n.plasticity = bounded(change(n.plasticity, .1), -.2, .2)
+    for (let k = 0; k < PEERS; k++) if (mutate('lateral')) n.lateral[k] = change(n.lateral[k], .25)
+    for (let j = 0; j < outputs; j++) if (mutate('outgoing')) n.out[j] = change(n.out[j], .45)
   }
   let cycles = random() < .5 ? a.cycles : b.cycles
-  if (random() < .25) cycles = bounded(cycles + (random() < .5 ? -1 : 1), 2, 8)
+  if (mutate('cycles')) cycles = bounded(cycles + (random() < .5 ? -1 : 1), 2, 8)
   if (cycles !== a.cycles) events.push(cycles + ' cycles')
   return { nodes, bias, cycles }
 }
@@ -5071,7 +5095,7 @@ class Evolution {
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const beforeMean = members.reduce((sum, m) => sum + (m.before ?? m).validation, 0) / this.population
     const diversity = geneticDiversity(inheritsBirth(this.plan.strategy) ? members.map(m => genome(m, 'inherited')) : graphs)
-    return { index, members, mean, beforeMean, diversity, meanRates: this.spatial ? null : populationRates(members),
+    return { index, members, mean, beforeMean, diversity, meanRates: populationRates(members),
       personal: this.training.personal, reproduction, state,
       costs, cumulative, cost, spent }
   }
@@ -5081,12 +5105,12 @@ class Evolution {
     const parents = prior?.map(m => genome(m, 'inherited'))
     const learners = learnerSlots(this.plan, this.population, this.seed, index)
     const random = this.random, members = []
-    const ratesFor = (id, first, second) => this.plan.mutation === 'evolving' ? inheritRates(this.seed, id, first, second) : null
+    const ratesFor = (id, first, second) => this.plan.mutation === 'evolving' ? inheritRates(this.seed, id, first, second, spatial) : null
     const birth = (id, graph, ancestors, events, profile, audit) => {
       const genes = spatial ? packSpatial(graph) : pack(graph)
       const member = { id, inputs: this.inputs, outputs: this.outputs, genes, parents: ancestors, events, spatial }
       if (profile) Object.assign(member, profile)
-      if (audit) member.directMutation = audit
+      if (audit) member[spatial ? 'spatialMutation' : 'directMutation'] = audit
       member.strategy = this.plan.strategy
       member.trained = learners.has(members.length)
       members.push(member)
@@ -5111,20 +5135,21 @@ class Evolution {
         // probabilities govern graph mutation, before any lifetime learning.
         const profile = ratesFor(id, prior[a], prior[b])
         const rates = profile?.rates ?? FIXED_RATES
-        const audit = spatial ? null : { eligible: 0, changed: 0 }
+        const audit = spatial ? spatialAudit() : { eligible: 0, changed: 0 }
         if (remaining && slot % 4 >= 2) {
           // Alternate the odd remaining slot between weak and random targets.
           const weakest = slot % 2 === 0 && (remaining > 1 || index % 2 === 1)
           remaining--
           const output = weakest ? prior[a].weakestClass : Math.floor(random() * this.outputs)
-          const child = spatial ? spatialCross(parents[a], parents[b], id, random, [], output) :
+          const child = spatial ? spatialCross(parents[a], parents[b], id, random, [], output, profile?.rates, audit) :
             focusCross(parents[a], parents[b], output, random, rates, audit)
           const event = 'variation sur « ' + this.classes[output] + ' »' + (weakest ? ' (point faible)' : ' (tirage au sort)')
           const member = birth(id, child, ids, [event], profile, audit)
           member.focus = { output, weakest }
         } else if (spatial) {
           const events = []
-          birth(id, spatialCross(parents[a], parents[b], id, random, events), ids, events)
+          const child = spatialCross(parents[a], parents[b], id, random, events, null, profile?.rates, audit)
+          birth(id, child, ids, events, profile, audit)
         } else {
           const child = crossover(parents[a], parents[b], random)
           const events = mutate(child, this.inputs + id, random, rates, audit)
@@ -5763,8 +5788,8 @@ function trialMean(samples) {
     beforeValidation: mean(s => s.beforeValidation),
     beforeRecall: samples[0].beforeRecall.map((_, i) => mean(s => s.beforeRecall[i])),
     beforeMean: mean(s => s.beforeMean), mean: mean(s => s.mean),
-    meanRates: samples[0].meanRates == null ? null : samples[0].meanRates === FIXED_RATES ? FIXED_RATES :
-      Object.fromEntries(RATE_KEYS.map(key => [key, mean(s => s.meanRates[key])])),
+    meanRates: samples.every(s => s.meanRates === samples[0].meanRates) ? samples[0].meanRates :
+      Object.fromEntries(Object.keys(samples[0].meanRates).map(key => [key, mean(s => s.meanRates[key])])),
     cumulative: Object.fromEntries(Object.keys(samples[0].cumulative).map(key => [key, mean(s => s.cumulative[key])])),
     recall: samples[0].recall.map((_, i) => mean(s => s.recall[i])),
     weights: mean(s => s.weights), neurons: mean(s => s.neurons),
@@ -5789,12 +5814,12 @@ class PopulationTrial {
   constructor(data, { sizes, sides = sizes.map(() => data.side ?? 8), strategies = sizes.map(() => 'darwin'),
     learning = {}, mutations = sizes.map(() => learning.mutation ?? 'fixed'),
     seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
-    if (![2, 3, 6].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
+    if (![2, 3, 6, 12].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
         mutations.length !== sizes.length ||
         sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION) ||
         sides.some(n => !resolutions(data).includes(n)) ||
         new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i]].join('/'))).size !== sizes.length) {
-      throw new RangeError('Choisis deux, trois ou six populations distinctes')
+      throw new RangeError('Choisis deux, trois, six ou douze populations distinctes')
     }
     this.plans = strategies.map((strategy, i) => learningPlan({ ...learning, strategy, mutation: mutations[i] }))
     this.spatial = strategies.some(isSpatialStrategy)
@@ -5903,16 +5928,26 @@ class PopulationTrial {
       this.budget && this.finished.has(i) ? this.budget : t.at(-1).spent))
     if (start > end) return []
     const steps = Math.min(200, end - start)
-    const readers = runs.map(group => group.map(t => {
-      let i = 0
+    const readers = runs.map(group => {
+      const rows = group.map(t => t[0])
+      let average
       return cap => {
-        while (i + 1 < t.length && t[i + 1].spent <= cap) i++
-        return t[i]
+        // Many consecutive caps select the same generations on all seeds.
+        // Recompute the average only when at least one track has advanced.
+        group.forEach((track, i) => {
+          let next = track[rows[i].index + 1]
+          while (next && next.spent <= cap) {
+            rows[i] = next
+            average = null
+            next = track[next.index + 1]
+          }
+        })
+        return average ??= trialMean(rows)
       }
-    }))
+    })
     return Array.from({ length: steps + 1 }, (_, step) => {
       const x = start + Math.floor((end - start) * step / (steps || 1))
-      return { x, values: readers.map(group => trialMean(group.map(read => read(x)))) }
+      return { x, values: readers.map(read => read(x)) }
     })
   }
 }

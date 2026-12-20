@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { Evolution, genome, assess, matchingInputs, spatialTrace, geneticDiversity } from '../src/evolution.mjs'
 import { packSpatial, spatialWiring, spatialCost } from '../src/spatial.mjs'
 import { PopulationTrial, founderCost } from '../src/trials.mjs'
+import { SPATIAL_RATES } from '../src/mutations.mjs'
 
 const [digits, shapes] = JSON.parse(readFileSync(new URL('../data/models.json', import.meta.url)))
 const spatial = (data = digits, seed = 42, n = 6, side = 8) => new Evolution(data, seed, [], n, side, { strategy: 'spatial' })
@@ -14,9 +15,8 @@ test('classic mutation profiles remain separate from the spatial wiring and its 
   while (!trial.done) trial.step()
   const [classic, volume] = trial.series('generation').at(-1).values
   assert.ok(classic.meanRates.direct > 0)
-  assert.equal(volume.meanRates, null)
+  assert.equal(volume.meanRates, SPATIAL_RATES)
   assert.ok(spatial().advance().members.every(m => !m.directMutation && !m.rates))
-  assert.throws(() => new PopulationTrial(shapes, { ...options, mutations: ['fixed', 'evolving'] }), /classiques/)
 })
 
 test('paired trials use the same exams, include recurrent work and match the actual selected champions', () => {

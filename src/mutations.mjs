@@ -7,6 +7,11 @@ export const FIXED_RATES = Object.freeze({
   strong: .15, strongTargeted: .50
 })
 export const RATE_KEYS = Object.keys(FIXED_RATES)
+export const SPATIAL_RATES = Object.freeze({
+  move: .70, rewire: .35, addNode: .32, removeNode: .30, cycles: .25,
+  threshold: .10, memory: .10, plasticity: .10, lateral: .08, outgoing: .055, targeted: .30
+})
+export const SPATIAL_RATE_KEYS = Object.keys(SPATIAL_RATES)
 export const RATE_MUTATION = .20
 
 // Perturb odds, not a fixed number of percentage points, so that a small
@@ -19,7 +24,7 @@ export function varyRate(p, draw) {
 // The heritable genome has two parts: the packed neural graph and these
 // immutable genetic parameters. A separate stream leaves G0 weights, exam
 // draws and optimizer batches identical to those of the control population.
-export function inheritRates(seed, id, first, second) {
+export function inheritRates(seed, id, first, second, spatial = first?.spatial ?? false) {
   if (first && !second) return { rates: first.rates, secondParentMask: 0 }
   let state = seed ^ Math.imul(id, 0x94d049bb) ^ 0x6a09e667
   const draw = () => {
@@ -28,9 +33,11 @@ export function inheritRates(seed, id, first, second) {
   }
   const rates = {}
   let secondParentMask = 0
-  RATE_KEYS.forEach((key, i) => {
+  const defaults = spatial ? SPATIAL_RATES : FIXED_RATES
+  const keys = spatial ? SPATIAL_RATE_KEYS : RATE_KEYS
+  keys.forEach((key, i) => {
     if (!first) {
-      rates[key] = varyRate(FIXED_RATES[key], draw())
+      rates[key] = varyRate(defaults[key], draw())
       return
     }
     const donor = draw() < .5 ? first : second
@@ -42,8 +49,11 @@ export function inheritRates(seed, id, first, second) {
 }
 
 export function populationRates(members) {
-  if (!members[0].rates) return FIXED_RATES
+  const { spatial } = members[0]
+  if (!members[0].rates) return spatial ? SPATIAL_RATES : FIXED_RATES
   const rates = {}
-  for (const key of RATE_KEYS) rates[key] = members.reduce((sum, m) => sum + m.rates[key], 0) / members.length
+  for (const key of spatial ? SPATIAL_RATE_KEYS : RATE_KEYS) {
+    rates[key] = members.reduce((sum, m) => sum + m.rates[key], 0) / members.length
+  }
   return rates
 }

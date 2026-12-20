@@ -1,3 +1,5 @@
+import { SPATIAL_RATES, SPATIAL_RATE_KEYS } from './mutations.mjs'
+
 // A spatial chromosome stores positions and a wiring rule. Rebuilding the
 // neighbourhood after decoding makes movement change the actual computation.
 const INITIAL_CELLS = 16
@@ -43,7 +45,24 @@ export function spatialFounder(outputs, random) {
   }
 }
 
-export function spatialCross(a, b, birthId, random, events, focus) {
+const spatialRateIndex = Object.fromEntries(SPATIAL_RATE_KEYS.map((key, i) => [key, i]))
+
+export function spatialAudit() {
+  return { eligible: new Uint16Array(SPATIAL_RATE_KEYS.length), triggered: new Uint16Array(SPATIAL_RATE_KEYS.length) }
+}
+
+export function spatialCross(a, b, birthId, random, events, focus, rates = SPATIAL_RATES, audit) {
+  // Count successful draws, even at a parameter bound. Recombination draws
+  // are separate and unchanged, as is the control's random number sequence.
+  const mutate = key => {
+    const hit = random() < rates[key]
+    if (audit) {
+      const i = spatialRateIndex[key]
+      audit.eligible[i]++
+      if (hit) audit.triggered[i]++
+    }
+    return hit
+  }
   const change = (v, scale) => bounded(v + (random() + random() - 1) * scale, -4, 4)
   const pick = n => Math.floor(random() * n)
   const bias = a.bias.slice(), outputs = bias.length
@@ -59,7 +78,7 @@ export function spatialCross(a, b, birthId, random, events, focus) {
   const donor = new Map(b.nodes.map(n => [n.id, n.out[label]]))
   for (const n of nodes) {
     if (donor.has(n.id) && random() < .7) n.out[label] = donor.get(n.id)
-    if (random() < .3) n.out[label] = change(n.out[label], .65)
+    if (mutate('targeted')) n.out[label] = change(n.out[label], .65)
   }
   bias[label] = change(b.bias[label], .18)
   if (focus != null) return { nodes, bias, cycles: a.cycles }
@@ -67,36 +86,36 @@ export function spatialCross(a, b, birthId, random, events, focus) {
   for (const n of peers.values()) {
     if (nodes.length < 24 && random() < .25) nodes.push({ ...n, out: n.out.slice(), lateral: n.lateral.slice() })
   }
-  if (nodes.length > 8 && random() < .3) {
+  if (nodes.length > 8 && mutate('removeNode')) {
     const [removed] = nodes.splice(pick(nodes.length), 1)
     events.push('retrait de N' + removed.id)
   }
-  if (nodes.length < 24 && random() < .32) {
+  if (nodes.length < 24 && mutate('addNode')) {
     const id = INITIAL_CELLS + birthId
     nodes.push(spatialCell(id, outputs, random))
     events.push('naissance de N' + id)
   }
   nodes.sort((l, r) => l.id - r.id)
-  if (random() < .7) {
+  if (mutate('move')) {
     const n = nodes[pick(nodes.length)]
     for (const axis of ['x', 'y', 'z']) n[axis] = bounded(change(n[axis], .2))
     events.push('déplacement de N' + n.id)
   }
-  if (random() < .35) {
+  if (mutate('rewire')) {
     const n = nodes[pick(nodes.length)]
     const old = Math.min(n.reach, nodes.length - 2)
     n.reach = 2 + (old - 2 + 1 + pick(nodes.length - 4)) % (nodes.length - 3)
     events.push('nouveau voisin de N' + n.id)
   }
   for (const n of nodes) {
-    if (random() < .1) n.threshold = bounded(change(n.threshold, .1), 0, .6)
-    if (random() < .1) n.memory = bounded(change(n.memory, .15), 0, .8)
-    if (random() < .1) n.plasticity = bounded(change(n.plasticity, .1), -.2, .2)
-    for (let k = 0; k < PEERS; k++) if (random() < .08) n.lateral[k] = change(n.lateral[k], .25)
-    for (let j = 0; j < outputs; j++) if (random() < .055) n.out[j] = change(n.out[j], .45)
+    if (mutate('threshold')) n.threshold = bounded(change(n.threshold, .1), 0, .6)
+    if (mutate('memory')) n.memory = bounded(change(n.memory, .15), 0, .8)
+    if (mutate('plasticity')) n.plasticity = bounded(change(n.plasticity, .1), -.2, .2)
+    for (let k = 0; k < PEERS; k++) if (mutate('lateral')) n.lateral[k] = change(n.lateral[k], .25)
+    for (let j = 0; j < outputs; j++) if (mutate('outgoing')) n.out[j] = change(n.out[j], .45)
   }
   let cycles = random() < .5 ? a.cycles : b.cycles
-  if (random() < .25) cycles = bounded(cycles + (random() < .5 ? -1 : 1), 2, 8)
+  if (mutate('cycles')) cycles = bounded(cycles + (random() < .5 ? -1 : 1), 2, 8)
   if (cycles !== a.cycles) events.push(cycles + ' cycles')
   return { nodes, bias, cycles }
 }

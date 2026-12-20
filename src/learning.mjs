@@ -15,9 +15,6 @@ export const DEFAULT_LESSON = Object.freeze({ steps: 4, batch: 32, rate: .1, opt
 export function learningPlan(options = {}) {
   const plan = { strategy: 'darwin', mutation: 'fixed', ...DEFAULT_LESSON, ...options }
   if (!Object.hasOwn(MUTATION_MODES, plan.mutation)) throw new RangeError('Mode de mutation inconnu')
-  if (isSpatialStrategy(plan.strategy) && plan.mutation !== 'fixed') {
-    throw new RangeError('Les probabilités de mutation héréditaires concernent les réseaux classiques')
-  }
   const { strategy, steps, batch, rate, optimizer, share } = plan
   const within = (value, max) => Number.isInteger(value) && value >= 1 && value <= max
   if (!Object.hasOwn(STRATEGIES, strategy) || !within(steps, 32) || !within(batch, 128) ||
