@@ -4,9 +4,39 @@ import { readFileSync } from 'node:fs'
 import { Evolution, genome, inspectGenome, POPULATION, classifyInheritance, assess, selectionScore, matchingInputs } from '../src/evolution.mjs'
 import { PER_CLASS, varyStroke } from '../src/exams.mjs'
 import { reproductionPlan, drawParents } from '../src/selection.mjs'
-import { best } from '../src/network.mjs'
+import { best, normalize } from '../src/network.mjs'
+import { recordMilestones } from '../src/timeline.mjs'
 
 const datasets = JSON.parse(readFileSync(new URL('../data/models.json', import.meta.url)))
+
+test('only an exact double success by the same champion marks the goal', () => {
+  const run = new Evolution(datasets[1])
+  const view = { run, moments: new Map() }
+  const { members } = run.history[0]
+  const perfect = { ...members[1], accuracy: 1, validation: 1 }
+  for (const [accuracy, validation] of [[.99999, 1], [1, .99999]]) {
+    const winner = { ...members[0], accuracy, validation }
+    recordMilestones(view, { index: 0, members: [winner, perfect] })
+    assert.equal(view.goal, undefined)
+    assert.equal(view.moments.has('Objectif atteint'), false)
+  }
+})
+
+test('the first double success is archived independently of the final test and later generations', () => {
+  const data = datasets[1]
+  const testSet = { images: data.samples.map(normalize), labels: data.labels }
+  for (const [seed, index, correct] of [[42, 24, 120], [43, 98, 119]]) {
+    const run = new Evolution(data, seed)
+    const view = { run, moments: new Map() }
+    recordMilestones(view, run.history[0])
+    while (run.history.length <= 111) recordMilestones(view, run.advance())
+    if (seed === 42) assert.deepEqual(view.moments.get('Validation à 100 %'), [16, 198])
+    assert.equal(view.goal, run.history[index])
+    const champion = view.goal.members[0]
+    assert.deepEqual(view.moments.get('Objectif atteint'), [index, champion.id])
+    assert.equal(assess(champion, testSet).accuracy, correct / testSet.images.length)
+  }
+})
 
 test('parent probabilities reward both rankings, share ties and keep every pair possible', () => {
   const members = Array.from({ length: POPULATION }, (_, i) => ({ fitness: 1 - i / 12, loss: i }))

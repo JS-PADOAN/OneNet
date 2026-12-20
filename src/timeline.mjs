@@ -5,7 +5,7 @@ import { PerformanceView, points, rateText, countText } from './performance.mjs'
 import { CorrectionBook } from './corrections.mjs'
 import { setupReproduction } from './reproduction.mjs'
 
-function recordMilestones(view, generation) {
+export function recordMilestones(view, generation) {
   const { members, index } = generation
   const winner = members[0]
   function record(label, individual) {
@@ -23,6 +23,11 @@ function recordMilestones(view, generation) {
   record('Premier retrait de neurone', members.find(m => m.events.some(e => e.startsWith('retrait'))))
   for (const threshold of [25, 50, 75, 90, 100]) {
     if (winner.validation >= threshold / 100) record('Validation à ' + threshold + ' %', winner)
+  }
+  // Keep the original snapshot even if a later champion also passes both exams.
+  if (!view.goal && winner.accuracy === 1 && winner.validation === 1) {
+    view.goal = generation
+    record('Objectif atteint', winner)
   }
 }
 
