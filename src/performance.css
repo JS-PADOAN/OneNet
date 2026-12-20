@@ -1,0 +1,118 @@
+#viewSwitch { background: var(--panel); flex: none }
+#viewSwitch button { min-height: 32px; font-size: 13px; padding-inline: 14px }
+#viewSwitch svg { width: 16px; height: 16px }
+.evolving .board:has(+ #performanceBoard:not([hidden])) { display: none }
+#performanceBoard {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(440px, 1fr);
+  gap: var(--gap);
+}
+#performanceBoard .panel { display: flex; flex-direction: column }
+#performanceBoard .line { flex-wrap: wrap; gap: 6px; min-height: 32px }
+#performanceBoard p, #trackingHint, #trackingChampion {
+  color: var(--dim); font-size: 13px; line-height: 1.5; text-wrap: pretty;
+}
+#performanceBoard p { margin: 6px 0 16px }
+#trackingChampion { color: var(--secondary); font-weight: 550 }
+#classCards {
+  display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: clamp(5px, .7vw, 11px);
+}
+#classCards button {
+  display: grid; grid-template-columns: auto 1fr; text-align: left; align-items: baseline;
+  padding: 8px 10px 5px; gap: 3px; border: 1px solid var(--line); background: var(--panel);
+}
+#classCards button:hover { border-color: var(--secondary) }
+#classCards [aria-pressed=true] { border-color: var(--accent); background: var(--tint) }
+#classCards strong { font-size: 18px; font-weight: 620; letter-spacing: -.03em }
+#classCards span { justify-self: end; font-size: 13px; font-weight: 600; color: var(--secondary) }
+#classCards [aria-pressed=true] :is(span, strong) { color: var(--accent) }
+#classCards canvas { grid-column: 1/-1; height: 34px; min-width: 0 }
+#detailHeading { font-size: 14px; margin: 19px 0 8px; font-weight: 550; gap: 6px 20px }
+#trackedAverage::before { background: none; border-top: 2px dashed var(--secondary); height: 0 }
+#classCurve { flex: 1 1 0px; min-height: 162px; contain: size; cursor: crosshair; touch-action: pan-y }
+#trackingHint { margin-top: 8px; font-size: 12px }
+#matrixMember { background: var(--panel); padding: 6px; font-size: 12px; max-width: 100% }
+#performanceBoard #matrixSummary { color: var(--secondary); font-weight: 550; margin-bottom: 13px }
+.matrix-key { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; color: var(--dim) }
+#confusionMatrix { border-spacing: 3px; width: 100%; table-layout: fixed; font-size: 12px; margin-bottom: 11px }
+#confusionMatrix th, #confusionMatrix td { padding: 0; text-align: center }
+#confusionMatrix th { font-weight: 580; color: var(--soft); height: 21px }
+#confusionMatrix th:first-child { width: 6% }
+#confusionMatrix th:last-child { width: 12% }
+#confusionMatrix:has(tr > :nth-child(5):last-child) th:first-child { width: 21% }
+#confusionMatrix td:last-child { text-align: right; color: var(--soft); font-weight: 500 }
+#confusionMatrix .tracked :is(th, td:last-child) { color: var(--accent); font-weight: 750 }
+#confusionMatrix button {
+  --tone: var(--accent);
+  width: 100%; height: clamp(24px, 2.85vh, 32px); border-radius: 4px; font-weight: 550;
+  background: color-mix(in srgb, var(--tone) var(--heat), var(--panel));
+  transition: none;
+}
+#confusionMatrix .correct { --tone: var(--secondary) }
+#confusionMatrix .intense { color: var(--on); background: var(--tone) }
+#confusionMatrix button:disabled { background: color-mix(in srgb, var(--muted) 55%, var(--panel)); color: var(--dim); opacity: .8 }
+#confusionMatrix button:hover:enabled, #confusionMatrix [aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: -1px }
+#confusionMatrix tr:hover th { color: var(--accent) }
+.pair-detail { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line) }
+.pair-detail > div:first-child { width: 48%; flex: none }
+#performanceBoard #pairHint { font-size: 12px; margin: 3px 0 0 }
+#pairCount { font-weight: 600; color: var(--ink) }
+#pairExamples { display: flex; gap: 6px; flex: 1; overflow-x: auto; padding: 4px; scrollbar-width: thin }
+#pairExamples button { padding: 5px; background: var(--chalk); flex: none; border-radius: 6px; width: 37px }
+#pairExamples button:hover { outline: 2px solid var(--accent); outline-offset: 1px }
+#pairExamples canvas { image-rendering: pixelated }
+@media (max-width: 1270px) {
+  #viewSwitch button { padding-inline: 8px; font-size: 12px }
+  #viewSwitch svg { display: none }
+  #classCards button { padding-inline: 7px }
+  #classCards strong { font-size: 15px }
+  #classCards span { font-size: 12px }
+}
+@media (max-width: 1130px) {
+  .evolving .intro { flex-wrap: wrap; gap: 12px }
+  #viewSwitch { order: 2 }
+  #timeControls { max-width: none }
+  #performanceBoard { grid-template-columns: minmax(0, 1.2fr) minmax(386px, 1fr) }
+  #classCards button { padding-inline: 4px }
+  #classCards canvas { height: 28px }
+  #matrixMember { font-size: 11px }
+  #confusionMatrix { font-size: 11px }
+  #confusionMatrix button { height: 24px }
+}
+@media (max-width: 980px) {
+  #viewSwitch { order: 0 }
+  #timeControls { width: 100%; justify-content: start }
+  #timeControls .btn { flex: 1 }
+  #performanceBoard { grid-template-columns: minmax(0, 1fr) }
+  #confusionMatrix button { height: 30px }
+  #confusionMatrix { font-size: 13px }
+  #classCards button { padding-inline: 8px }
+  #classCurve { min-height: 185px }
+}
+@media (max-width: 760px) {
+  #viewSwitch { width: 100% }
+  #viewSwitch button { min-height: 26px; flex: auto }
+  #viewSwitch svg { display: block }
+  #classCards button { padding: 5px }
+  #classCards span { font-size: 11px }
+  #performanceBoard p, #trackingHint, #trackingChampion { font-size: 12px }
+  #performanceBoard .line { min-height: 0 }
+  #confusionMatrix { font-size: 12px }
+}
+@media (max-width: 530px) {
+  #classCards { gap: 4px }
+  #classCards button { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 3px 2px }
+  #classCards canvas { height: 24px; margin-top: 3px }
+  #classCards strong { font-size: 14px }
+  #detailHeading { font-size: 12px; gap: 5px 10px; margin-top: 12px }
+  #confusionMatrix { border-spacing: 2px; font-size: 11px }
+  #confusionMatrix button { height: 25px }
+  #confusionMatrix th:first-child { width: 5% }
+  #confusionMatrix th:last-child { width: 14% }
+  .matrix-key { font-size: 11px }
+  .pair-detail { display: block }
+  .pair-detail > div:first-child { width: 100% }
+  #pairExamples { margin-top: 5px }
+  #performanceBoard p { margin-bottom: 10px }
+  #classCurve { min-height: 152px }
+}

@@ -25,6 +25,8 @@ Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, ch
 - **Héritage** compare le poids de chaque connexion active aux poids des mêmes connexions chez les deux parents. La légende distingue les poids identiques à un seul parent, ceux communs aux deux et ceux nouveaux ou modifiés. Elle exclut les biais et les liens supprimés.
 - Les numéros des parents ouvrent leur génération. **Revoir la lignée** remonte à un fondateur puis rejoue une branche jusqu’à l’individu choisi. À chaque fourche, on suit le parent le mieux classé. Les autres branches restent accessibles via les numéros des parents.
 - La **Chronologie** affiche la réussite du champion et la moyenne de la population sur les mêmes images de validation à chaque génération. Le curseur et les **Moments clés** ouvrent des instantanés exacts. La lecture suit par défaut le champion de chaque génération. Elle ne produit de nouveaux descendants qu’une fois le présent atteint.
+- Dans **Performances**, choisissez par exemple **8**. Chaque point mesure la part des 25 vrais 8 reconnus par le champion de cette génération. Le trait en pointillés indique sa réussite sur les 250 images. Faites glisser le curseur sur la courbe ou utilisez les flèches du clavier. Les dix miniatures partagent la même échelle de 0 à 100 %.
+- La **Matrice de confusion** porte sur l’individu sélectionné dans la liste. Les courbes à côté restent celles des champions. La ligne 8 et la colonne 1 indiquent combien de 8 ont été lus comme des 1. Choisissez une case, puis une vignette pour ouvrir l’image dans le réseau et examiner sa prédiction. La diagonale regroupe les bonnes réponses.
 - Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. Réutilisez la même graine pour reproduire une expérience.
 
 ### Comment la population évolue
@@ -73,7 +75,7 @@ Les deux jeux synthétiques sont générés par [train.py](train.py) avec variat
 
 - [viewer.html](viewer.html) et [src/style.css](src/style.css) définissent la page et la mise en forme.
 - [src/course.mjs](src/course.mjs) présente les activités, [src/lessons.mjs](src/lessons.mjs) gère les expériences numériques et [src/course.css](src/course.css) leur mise en page. [src/themes.mjs](src/themes.mjs) coordonne les palettes CSS et les couleurs des canevas.
-- [src/evolution.mjs](src/evolution.mjs) implémente la génétique et l’évaluation des graphes. [src/timeline.mjs](src/timeline.mjs) pilote le classement, la généalogie et la lecture.
+- [src/evolution.mjs](src/evolution.mjs) implémente la génétique et l’évaluation des graphes. [src/exams.mjs](src/exams.mjs) prépare les examens. [src/timeline.mjs](src/timeline.mjs) pilote le classement, la généalogie et la lecture. [src/performance.mjs](src/performance.mjs) affiche les courbes et la matrice.
 - [src/network.mjs](src/network.mjs) contient le calcul numérique, les gradients et Adam.
 - [src/diagram.mjs](src/diagram.mjs), [src/drawing.mjs](src/drawing.mjs) et [src/replay.mjs](src/replay.mjs) gèrent le réseau, le dessin et la relecture.
 - [src/app.mjs](src/app.mjs) coordonne les sessions, les contrôles et les mises à jour.
@@ -107,6 +109,7 @@ npx --yes --package @playwright/cli playwright-cli open http://127.0.0.1:8726/Di
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/browser.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/course.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/timeline.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/performance.js
 npx --yes --package @playwright/cli playwright-cli close
 ```
 

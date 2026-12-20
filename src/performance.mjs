@@ -1,0 +1,268 @@
+import { matchingInputs, POPULATION } from './evolution.mjs'
+import { palette } from './themes.mjs'
+
+const chartLeft = 42, chartRight = 15
+export const points = n => (n * 100).toFixed(1).replace('.', ',')
+export const rateText = n => points(n) + ' %'
+export const countText = (n, singular, plural) => n + ' ' + (n === 1 ? singular : plural)
+const classPercent = n => Math.round(n * 100) + ' %'
+
+// Every small chart has the same 0–100 % scale, even at generation zero.
+function validationCurve(canvas, history, index, label, colors, detail, selected) {
+  const width = canvas.clientWidth, height = canvas.clientHeight
+  if (!width || !height) return
+  const ratio = Math.min(2, devicePixelRatio || 1)
+  if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+    canvas.width = Math.round(width * ratio)
+    canvas.height = Math.round(height * ratio)
+  }
+  const ctx = canvas.getContext('2d')
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+  ctx.clearRect(0, 0, width, height)
+  const tip = history.length - 1
+  const left = detail ? chartLeft : 4, right = width - (detail ? chartRight : 4)
+  const top = detail ? 12 : 4, bottom = height - (detail ? 24 : 4)
+  const x = i => left + (right - left) * i / (tip || 1)
+  const y = value => bottom - (bottom - top) * value
+  const line = (x1, y1, x2, y2, color) => {
+    ctx.strokeStyle = color
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(x1, y1)
+    ctx.lineTo(x2, y2)
+    ctx.stroke()
+  }
+  if (detail) {
+    ctx.font = '11px -apple-system, BlinkMacSystemFont, Arial, sans-serif'
+    ctx.textAlign = 'right'
+    ctx.fillStyle = colors.dim
+    for (const v of [0, .25, .5, .75, 1]) {
+      line(left, y(v), right, y(v), colors.line)
+      ctx.fillText(classPercent(v), left - 8, y(v) + 4)
+    }
+    const steps = Math.min(tip, Math.max(1, Math.floor((right - left) / 95)))
+    for (let i = 0; i <= steps; i++) {
+      const k = Math.round(i * tip / (steps || 1))
+      ctx.textAlign = i === 0 ? 'left' : i === steps ? 'right' : 'center'
+      ctx.fillText('G' + k, x(k), height - 5)
+    }
+  }
+  if (tip) line(x(index), top, x(index), bottom, colors.dim)
+  const series = (value, color, dashed) => {
+    ctx.strokeStyle = ctx.fillStyle = color
+    ctx.lineWidth = detail ? 2 : 1.5
+    ctx.lineJoin = 'round'
+    ctx.setLineDash(dashed ? [5, 3] : [])
+    ctx.beginPath()
+    for (let i = 0; i <= tip; i++) ctx.lineTo(x(i), y(value(history[i].members[0])))
+    ctx.stroke()
+    ctx.setLineDash([])
+    if (!detail && tip) {
+      ctx.lineTo(right, bottom)
+      ctx.lineTo(left, bottom)
+      ctx.fillStyle = color + '19'
+      ctx.fill()
+    }
+    ctx.beginPath()
+    ctx.arc(x(index), y(value(history[index].members[0])), detail ? 4.5 : 3, 0, 2 * Math.PI)
+    ctx.fillStyle = color
+    ctx.fill()
+  }
+  if (detail) series(m => m.validation, colors.secondary, true)
+  series(m => m.recall[label], selected ? colors.accent : colors.secondary, false)
+}
+
+export class PerformanceView {
+  constructor(timeline, inspectInput) {
+    this.timeline = timeline
+    this.get = timeline.get
+    this.inspectInput = inspectInput
+    const get = this.get
+    get('performanceView').onclick = () => this.toggle(true)
+    get('networkView').onclick = () => this.toggle(false)
+    for (let i = 0; i < POPULATION; i++) get('matrixMember').add(new Option('', i))
+    get('matrixMember').onchange = e => timeline.seek(timeline.view.index, +e.target.value)
+    const chart = get('classCurve')
+    const scrub = e => {
+      const rect = chart.getBoundingClientRect()
+      const fraction = (e.clientX - rect.left - chartLeft) / (rect.width - chartLeft - chartRight)
+      timeline.seek(Math.round(timeline.tip * fraction), 0)
+    }
+    chart.onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return
+      chart.setPointerCapture(e.pointerId)
+      scrub(e)
+    }
+    chart.onpointermove = e => { if (chart.hasPointerCapture(e.pointerId)) scrub(e) }
+    chart.onkeydown = e => {
+      const i = timeline.view.index
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowUp: i + 1, ArrowDown: i - 1,
+        Home: 0, End: timeline.tip, PageUp: i + 10, PageDown: i - 10 }[e.key]
+      if (next == null) return
+      e.preventDefault()
+      timeline.seek(next, 0)
+    }
+    new ResizeObserver(() => this.draw()).observe(chart)
+  }
+
+  toggle(visible) {
+    this.get('performanceBoard').hidden = !visible
+    this.get('networkView').setAttribute('aria-pressed', !visible)
+    this.get('performanceView').setAttribute('aria-pressed', visible)
+    if (visible) this.refresh()
+    else if (this.timeline.view) this.timeline.repaint()
+  }
+
+  load() {
+    const { get, timeline } = this
+    const { classes } = timeline.dataset
+    this.lastMember = null
+    get('trackingTitle').textContent = classes.length === 10 ? 'Évolution par chiffre' : 'Évolution par catégorie'
+    const cards = get('classCards')
+    cards.style.setProperty('--columns', Math.min(5, classes.length))
+    cards.replaceChildren()
+    const table = get('confusionMatrix')
+    table.replaceChildren()
+    const header = table.createTHead().insertRow()
+    const heading = (row, value, scope) => {
+      const cell = document.createElement('th')
+      cell.scope = scope
+      cell.textContent = value
+      row.append(cell)
+    }
+    for (const name of ['', ...classes, '%']) heading(header, name, 'col')
+    const body = table.createTBody()
+    this.rows = classes.map((name, i) => {
+      const card = document.createElement('button')
+      card.innerHTML = '<strong></strong><span></span><canvas aria-hidden="true"></canvas>'
+      card.firstChild.textContent = name
+      card.onclick = () => {
+        timeline.view.tracked = i
+        this.predicted = null
+        this.refresh()
+      }
+      cards.append(card)
+      const row = body.insertRow()
+      heading(row, name, 'row')
+      const cells = classes.map((_, j) => {
+        const button = document.createElement('button')
+        button.onclick = () => {
+          timeline.stop()
+          timeline.view.tracked = i
+          this.predicted = j
+          this.refresh()
+        }
+        if (i === j) button.className = 'correct'
+        row.insertCell().append(button)
+        return button
+      })
+      return { card, row, cells, rate: row.insertCell() }
+    })
+  }
+
+  refresh() {
+    const { get, timeline } = this
+    if (get('performanceBoard').hidden) return
+    const { view, generation, member } = timeline
+    const { classes } = timeline.dataset
+    const champion = generation.members[0]
+    view.tracked ??= champion.recall.indexOf(Math.min(...champion.recall))
+    const label = view.tracked, n = classes.length
+    if (member !== this.lastMember) this.predicted = null
+    const counts = member.matrix.subarray(label * n, (label + 1) * n)
+    if (this.predicted == null) {
+      // Start on the most common mistake in this row, or its diagonal if perfect.
+      let choice = label
+      counts.forEach((v, j) => {
+        if (j !== label && v && (choice === label || v > counts[choice])) choice = j
+      })
+      this.predicted = choice
+    }
+    const sampleSize = view.run.validation.images.length
+    const perClass = sampleSize / n
+    get('trackingChampion').textContent = 'Champion #' + champion.id + ' · G' + view.index
+    get('trackedClass').textContent = classes[label] + ' · ' + Math.round(champion.recall[label] * perClass) +
+      ' / ' + perClass + ' · ' + classPercent(champion.recall[label])
+    get('trackedAverage').textContent = 'Ensemble · ' + rateText(champion.validation)
+    get('trackingHint').textContent = timeline.tip
+      ? 'Glisse sur la courbe pour revoir une génération. Les flèches du clavier avancent d’un pas.'
+      : 'Lance l’évolution avec « Faire évoluer » ou avance de 10 générations pour voir les premières courbes.'
+    const chart = get('classCurve')
+    chart.setAttribute('aria-valuemax', timeline.tip)
+    chart.setAttribute('aria-valuenow', view.index)
+    chart.setAttribute('aria-valuetext', 'Génération ' + view.index + ' · ' + get('trackedClass').textContent)
+    const select = get('matrixMember')
+    generation.members.forEach((m, rank) => {
+      select.options[rank].textContent = (rank ? 'Rang ' + (rank + 1) : 'Champion') + ' · #' + m.id
+    })
+    select.value = view.rank
+    get('matrixSummary').textContent = 'Validation · ' + Math.round(member.validation * sampleSize) +
+      ' / ' + sampleSize + ' · ' + rateText(member.validation) + ' de réussite'
+    this.rows.forEach(({ card, cells, row, rate }, i) => {
+      card.children[1].textContent = classPercent(champion.recall[i])
+      card.setAttribute('aria-pressed', i === label)
+      row.classList.toggle('tracked', i === label)
+      rate.textContent = classPercent(member.recall[i])
+      cells.forEach((button, j) => {
+        const count = member.matrix[i * n + j]
+        if (member !== this.lastMember) {
+          button.textContent = count || '·'
+          button.disabled = !count
+          button.title = classes[i] + ' → ' + classes[j] + ' · ' + count + ' / ' + perClass
+          button.setAttribute('aria-label', 'Cible ' + classes[i] + ', prédiction ' + classes[j] + ', ' + count + ' sur ' + perClass)
+          button.style.setProperty('--heat', (12 + 73 * count / perClass) + '%')
+          button.classList.toggle('intense', count >= perClass * .48)
+        }
+        button.setAttribute('aria-pressed', i === label && j === this.predicted)
+      })
+    })
+    if (this.lastMember !== member || this.lastLabel !== label || this.lastPrediction !== this.predicted) {
+      this.examples(member, label, this.predicted)
+      this.lastMember = member
+      this.lastLabel = label
+      this.lastPrediction = this.predicted
+    }
+    this.draw()
+  }
+
+  examples(member, label, predicted) {
+    const { get, timeline } = this, { classes } = timeline.dataset
+    const matches = matchingInputs(member, timeline.view.run.validation, label, predicted)
+    const count = matches.length
+    get('pairCount').textContent = classes[label] + ' → ' + classes[predicted] + ' · ' +
+      countText(count, label === predicted ? 'réussite' : 'erreur', label === predicted ? 'réussites' : 'erreurs')
+    get('pairHint').textContent = 'Choisis une case, puis une image pour la voir dans le réseau.'
+    const strip = get('pairExamples')
+    strip.replaceChildren()
+    matches.forEach((image, i) => {
+      const button = document.createElement('button')
+      const thumb = document.createElement('canvas')
+      thumb.width = thumb.height = 8
+      const ctx = thumb.getContext('2d')
+      image.forEach((v, k) => {
+        ctx.fillStyle = 'rgba(255,250,242,' + v + ')'
+        ctx.fillRect(k % 8, Math.floor(k / 8), 1, 1)
+      })
+      button.append(thumb)
+      button.title = 'Inspecter ' + classes[label] + ' reconnu comme ' + classes[predicted] + ' · ' + (i + 1) + ' / ' + count
+      button.setAttribute('aria-label', button.title)
+      button.onclick = () => {
+        timeline.stop()
+        this.toggle(false)
+        this.inspectInput(image, label)
+        get('networkView').focus()
+      }
+      strip.append(button)
+    })
+    strip.scrollLeft = 0
+  }
+
+  draw() {
+    const { timeline, get } = this
+    if (get('performanceBoard').hidden || !get('classCurve').clientWidth) return
+    const colors = palette(), { run, index, tracked } = timeline.view
+    this.rows.forEach(({ card }, i) =>
+      validationCurve(card.lastChild, run.history, index, i, colors, false, i === tracked))
+    validationCurve(get('classCurve'), run.history, index, tracked, colors, true, true)
+  }
+}

@@ -829,6 +829,125 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   .evolving .graph .switch button { flex: auto; font-size: 10px }
   #geneKey { font-size: 11px }
 }
+
+#viewSwitch { background: var(--panel); flex: none }
+#viewSwitch button { min-height: 32px; font-size: 13px; padding-inline: 14px }
+#viewSwitch svg { width: 16px; height: 16px }
+.evolving .board:has(+ #performanceBoard:not([hidden])) { display: none }
+#performanceBoard {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(440px, 1fr);
+  gap: var(--gap);
+}
+#performanceBoard .panel { display: flex; flex-direction: column }
+#performanceBoard .line { flex-wrap: wrap; gap: 6px; min-height: 32px }
+#performanceBoard p, #trackingHint, #trackingChampion {
+  color: var(--dim); font-size: 13px; line-height: 1.5; text-wrap: pretty;
+}
+#performanceBoard p { margin: 6px 0 16px }
+#trackingChampion { color: var(--secondary); font-weight: 550 }
+#classCards {
+  display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: clamp(5px, .7vw, 11px);
+}
+#classCards button {
+  display: grid; grid-template-columns: auto 1fr; text-align: left; align-items: baseline;
+  padding: 8px 10px 5px; gap: 3px; border: 1px solid var(--line); background: var(--panel);
+}
+#classCards button:hover { border-color: var(--secondary) }
+#classCards [aria-pressed=true] { border-color: var(--accent); background: var(--tint) }
+#classCards strong { font-size: 18px; font-weight: 620; letter-spacing: -.03em }
+#classCards span { justify-self: end; font-size: 13px; font-weight: 600; color: var(--secondary) }
+#classCards [aria-pressed=true] :is(span, strong) { color: var(--accent) }
+#classCards canvas { grid-column: 1/-1; height: 34px; min-width: 0 }
+#detailHeading { font-size: 14px; margin: 19px 0 8px; font-weight: 550; gap: 6px 20px }
+#trackedAverage::before { background: none; border-top: 2px dashed var(--secondary); height: 0 }
+#classCurve { flex: 1 1 0px; min-height: 162px; contain: size; cursor: crosshair; touch-action: pan-y }
+#trackingHint { margin-top: 8px; font-size: 12px }
+#matrixMember { background: var(--panel); padding: 6px; font-size: 12px; max-width: 100% }
+#performanceBoard #matrixSummary { color: var(--secondary); font-weight: 550; margin-bottom: 13px }
+.matrix-key { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; color: var(--dim) }
+#confusionMatrix { border-spacing: 3px; width: 100%; table-layout: fixed; font-size: 12px; margin-bottom: 11px }
+#confusionMatrix th, #confusionMatrix td { padding: 0; text-align: center }
+#confusionMatrix th { font-weight: 580; color: var(--soft); height: 21px }
+#confusionMatrix th:first-child { width: 6% }
+#confusionMatrix th:last-child { width: 12% }
+#confusionMatrix:has(tr > :nth-child(5):last-child) th:first-child { width: 21% }
+#confusionMatrix td:last-child { text-align: right; color: var(--soft); font-weight: 500 }
+#confusionMatrix .tracked :is(th, td:last-child) { color: var(--accent); font-weight: 750 }
+#confusionMatrix button {
+  --tone: var(--accent);
+  width: 100%; height: clamp(24px, 2.85vh, 32px); border-radius: 4px; font-weight: 550;
+  background: color-mix(in srgb, var(--tone) var(--heat), var(--panel));
+  transition: none;
+}
+#confusionMatrix .correct { --tone: var(--secondary) }
+#confusionMatrix .intense { color: var(--on); background: var(--tone) }
+#confusionMatrix button:disabled { background: color-mix(in srgb, var(--muted) 55%, var(--panel)); color: var(--dim); opacity: .8 }
+#confusionMatrix button:hover:enabled, #confusionMatrix [aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: -1px }
+#confusionMatrix tr:hover th { color: var(--accent) }
+.pair-detail { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line) }
+.pair-detail > div:first-child { width: 48%; flex: none }
+#performanceBoard #pairHint { font-size: 12px; margin: 3px 0 0 }
+#pairCount { font-weight: 600; color: var(--ink) }
+#pairExamples { display: flex; gap: 6px; flex: 1; overflow-x: auto; padding: 4px; scrollbar-width: thin }
+#pairExamples button { padding: 5px; background: var(--chalk); flex: none; border-radius: 6px; width: 37px }
+#pairExamples button:hover { outline: 2px solid var(--accent); outline-offset: 1px }
+#pairExamples canvas { image-rendering: pixelated }
+@media (max-width: 1270px) {
+  #viewSwitch button { padding-inline: 8px; font-size: 12px }
+  #viewSwitch svg { display: none }
+  #classCards button { padding-inline: 7px }
+  #classCards strong { font-size: 15px }
+  #classCards span { font-size: 12px }
+}
+@media (max-width: 1130px) {
+  .evolving .intro { flex-wrap: wrap; gap: 12px }
+  #viewSwitch { order: 2 }
+  #timeControls { max-width: none }
+  #performanceBoard { grid-template-columns: minmax(0, 1.2fr) minmax(386px, 1fr) }
+  #classCards button { padding-inline: 4px }
+  #classCards canvas { height: 28px }
+  #matrixMember { font-size: 11px }
+  #confusionMatrix { font-size: 11px }
+  #confusionMatrix button { height: 24px }
+}
+@media (max-width: 980px) {
+  #viewSwitch { order: 0 }
+  #timeControls { width: 100%; justify-content: start }
+  #timeControls .btn { flex: 1 }
+  #performanceBoard { grid-template-columns: minmax(0, 1fr) }
+  #confusionMatrix button { height: 30px }
+  #confusionMatrix { font-size: 13px }
+  #classCards button { padding-inline: 8px }
+  #classCurve { min-height: 185px }
+}
+@media (max-width: 760px) {
+  #viewSwitch { width: 100% }
+  #viewSwitch button { min-height: 26px; flex: auto }
+  #viewSwitch svg { display: block }
+  #classCards button { padding: 5px }
+  #classCards span { font-size: 11px }
+  #performanceBoard p, #trackingHint, #trackingChampion { font-size: 12px }
+  #performanceBoard .line { min-height: 0 }
+  #confusionMatrix { font-size: 12px }
+}
+@media (max-width: 530px) {
+  #classCards { gap: 4px }
+  #classCards button { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 3px 2px }
+  #classCards canvas { height: 24px; margin-top: 3px }
+  #classCards strong { font-size: 14px }
+  #detailHeading { font-size: 12px; gap: 5px 10px; margin-top: 12px }
+  #confusionMatrix { border-spacing: 2px; font-size: 11px }
+  #confusionMatrix button { height: 25px }
+  #confusionMatrix th:first-child { width: 5% }
+  #confusionMatrix th:last-child { width: 14% }
+  .matrix-key { font-size: 11px }
+  .pair-detail { display: block }
+  .pair-detail > div:first-child { width: 100% }
+  #pairExamples { margin-top: 5px }
+  #performanceBoard p { margin-bottom: 10px }
+  #classCurve { min-height: 152px }
+}
 </style>
 </head>
 <body>
@@ -916,6 +1035,10 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
           <select id="dataset" aria-label="Jeu de données"></select>
         </label></h1>
         <div class="metadata"><span id="accuracy"></span><span id="params"></span><span id="structure"></span></div>
+      </div>
+      <div id="viewSwitch" class="switch evo-only" role="group" aria-label="Vue de la génération">
+        <button id="networkView" aria-pressed="true"><svg><use href="#network"/></svg>Réseau</button>
+        <button id="performanceView" aria-pressed="false"><svg><use href="#wave"/></svg>Performances</button>
       </div>
       <div class="actions evo-only" id="timeControls">
         <button class="btn" id="newRun" title="Nouvelle expérience" aria-label="Nouvelle expérience"><svg><use href="#reset"/></svg></button>
@@ -1018,6 +1141,37 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         <small id="message" role="status"></small>
       </section>
     </div>
+    <div id="performanceBoard" class="evo-only" hidden>
+      <section id="tracking" class="panel">
+        <div class="line">
+          <h2><svg><use href="#wave"/></svg><span id="trackingTitle"></span></h2>
+          <span id="trackingChampion"></span>
+        </div>
+        <p>Choisis une courbe pour suivre les champions sur les mêmes 25 images par catégorie.</p>
+        <div id="classCards" role="group" aria-label="Catégorie à suivre"></div>
+        <div id="detailHeading" class="curve-key">
+          <span id="trackedClass"></span><span id="trackedAverage"></span>
+        </div>
+        <canvas id="classCurve" role="slider" aria-label="Génération sur la courbe de validation" aria-valuemin="0" tabindex="0"></canvas>
+        <small id="trackingHint"></small>
+      </section>
+      <section class="panel" id="confusion">
+        <div class="line">
+          <h2><svg><use href="#weightIcon"/></svg>Matrice de confusion</h2>
+          <select id="matrixMember" aria-label="Individu à examiner"></select>
+        </div>
+        <p id="matrixSummary"></p>
+        <div class="matrix-key"><span>Attendu ↓</span><span>Prédiction du réseau →</span><span>Réussite</span></div>
+        <table id="confusionMatrix" aria-label="Images de validation, catégorie attendue en ligne et prédiction en colonne"></table>
+        <div class="pair-detail">
+          <div>
+            <strong id="pairCount"></strong>
+            <p id="pairHint"></p>
+          </div>
+          <div id="pairExamples" role="group" aria-label="Voir ces images dans le réseau"></div>
+        </div>
+      </section>
+    </div>
     <section class="panel evo-only" id="chronicle">
       <div id="narration">
         <div class="line"><h2><svg><use href="#dna"/></svg><span id="origin"></span></h2>
@@ -1108,6 +1262,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. La perte départage les ex æquo.</p>
     <p>On conserve le champion et, s’il est différent, le réseau de perte minimale. Tous deux repassent l’examen. Les autres individus héritent de gènes de deux parents sélectionnés par tournois ou parmi les deux gagnants. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
+    <p>Dans « Performances », suis les champions successifs catégorie par catégorie. Sélectionne une courbe et déplace le curseur pour remonter le temps. La matrice montre les résultats de l’individu choisi. Chaque ligne représente 25 images d’une même catégorie. La diagonale compte les bonnes réponses. Choisis une case puis une image pour inspecter les activations du réseau.</p>
     <p>« Héritage » compare chaque poids actif au même lien chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
     <p>« Revoir la lignée » part d’un fondateur et suit une branche de l’arbre généalogique jusqu’à l’individu choisi. À chaque croisement, on suit le parent le mieux classé. Les deux parents sont accessibles par leur numéro. Sélectionner un individu quitte cette lecture.</p>
     <p>Chaque jeu conserve sa propre chronologie en mémoire, jusqu’à 1 000 générations. Le rechargement efface les expériences. Le bouton de retour au début conserve l’histoire. « Nouvelle expérience » la remplace pour le jeu courant.</p>
@@ -2813,6 +2968,13 @@ function assess(member, dataset) {
   return evaluator(genome(member)).score(dataset)
 }
 
+// Retrieve the actual inputs behind one cell without archiving a prediction
+// vector for every member of every generation.
+function matchingInputs(member, dataset, target, prediction) {
+  const { run } = evaluator(genome(member))
+  return dataset.images.filter((image, i) => dataset.labels[i] === target && run(image) === prediction)
+}
+
 // On balanced exams the accuracy is also the average of all class recalls.
 function selectionScore(accuracy, weakest) {
   return (4 * accuracy + weakest) / 5
@@ -2966,11 +3128,274 @@ function classifyInheritance(graph, parents) {
   return counts
 }
 
-// timeline.mjs
+// performance.mjs
+const chartLeft = 42, chartRight = 15
 const points = n => (n * 100).toFixed(1).replace('.', ',')
 const rateText = n => points(n) + ' %'
 const countText = (n, singular, plural) => n + ' ' + (n === 1 ? singular : plural)
+const classPercent = n => Math.round(n * 100) + ' %'
 
+// Every small chart has the same 0–100 % scale, even at generation zero.
+function validationCurve(canvas, history, index, label, colors, detail, selected) {
+  const width = canvas.clientWidth, height = canvas.clientHeight
+  if (!width || !height) return
+  const ratio = Math.min(2, devicePixelRatio || 1)
+  if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+    canvas.width = Math.round(width * ratio)
+    canvas.height = Math.round(height * ratio)
+  }
+  const ctx = canvas.getContext('2d')
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+  ctx.clearRect(0, 0, width, height)
+  const tip = history.length - 1
+  const left = detail ? chartLeft : 4, right = width - (detail ? chartRight : 4)
+  const top = detail ? 12 : 4, bottom = height - (detail ? 24 : 4)
+  const x = i => left + (right - left) * i / (tip || 1)
+  const y = value => bottom - (bottom - top) * value
+  const line = (x1, y1, x2, y2, color) => {
+    ctx.strokeStyle = color
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(x1, y1)
+    ctx.lineTo(x2, y2)
+    ctx.stroke()
+  }
+  if (detail) {
+    ctx.font = '11px -apple-system, BlinkMacSystemFont, Arial, sans-serif'
+    ctx.textAlign = 'right'
+    ctx.fillStyle = colors.dim
+    for (const v of [0, .25, .5, .75, 1]) {
+      line(left, y(v), right, y(v), colors.line)
+      ctx.fillText(classPercent(v), left - 8, y(v) + 4)
+    }
+    const steps = Math.min(tip, Math.max(1, Math.floor((right - left) / 95)))
+    for (let i = 0; i <= steps; i++) {
+      const k = Math.round(i * tip / (steps || 1))
+      ctx.textAlign = i === 0 ? 'left' : i === steps ? 'right' : 'center'
+      ctx.fillText('G' + k, x(k), height - 5)
+    }
+  }
+  if (tip) line(x(index), top, x(index), bottom, colors.dim)
+  const series = (value, color, dashed) => {
+    ctx.strokeStyle = ctx.fillStyle = color
+    ctx.lineWidth = detail ? 2 : 1.5
+    ctx.lineJoin = 'round'
+    ctx.setLineDash(dashed ? [5, 3] : [])
+    ctx.beginPath()
+    for (let i = 0; i <= tip; i++) ctx.lineTo(x(i), y(value(history[i].members[0])))
+    ctx.stroke()
+    ctx.setLineDash([])
+    if (!detail && tip) {
+      ctx.lineTo(right, bottom)
+      ctx.lineTo(left, bottom)
+      ctx.fillStyle = color + '19'
+      ctx.fill()
+    }
+    ctx.beginPath()
+    ctx.arc(x(index), y(value(history[index].members[0])), detail ? 4.5 : 3, 0, 2 * Math.PI)
+    ctx.fillStyle = color
+    ctx.fill()
+  }
+  if (detail) series(m => m.validation, colors.secondary, true)
+  series(m => m.recall[label], selected ? colors.accent : colors.secondary, false)
+}
+
+class PerformanceView {
+  constructor(timeline, inspectInput) {
+    this.timeline = timeline
+    this.get = timeline.get
+    this.inspectInput = inspectInput
+    const get = this.get
+    get('performanceView').onclick = () => this.toggle(true)
+    get('networkView').onclick = () => this.toggle(false)
+    for (let i = 0; i < POPULATION; i++) get('matrixMember').add(new Option('', i))
+    get('matrixMember').onchange = e => timeline.seek(timeline.view.index, +e.target.value)
+    const chart = get('classCurve')
+    const scrub = e => {
+      const rect = chart.getBoundingClientRect()
+      const fraction = (e.clientX - rect.left - chartLeft) / (rect.width - chartLeft - chartRight)
+      timeline.seek(Math.round(timeline.tip * fraction), 0)
+    }
+    chart.onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return
+      chart.setPointerCapture(e.pointerId)
+      scrub(e)
+    }
+    chart.onpointermove = e => { if (chart.hasPointerCapture(e.pointerId)) scrub(e) }
+    chart.onkeydown = e => {
+      const i = timeline.view.index
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowUp: i + 1, ArrowDown: i - 1,
+        Home: 0, End: timeline.tip, PageUp: i + 10, PageDown: i - 10 }[e.key]
+      if (next == null) return
+      e.preventDefault()
+      timeline.seek(next, 0)
+    }
+    new ResizeObserver(() => this.draw()).observe(chart)
+  }
+
+  toggle(visible) {
+    this.get('performanceBoard').hidden = !visible
+    this.get('networkView').setAttribute('aria-pressed', !visible)
+    this.get('performanceView').setAttribute('aria-pressed', visible)
+    if (visible) this.refresh()
+    else if (this.timeline.view) this.timeline.repaint()
+  }
+
+  load() {
+    const { get, timeline } = this
+    const { classes } = timeline.dataset
+    this.lastMember = null
+    get('trackingTitle').textContent = classes.length === 10 ? 'Évolution par chiffre' : 'Évolution par catégorie'
+    const cards = get('classCards')
+    cards.style.setProperty('--columns', Math.min(5, classes.length))
+    cards.replaceChildren()
+    const table = get('confusionMatrix')
+    table.replaceChildren()
+    const header = table.createTHead().insertRow()
+    const heading = (row, value, scope) => {
+      const cell = document.createElement('th')
+      cell.scope = scope
+      cell.textContent = value
+      row.append(cell)
+    }
+    for (const name of ['', ...classes, '%']) heading(header, name, 'col')
+    const body = table.createTBody()
+    this.rows = classes.map((name, i) => {
+      const card = document.createElement('button')
+      card.innerHTML = '<strong></strong><span></span><canvas aria-hidden="true"></canvas>'
+      card.firstChild.textContent = name
+      card.onclick = () => {
+        timeline.view.tracked = i
+        this.predicted = null
+        this.refresh()
+      }
+      cards.append(card)
+      const row = body.insertRow()
+      heading(row, name, 'row')
+      const cells = classes.map((_, j) => {
+        const button = document.createElement('button')
+        button.onclick = () => {
+          timeline.stop()
+          timeline.view.tracked = i
+          this.predicted = j
+          this.refresh()
+        }
+        if (i === j) button.className = 'correct'
+        row.insertCell().append(button)
+        return button
+      })
+      return { card, row, cells, rate: row.insertCell() }
+    })
+  }
+
+  refresh() {
+    const { get, timeline } = this
+    if (get('performanceBoard').hidden) return
+    const { view, generation, member } = timeline
+    const { classes } = timeline.dataset
+    const champion = generation.members[0]
+    view.tracked ??= champion.recall.indexOf(Math.min(...champion.recall))
+    const label = view.tracked, n = classes.length
+    if (member !== this.lastMember) this.predicted = null
+    const counts = member.matrix.subarray(label * n, (label + 1) * n)
+    if (this.predicted == null) {
+      // Start on the most common mistake in this row, or its diagonal if perfect.
+      let choice = label
+      counts.forEach((v, j) => {
+        if (j !== label && v && (choice === label || v > counts[choice])) choice = j
+      })
+      this.predicted = choice
+    }
+    const sampleSize = view.run.validation.images.length
+    const perClass = sampleSize / n
+    get('trackingChampion').textContent = 'Champion #' + champion.id + ' · G' + view.index
+    get('trackedClass').textContent = classes[label] + ' · ' + Math.round(champion.recall[label] * perClass) +
+      ' / ' + perClass + ' · ' + classPercent(champion.recall[label])
+    get('trackedAverage').textContent = 'Ensemble · ' + rateText(champion.validation)
+    get('trackingHint').textContent = timeline.tip
+      ? 'Glisse sur la courbe pour revoir une génération. Les flèches du clavier avancent d’un pas.'
+      : 'Lance l’évolution avec « Faire évoluer » ou avance de 10 générations pour voir les premières courbes.'
+    const chart = get('classCurve')
+    chart.setAttribute('aria-valuemax', timeline.tip)
+    chart.setAttribute('aria-valuenow', view.index)
+    chart.setAttribute('aria-valuetext', 'Génération ' + view.index + ' · ' + get('trackedClass').textContent)
+    const select = get('matrixMember')
+    generation.members.forEach((m, rank) => {
+      select.options[rank].textContent = (rank ? 'Rang ' + (rank + 1) : 'Champion') + ' · #' + m.id
+    })
+    select.value = view.rank
+    get('matrixSummary').textContent = 'Validation · ' + Math.round(member.validation * sampleSize) +
+      ' / ' + sampleSize + ' · ' + rateText(member.validation) + ' de réussite'
+    this.rows.forEach(({ card, cells, row, rate }, i) => {
+      card.children[1].textContent = classPercent(champion.recall[i])
+      card.setAttribute('aria-pressed', i === label)
+      row.classList.toggle('tracked', i === label)
+      rate.textContent = classPercent(member.recall[i])
+      cells.forEach((button, j) => {
+        const count = member.matrix[i * n + j]
+        if (member !== this.lastMember) {
+          button.textContent = count || '·'
+          button.disabled = !count
+          button.title = classes[i] + ' → ' + classes[j] + ' · ' + count + ' / ' + perClass
+          button.setAttribute('aria-label', 'Cible ' + classes[i] + ', prédiction ' + classes[j] + ', ' + count + ' sur ' + perClass)
+          button.style.setProperty('--heat', (12 + 73 * count / perClass) + '%')
+          button.classList.toggle('intense', count >= perClass * .48)
+        }
+        button.setAttribute('aria-pressed', i === label && j === this.predicted)
+      })
+    })
+    if (this.lastMember !== member || this.lastLabel !== label || this.lastPrediction !== this.predicted) {
+      this.examples(member, label, this.predicted)
+      this.lastMember = member
+      this.lastLabel = label
+      this.lastPrediction = this.predicted
+    }
+    this.draw()
+  }
+
+  examples(member, label, predicted) {
+    const { get, timeline } = this, { classes } = timeline.dataset
+    const matches = matchingInputs(member, timeline.view.run.validation, label, predicted)
+    const count = matches.length
+    get('pairCount').textContent = classes[label] + ' → ' + classes[predicted] + ' · ' +
+      countText(count, label === predicted ? 'réussite' : 'erreur', label === predicted ? 'réussites' : 'erreurs')
+    get('pairHint').textContent = 'Choisis une case, puis une image pour la voir dans le réseau.'
+    const strip = get('pairExamples')
+    strip.replaceChildren()
+    matches.forEach((image, i) => {
+      const button = document.createElement('button')
+      const thumb = document.createElement('canvas')
+      thumb.width = thumb.height = 8
+      const ctx = thumb.getContext('2d')
+      image.forEach((v, k) => {
+        ctx.fillStyle = 'rgba(255,250,242,' + v + ')'
+        ctx.fillRect(k % 8, Math.floor(k / 8), 1, 1)
+      })
+      button.append(thumb)
+      button.title = 'Inspecter ' + classes[label] + ' reconnu comme ' + classes[predicted] + ' · ' + (i + 1) + ' / ' + count
+      button.setAttribute('aria-label', button.title)
+      button.onclick = () => {
+        timeline.stop()
+        this.toggle(false)
+        this.inspectInput(image, label)
+        get('networkView').focus()
+      }
+      strip.append(button)
+    })
+    strip.scrollLeft = 0
+  }
+
+  draw() {
+    const { timeline, get } = this
+    if (get('performanceBoard').hidden || !get('classCurve').clientWidth) return
+    const colors = palette(), { run, index, tracked } = timeline.view
+    this.rows.forEach(({ card }, i) =>
+      validationCurve(card.lastChild, run.history, index, i, colors, false, i === tracked))
+    validationCurve(get('classCurve'), run.history, index, tracked, colors, true, true)
+  }
+}
+
+// timeline.mjs
 function recordMilestones(view, generation) {
   const { members, index } = generation
   const winner = members[0]
@@ -2995,11 +3420,12 @@ function createView(dataset, seed) {
 }
 
 class Timeline {
-  constructor(get, repaint) {
+  constructor(get, repaint, inspectInput) {
     this.get = get
     this.repaint = repaint
     this.views = new WeakMap()
     this.playing = false
+    this.performance = new PerformanceView(this, inspectInput)
     this.buttons = Array.from({ length: POPULATION }, (_, rank) => {
       const row = document.createElement('button')
       row.className = 'rank-line'
@@ -3080,6 +3506,7 @@ class Timeline {
     if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
     this.view = this.views.get(dataset)
     document.body.classList.remove('try-input')
+    this.performance.load()
     this.refresh()
   }
 
@@ -3181,6 +3608,7 @@ class Timeline {
       for (const [label, [at]] of this.view.moments) select.add(new Option('G' + at + ' · ' + label, label))
     }
     select.selectedIndex = 0
+    this.performance.refresh()
     this.plot()
     this.repaint()
   }
@@ -3303,12 +3731,13 @@ const sessions = JSON.parse($('models').textContent).map((data, i) => {
 
 const diagram = new Diagram($('net'), $('focus'))
 const replay = new Replay($)
-const timeline = new Timeline($, render)
+const timeline = new Timeline($, render, showValidation)
 let session, data, demo, frame, lastPaint
 let showGenes = false, evolving = false, training = false, running = false, reverse = false
-let input, sample, mistake, prediction
+let input, sample, mistake, prediction, validationTarget
 const pad = new Drawing($('pad'), $('history'), image => {
   input = image
+  validationTarget = null
   $('status').textContent = 'Effacez pour recommencer'
   render()
   return data.classes[prediction] || '—'
@@ -3326,12 +3755,24 @@ function stopDemo() {
 }
 
 function showSample(index) {
+  validationTarget = null
   sample = index
   input = session.tests[index]
   pad.show(input)
   $('target').value = data.labels[index]
   $('status').textContent = 'Exemple ' + (index + 1) + ' / ' + session.tests.length + ' · Cible ' + data.classes[data.labels[index]]
   render()
+}
+
+function showValidation(image, target) {
+  validationTarget = target
+  sample = -1
+  input = image
+  pad.show(input)
+  $('target').value = target
+  $('status').textContent = 'Validation · Cible ' + data.classes[target]
+  document.body.classList.add('try-input')
+  direction(false)
 }
 
 function advance(step) {
@@ -3364,6 +3805,7 @@ function promptDrawing() {
 
 $('clear').onclick = () => {
   stopDemo()
+  validationTarget = null
   pad.clear()
   input = new Float64Array(64)
   promptDrawing()
@@ -3402,7 +3844,8 @@ function render() {
     ? 'Perte ' + (-Math.log(Math.max(scores[target], Number.MIN_VALUE))).toFixed(4).replace('.', ',')
     : values.slice(1, -1).reduce((sum, h) => sum + h.filter(v => v > 0).length, 0) + ' neurones actifs'
   if (evolving && !reverse && !blank) {
-    $('summary').textContent = sample >= 0 && pad.example ? 'Cible ' + data.classes[data.labels[sample]] + ' · exemple ' + (sample + 1) :
+    $('summary').textContent = validationTarget != null ? 'Validation · Cible ' + data.classes[validationTarget] :
+      sample >= 0 && pad.example ? 'Cible ' + data.classes[data.labels[sample]] + ' · exemple ' + (sample + 1) :
       timeline.member.depth ? 'Profondeur ' + timeline.member.depth : 'Connexions directes'
   }
   if (training) {
@@ -3469,6 +3912,7 @@ function changeDataset() {
   })
   $('split').textContent = format(data.train.length) + ' exemples d’entraînement · ' + data.samples.length + ' exemples de test'
   sample = -1
+  validationTarget = null
   mistake = 0
   if (session === sessions[0]) {
     input = pad.seven()
@@ -3504,6 +3948,7 @@ function mode(trainMode, evolutionMode = false) {
   document.body.classList.remove('try-input')
   $('evolution').setAttribute('aria-pressed', evolving)
   if (!evolving) {
+    if (!$('performanceBoard').hidden) timeline.performance.toggle(false)
     $('netTitle').textContent = 'Réseau neuronal'
     $('netIcon').querySelector('use').setAttribute('href', '#network')
     metadata()
@@ -3697,7 +4142,10 @@ setupThemes($, () => {
   if (!$('lab').hidden) {
     if (evolving && showGenes) render()
     else diagram.paint()
-    if (evolving) timeline.plot()
+    if (evolving) {
+      timeline.plot()
+      timeline.performance.draw()
+    }
     else replay.display()
   }
 })

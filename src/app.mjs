@@ -18,12 +18,13 @@ const sessions = JSON.parse($('models').textContent).map((data, i) => {
 
 const diagram = new Diagram($('net'), $('focus'))
 const replay = new Replay($)
-const timeline = new Timeline($, render)
+const timeline = new Timeline($, render, showValidation)
 let session, data, demo, frame, lastPaint
 let showGenes = false, evolving = false, training = false, running = false, reverse = false
-let input, sample, mistake, prediction
+let input, sample, mistake, prediction, validationTarget
 const pad = new Drawing($('pad'), $('history'), image => {
   input = image
+  validationTarget = null
   $('status').textContent = 'Effacez pour recommencer'
   render()
   return data.classes[prediction] || '—'
@@ -41,12 +42,24 @@ function stopDemo() {
 }
 
 function showSample(index) {
+  validationTarget = null
   sample = index
   input = session.tests[index]
   pad.show(input)
   $('target').value = data.labels[index]
   $('status').textContent = 'Exemple ' + (index + 1) + ' / ' + session.tests.length + ' · Cible ' + data.classes[data.labels[index]]
   render()
+}
+
+function showValidation(image, target) {
+  validationTarget = target
+  sample = -1
+  input = image
+  pad.show(input)
+  $('target').value = target
+  $('status').textContent = 'Validation · Cible ' + data.classes[target]
+  document.body.classList.add('try-input')
+  direction(false)
 }
 
 function advance(step) {
@@ -79,6 +92,7 @@ function promptDrawing() {
 
 $('clear').onclick = () => {
   stopDemo()
+  validationTarget = null
   pad.clear()
   input = new Float64Array(64)
   promptDrawing()
@@ -117,7 +131,8 @@ function render() {
     ? 'Perte ' + (-Math.log(Math.max(scores[target], Number.MIN_VALUE))).toFixed(4).replace('.', ',')
     : values.slice(1, -1).reduce((sum, h) => sum + h.filter(v => v > 0).length, 0) + ' neurones actifs'
   if (evolving && !reverse && !blank) {
-    $('summary').textContent = sample >= 0 && pad.example ? 'Cible ' + data.classes[data.labels[sample]] + ' · exemple ' + (sample + 1) :
+    $('summary').textContent = validationTarget != null ? 'Validation · Cible ' + data.classes[validationTarget] :
+      sample >= 0 && pad.example ? 'Cible ' + data.classes[data.labels[sample]] + ' · exemple ' + (sample + 1) :
       timeline.member.depth ? 'Profondeur ' + timeline.member.depth : 'Connexions directes'
   }
   if (training) {
@@ -184,6 +199,7 @@ function changeDataset() {
   })
   $('split').textContent = format(data.train.length) + ' exemples d’entraînement · ' + data.samples.length + ' exemples de test'
   sample = -1
+  validationTarget = null
   mistake = 0
   if (session === sessions[0]) {
     input = pad.seven()
@@ -219,6 +235,7 @@ function mode(trainMode, evolutionMode = false) {
   document.body.classList.remove('try-input')
   $('evolution').setAttribute('aria-pressed', evolving)
   if (!evolving) {
+    if (!$('performanceBoard').hidden) timeline.performance.toggle(false)
     $('netTitle').textContent = 'Réseau neuronal'
     $('netIcon').querySelector('use').setAttribute('href', '#network')
     metadata()
@@ -412,7 +429,10 @@ setupThemes($, () => {
   if (!$('lab').hidden) {
     if (evolving && showGenes) render()
     else diagram.paint()
-    if (evolving) timeline.plot()
+    if (evolving) {
+      timeline.plot()
+      timeline.performance.draw()
+    }
     else replay.display()
   }
 })

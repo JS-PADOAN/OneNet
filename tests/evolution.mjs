@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Evolution, genome, inspectGenome, POPULATION, classifyInheritance, assess, selectionScore } from '../src/evolution.mjs'
+import { Evolution, genome, inspectGenome, POPULATION, classifyInheritance, assess, selectionScore, matchingInputs } from '../src/evolution.mjs'
 import { PER_CLASS, varyStroke } from '../src/exams.mjs'
 import { best } from '../src/network.mjs'
 
@@ -145,6 +145,27 @@ test('graph, probabilities, scores and gradients agree with the archived genotyp
     const b = loss()
     x[i] = old
     assert.ok(Math.abs(gradients[0][i] - (a - b) / (2 * h)) < 1e-7)
+  }
+})
+
+test('validation examples in every cell match the selected genome, including old non-champions', () => {
+  for (const data of datasets) {
+    const run = new Evolution(data)
+    const member = run.advance().members[4]
+    run.advance()
+    const seen = new Set()
+    for (let i = 0; i < member.outputs; i++) {
+      for (let j = 0; j < member.outputs; j++) {
+        const inputs = matchingInputs(member, run.validation, i, j)
+        assert.equal(inputs.length, member.matrix[i * member.outputs + j])
+        for (const x of inputs) {
+          assert.equal(run.validation.labels[run.validation.images.indexOf(x)], i)
+          assert.equal(best(inspectGenome(member, x, i).layers.at(-1)), j)
+          seen.add(x)
+        }
+      }
+    }
+    assert.equal(seen.size, run.validation.images.length)
   }
 })
 

@@ -1,10 +1,7 @@
 import { Evolution, LAST_GENERATION, POPULATION, classifyInheritance } from './evolution.mjs'
 import { palette } from './themes.mjs'
 import { PER_CLASS } from './exams.mjs'
-
-const points = n => (n * 100).toFixed(1).replace('.', ',')
-const rateText = n => points(n) + ' %'
-const countText = (n, singular, plural) => n + ' ' + (n === 1 ? singular : plural)
+import { PerformanceView, points, rateText, countText } from './performance.mjs'
 
 function recordMilestones(view, generation) {
   const { members, index } = generation
@@ -30,11 +27,12 @@ function createView(dataset, seed) {
 }
 
 export class Timeline {
-  constructor(get, repaint) {
+  constructor(get, repaint, inspectInput) {
     this.get = get
     this.repaint = repaint
     this.views = new WeakMap()
     this.playing = false
+    this.performance = new PerformanceView(this, inspectInput)
     this.buttons = Array.from({ length: POPULATION }, (_, rank) => {
       const row = document.createElement('button')
       row.className = 'rank-line'
@@ -115,6 +113,7 @@ export class Timeline {
     if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
     this.view = this.views.get(dataset)
     document.body.classList.remove('try-input')
+    this.performance.load()
     this.refresh()
   }
 
@@ -216,6 +215,7 @@ export class Timeline {
       for (const [label, [at]] of this.view.moments) select.add(new Option('G' + at + ' · ' + label, label))
     }
     select.selectedIndex = 0
+    this.performance.refresh()
     this.plot()
     this.repaint()
   }

@@ -245,6 +245,13 @@ export function assess(member, dataset) {
   return evaluator(genome(member)).score(dataset)
 }
 
+// Retrieve the actual inputs behind one cell without archiving a prediction
+// vector for every member of every generation.
+export function matchingInputs(member, dataset, target, prediction) {
+  const { run } = evaluator(genome(member))
+  return dataset.images.filter((image, i) => dataset.labels[i] === target && run(image) === prediction)
+}
+
 // On balanced exams the accuracy is also the average of all class recalls.
 export function selectionScore(accuracy, weakest) {
   return (4 * accuracy + weakest) / 5

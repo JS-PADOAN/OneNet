@@ -94,6 +94,10 @@
         </label></h1>
         <div class="metadata"><span id="accuracy"></span><span id="params"></span><span id="structure"></span></div>
       </div>
+      <div id="viewSwitch" class="switch evo-only" role="group" aria-label="Vue de la génération">
+        <button id="networkView" aria-pressed="true"><svg><use href="#network"/></svg>Réseau</button>
+        <button id="performanceView" aria-pressed="false"><svg><use href="#wave"/></svg>Performances</button>
+      </div>
       <div class="actions evo-only" id="timeControls">
         <button class="btn" id="newRun" title="Nouvelle expérience" aria-label="Nouvelle expérience"><svg><use href="#reset"/></svg></button>
         <button class="btn" id="rewind" title="Retour à la génération 0" aria-label="Retour à la génération 0"><svg><use href="#first"/></svg></button>
@@ -195,6 +199,37 @@
         <small id="message" role="status"></small>
       </section>
     </div>
+    <div id="performanceBoard" class="evo-only" hidden>
+      <section id="tracking" class="panel">
+        <div class="line">
+          <h2><svg><use href="#wave"/></svg><span id="trackingTitle"></span></h2>
+          <span id="trackingChampion"></span>
+        </div>
+        <p>Choisis une courbe pour suivre les champions sur les mêmes 25 images par catégorie.</p>
+        <div id="classCards" role="group" aria-label="Catégorie à suivre"></div>
+        <div id="detailHeading" class="curve-key">
+          <span id="trackedClass"></span><span id="trackedAverage"></span>
+        </div>
+        <canvas id="classCurve" role="slider" aria-label="Génération sur la courbe de validation" aria-valuemin="0" tabindex="0"></canvas>
+        <small id="trackingHint"></small>
+      </section>
+      <section class="panel" id="confusion">
+        <div class="line">
+          <h2><svg><use href="#weightIcon"/></svg>Matrice de confusion</h2>
+          <select id="matrixMember" aria-label="Individu à examiner"></select>
+        </div>
+        <p id="matrixSummary"></p>
+        <div class="matrix-key"><span>Attendu ↓</span><span>Prédiction du réseau →</span><span>Réussite</span></div>
+        <table id="confusionMatrix" aria-label="Images de validation, catégorie attendue en ligne et prédiction en colonne"></table>
+        <div class="pair-detail">
+          <div>
+            <strong id="pairCount"></strong>
+            <p id="pairHint"></p>
+          </div>
+          <div id="pairExamples" role="group" aria-label="Voir ces images dans le réseau"></div>
+        </div>
+      </section>
+    </div>
     <section class="panel evo-only" id="chronicle">
       <div id="narration">
         <div class="line"><h2><svg><use href="#dna"/></svg><span id="origin"></span></h2>
@@ -285,6 +320,7 @@
     <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. La perte départage les ex æquo.</p>
     <p>On conserve le champion et, s’il est différent, le réseau de perte minimale. Tous deux repassent l’examen. Les autres individus héritent de gènes de deux parents sélectionnés par tournois ou parmi les deux gagnants. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
+    <p>Dans « Performances », suis les champions successifs catégorie par catégorie. Sélectionne une courbe et déplace le curseur pour remonter le temps. La matrice montre les résultats de l’individu choisi. Chaque ligne représente 25 images d’une même catégorie. La diagonale compte les bonnes réponses. Choisis une case puis une image pour inspecter les activations du réseau.</p>
     <p>« Héritage » compare chaque poids actif au même lien chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
     <p>« Revoir la lignée » part d’un fondateur et suit une branche de l’arbre généalogique jusqu’à l’individu choisi. À chaque croisement, on suit le parent le mieux classé. Les deux parents sont accessibles par leur numéro. Sélectionner un individu quitte cette lecture.</p>
     <p>Chaque jeu conserve sa propre chronologie en mémoire, jusqu’à 1 000 générations. Le rechargement efface les expériences. Le bouton de retour au début conserve l’histoire. « Nouvelle expérience » la remplace pour le jeu courant.</p>

@@ -1,0 +1,66 @@
+// Run from the local demo with playwright-cli run-code --filename=tests/performance.js.
+async page => {
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  const el = id => page.locator('#' + id)
+  const click = id => el(id).click()
+  const text = id => el(id).textContent()
+  const check = (v, name) => { if (!v) throw new Error(name) }
+  const at = n => page.waitForFunction(value => document.getElementById('generation').textContent === String(value), n)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.reload()
+  await click('evolution')
+  await click('performanceView')
+  const cards = el('classCards').locator('button')
+  const rows = el('confusionMatrix').locator('tbody tr')
+  check(await cards.count() === 10 && await rows.count() === 10, 'digit dashboard')
+  await cards.nth(8).click()
+  const first = await text('trackedClass')
+  await click('genTen')
+  await at(10)
+  const last = await text('trackedClass')
+  check(last.startsWith('8 · '), 'selected digit remains active')
+  await el('classCurve').press('Home')
+  await at(0)
+  check(first === await text('trackedClass'), 'replay the exact class recall')
+  await el('classCurve').press('End')
+  await at(10)
+  check(last === await text('trackedClass'), 'restore the present')
+  const table = () => rows.evaluateAll(rr => rr.map(row => [...row.querySelectorAll('button')].map(b => Number(b.textContent) || 0)))
+  const winner = await table()
+  for (let i = 0; i < 10; i++) {
+    check(winner[i].reduce((a,b) => a+b, 0) === 25, 'row total')
+    check(await cards.nth(i).locator('span').textContent() === winner[i][i] * 4 + ' %', 'diagonal vs recall')
+  }
+  await el('matrixMember').selectOption('7')
+  const id = await text('netTitle')
+  const other = await table()
+  check(JSON.stringify(winner) !== JSON.stringify(other), 'different matrix')
+  check(last === await text('trackedClass'), 'class chart follows winners')
+  const r = other.findIndex((row, i) => row.some((v, j) => i !== j && v))
+  const c = other[r].findIndex((v, j) => j !== r && v)
+  await rows.nth(r).locator('button').nth(c).click()
+  const examples = el('pairExamples').locator('button')
+  check(await examples.count() === other[r][c], 'all matching drawings')
+  await examples.first().click()
+  check(await text('num') === String(c) && (await text('status')).includes('Cible ' + r), 'inspect actual mistake')
+  check(await text('netTitle') === id && await el('pad').isVisible(), 'same individual')
+  await click('performanceView')
+  for (const [dataset, count] of [['1', 3], ['2', 4], ['0', 10]]) {
+    await el('dataset').selectOption(dataset)
+    check(await cards.count() === count && await rows.count() === count, 'dataset switch ' + count)
+    for (const width of [320, 390, 600, 768, 940, 1024, 1140, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 840 })
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow ' + width)
+    }
+  }
+  await at(10)
+  await el('classCurve').click({position:{x:50,y:80}})
+  await at(0)
+  await click('present')
+  await at(10)
+  await click('explorer')
+  check(!await el('performanceBoard').isVisible() && await el('net').isVisible(), 'exploration restored')
+  check(!errors.length, errors.join('\n'))
+  return 'OK'
+}
