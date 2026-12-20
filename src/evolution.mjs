@@ -2,6 +2,7 @@ import { courseSplit } from './lessons.mjs'
 import { reduceImage, resolutions } from './images.mjs'
 import { Exams, PER_CLASS } from './exams.mjs'
 import { DEFAULT_SELECTION, reproductionPlan, drawParents } from './selection.mjs'
+import { learningPlan, learnerSlots, lessonCost, teachGenome } from './learning.mjs'
 
 // The first side² identifiers belong to the input pixels. A hidden neuron
 // keeps its birth ID across all descendants within this population.
@@ -196,8 +197,10 @@ function pack(g) {
   return genes
 }
 
-export function genome(member) {
-  const { genes, outputs } = member
+export function genome(member, phase = 'after') {
+  const { outputs } = member
+  const birth = phase === 'birth' || (phase === 'inherited' && member.strategy === 'baldwin')
+  const genes = (birth && member.trained) ? member.birthGenes : member.genes
   let k = member.inputs * outputs
   const direct = genes.subarray(0, k), bias = genes.subarray(k, k + outputs), nodes = []
   k += outputs
@@ -266,17 +269,17 @@ function evaluator(g) {
     const recall = Array.from(totals, (n, i) => n ? matrix[i * (outputs + 1)] / n : 0)
     return { accuracy: correct / dataset.images.length, loss: loss / dataset.images.length, matrix, recall }
   }
-  return { run, score, x, p, positions }
+  return { run, score, x, p, positions, nodes }
 }
 
-export function assess(member, dataset) {
-  return evaluator(genome(member)).score(dataset)
+export function assess(member, dataset, phase) {
+  return evaluator(genome(member, phase)).score(dataset)
 }
 
 // Retrieve the actual inputs behind one cell without archiving a prediction
 // vector for every member of every generation.
-export function matchingInputs(member, dataset, target, prediction) {
-  const { run } = evaluator(genome(member))
+export function matchingInputs(member, dataset, target, prediction, phase) {
+  const { run } = evaluator(genome(member, phase))
   return dataset.images.filter((image, i) => dataset.labels[i] === target && run(image) === prediction)
 }
 
@@ -320,8 +323,8 @@ export function geneticDiversity(graphs) {
 
 // Convert the DAG into layout columns. Links can jump over any number of
 // columns, so reverse-mode differentiation accumulates every outgoing path.
-export function inspectGenome(member, image, target) {
-  const g = genome(member)
+export function inspectGenome(member, image, target, phase) {
+  const g = genome(member, phase)
   const { run, x, p, positions } = evaluator(g)
   run(image)
   const layers = [[...image]], ids = [[]], place = new Map()
@@ -358,11 +361,13 @@ export function inspectGenome(member, image, target) {
 }
 
 export class Evolution {
-  constructor(data, seed = 42, corrections = [], population = POPULATION, side = data.side ?? 8) {
+  constructor(data, seed = 42, corrections = [], population = POPULATION, side = data.side ?? 8, learning = {}) {
     if (!Number.isInteger(population) || population < MIN_POPULATION || population > MAX_POPULATION) {
       throw new RangeError('Population attendue entre ' + MIN_POPULATION + ' et ' + MAX_POPULATION)
     }
     this.population = population
+    this.plan = learningPlan(learning)
+    this.practiceCount = this.plan.strategy === 'darwin' ? 0 : this.plan.batch * this.plan.steps
     if (!resolutions(data).includes(side)) throw new RangeError('Résolution non disponible pour ce jeu')
     this.side = side
     this.inputs = side ** 2
@@ -383,12 +388,23 @@ export class Evolution {
     this.history = []
     // Keep at most ~96 MiB of direct weights plus recent generations. At
     // full MNIST resolution 64 × 1001 dense genomes would exceed 1.8 GiB.
-    this.checkpoint = Math.ceil(4 * this.inputs * this.outputs * population * (LAST_GENERATION + 1) / (96 * 1024 ** 2))
+    this.checkpoint = Math.ceil((this.practiceCount ? 8 : 4) * this.inputs * this.outputs * population * (LAST_GENERATION + 1) / (96 * 1024 ** 2))
     this.advance()
   }
 
+  learn(member, g, compiled, practice) {
+    member.birthGenes = member.genes.slice()
+    teachGenome(g, compiled, practice, this.plan)
+    member.genes = pack(g)
+  }
+
   measure(member, g) {
-    const { score } = evaluator(g)
+    const compiled = evaluator(g), { score } = compiled
+    if (member.trained) {
+      const { accuracy, matrix, recall } = score(this.validation)
+      member.before = { validation: accuracy, matrix, recall }
+      this.learn(member, g, compiled, this.training.practice)
+    }
     const fit = score(this.training)
     member.accuracy = fit.accuracy
     member.weakest = Math.min(...fit.recall)
@@ -424,18 +440,20 @@ export class Evolution {
     return generation
   }
 
-  // Replay only genetic draws, using the recorded ranks, choices and random
-  // state. This never repeats exams or depends on the current corrections.
+  // Replay the recorded genetic draws and any lifetime learning. The lesson
+  // depends only on seed and index. No scores are recomputed during replay.
   compact(generation) {
     const index = generation.index
     for (const member of generation.members) {
       const slot = (member.id - 1) % this.population
-      Object.defineProperty(member, 'genes', { get: () => this.recover(index)[slot] })
+      for (const key of member.trained ? ['genes', 'birthGenes'] : ['genes']) {
+        Object.defineProperty(member, key, { get: () => this.recover(index)[slot][key] })
+      }
     }
   }
 
   recover(index) {
-    if (this.recovered?.index === index) return this.recovered.genes
+    if (this.recovered?.index === index) return this.recovered.members
     const state = this.state
     try {
       const start = index - index % this.checkpoint
@@ -443,13 +461,24 @@ export class Evolution {
       for (let i = start + 1; i <= index; i++) {
         const saved = this.history[i]
         this.state = saved.state
-        const genes = this.breed(i, prior, saved.reproduction).map(m => m.genes)
-        if (i === index) {
-          this.recovered = { index, genes }
-          return genes
+        const members = this.breed(i, prior, saved.reproduction)
+        if (this.practiceCount) {
+          const { practice } = this.exams.draw(i, this.practiceCount)
+          for (const member of members) {
+            if (!member.trained) continue
+            const g = genome(member)
+            this.learn(member, g, evaluator(g), practice)
+          }
         }
-        prior = saved.members.map(m => ({ id: m.id, weakestClass: m.weakestClass, outputs: m.outputs,
-          inputs: m.inputs, genes: genes[(m.id - 1) % this.population] }))
+        if (i === index) {
+          this.recovered = { index, members }
+          return members
+        }
+        prior = saved.members.map(m => {
+          const parent = members[(m.id - 1) % this.population]
+          parent.weakestClass = m.weakestClass
+          return parent
+        })
       }
     } finally { this.state = state }
   }
@@ -461,36 +490,55 @@ export class Evolution {
     const reproduction = previous ? reproductionPlan(previous.members, this.selection) : null
     const state = this.state
     const members = this.breed(index, previous?.members, reproduction)
-    const graphs = members.map(genome)
+    const graphs = members.map(m => genome(m))
     // Count one theoretical multiply-accumulate per connected weight and
     // example, including copies and validation. Reject the entire generation
     // before scoring if it would exceed the common budget.
-    let links = 0
+    let links = 0, learningLinks = 0, fromHidden = 0
     graphs.forEach((g, i) => {
       let count = g.direct.reduce((s, w) => s + !!w, 0)
-      for (const n of g.nodes) count += n.inputs.size + n.out.reduce((s, w) => s + !!w, 0)
+      for (const n of g.nodes) {
+        const outgoing = n.out.reduce((s, w) => s + !!w, 0)
+        count += n.inputs.size + outgoing
+        if (members[i].trained) {
+          fromHidden += outgoing
+          for (const source of n.inputs.keys()) if (source >= this.inputs) fromHidden++
+        }
+      }
       members[i].connections = count
+      if (members[i].trained) learningLinks += count
       links += count
     })
-    const cost = links * (this.outputs * PER_CLASS + this.validation.images.length)
+    const costs = {
+      evaluation: links * (this.outputs * PER_CLASS + this.validation.images.length),
+      ...lessonCost(this.plan, learningLinks, fromHidden, this.validation.images.length)
+    }
+    const cost = Object.values(costs).reduce((a, b) => a + b, 0)
     const spent = (previous?.spent ?? 0) + cost
     if (spent > budget) {
       this.state = state
       return null
     }
-    this.training = this.exams.draw(index)
+    const cumulative = {}
+    for (const key in costs) cumulative[key] = (previous?.cumulative[key] ?? 0) + costs[key]
+    this.training = this.exams.draw(index, this.practiceCount)
     members.forEach((member, i) => this.measure(member, graphs[i]))
     members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
-    const diversity = geneticDiversity(graphs)
-    return { index, members, mean, diversity, personal: this.training.personal, reproduction, state, cost, spent }
+    const beforeMean = members.reduce((sum, m) => sum + (m.before ?? m).validation, 0) / this.population
+    const diversity = geneticDiversity(this.plan.strategy === 'baldwin' ? members.map(m => genome(m, 'inherited')) : graphs)
+    return { index, members, mean, beforeMean, diversity, personal: this.training.personal, reproduction, state,
+      costs, cumulative, cost, spent }
   }
 
   breed(index, prior, reproduction) {
-    const parents = prior?.map(genome)
+    const parents = prior?.map(m => genome(m, 'inherited'))
+    const learners = learnerSlots(this.plan, this.population, this.seed, index)
     const random = this.random, members = []
     const birth = (id, graph, ancestors, events) => {
       const member = { id, inputs: this.inputs, outputs: this.outputs, genes: pack(graph), parents: ancestors, events }
+      member.strategy = this.plan.strategy
+      member.trained = learners.has(members.length)
       members.push(member)
       return member
     }
@@ -532,7 +580,7 @@ export class Evolution {
 // coordinates. A shared weight cannot be attributed to just one parent.
 export function classifyInheritance(graph, parents) {
   const sources = parents.map(member => {
-    const g = genome(member)
+    const g = genome(member, 'inherited')
     const hidden = new Map(g.nodes.map(n => [n.id, n]))
     return (from, node, output) => {
       if (node != null) return hidden.get(node)?.inputs.get(from)

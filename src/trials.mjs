@@ -1,11 +1,15 @@
 import { Evolution, LAST_GENERATION, MIN_POPULATION, MAX_POPULATION } from './evolution.mjs'
 import { resolutions } from './images.mjs'
 import { PER_CLASS } from './exams.mjs'
+import { learnerCount, learningPlan, lessonCost } from './learning.mjs'
 
 function trialSnapshot(generation) {
-  const { validation, recall, connections } = generation.members[0]
-  const { index, spent } = generation
-  return { validation, recall, connections, index, spent, ...generation.diversity }
+  const champion = generation.members[0]
+  const { validation, recall, connections } = champion
+  const { index, spent, cumulative, beforeMean, mean } = generation
+  const before = champion.before ?? champion
+  return { validation, recall, connections, index, spent, cumulative, beforeMean, mean,
+    beforeValidation: before.validation, beforeRecall: before.recall, ...generation.diversity }
 }
 
 function trialMean(samples) {
@@ -13,6 +17,10 @@ function trialMean(samples) {
   const mean = read => samples.reduce((sum, s) => sum + read(s), 0) / samples.length
   return {
     validation: mean(s => s.validation),
+    beforeValidation: mean(s => s.beforeValidation),
+    beforeRecall: samples[0].beforeRecall.map((_, i) => mean(s => s.beforeRecall[i])),
+    beforeMean: mean(s => s.beforeMean), mean: mean(s => s.mean),
+    cumulative: Object.fromEntries(Object.keys(samples[0].cumulative).map(key => [key, mean(s => s.cumulative[key])])),
     recall: samples[0].recall.map((_, i) => mean(s => s.recall[i])),
     weights: mean(s => s.weights), neurons: mean(s => s.neurons),
     connections: mean(s => s.connections), spent: mean(s => s.spent),
@@ -21,21 +29,26 @@ function trialMean(samples) {
   }
 }
 
-export function founderCost(data, population, side) {
-  return population * side ** 2 * data.classes.length ** 2 * (PER_CLASS + 25)
+export function founderCost(data, population, side, options = {}) {
+  const plan = learningPlan(options), classes = data.classes.length
+  const links = side ** 2 * classes
+  const extra = lessonCost(plan, learnerCount(plan, population) * links, 0, classes * 25)
+  return population * links * classes * (PER_CLASS + 25) + Object.values(extra).reduce((a, b) => a + b, 0)
 }
 
 // Same examples and distortions at a given seed and generation. Genetic
 // draws are local to each run. Trials never consult the independent test set.
 export class PopulationTrial {
-  constructor(data, { sizes, sides = sizes.map(() => data.side ?? 8), seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
-    if (![2, 3].includes(sizes.length) || sides.length !== sizes.length ||
+  constructor(data, { sizes, sides = sizes.map(() => data.side ?? 8), strategies = sizes.map(() => 'darwin'),
+    learning = {}, seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
+    if (![2, 3].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
         sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION) ||
         sides.some(n => !resolutions(data).includes(n)) ||
-        new Set(sizes.map((n, i) => n + '/' + sides[i])).size !== sizes.length) {
+        new Set(sizes.map((n, i) => n + '/' + sides[i] + '/' + strategies[i])).size !== sizes.length) {
       throw new RangeError('Deux ou trois populations distinctes sont nécessaires')
     }
-    const first = sizes.map((n, i) => founderCost(data, n, sides[i]))
+    this.plans = strategies.map(strategy => learningPlan({ ...learning, strategy }))
+    const first = sizes.map((n, i) => founderCost(data, n, sides[i], this.plans[i]))
     if (budget !== null) {
       if (!Number.isSafeInteger(budget) || budget < Math.max(...first)) throw new RangeError('Budget insuffisant pour les fondateurs')
       limit = LAST_GENERATION
@@ -86,7 +99,7 @@ export class PopulationTrial {
     } else this.cursor = (slot + 1) % this.tracks.length
     const side = slot % width, seedIndex = Math.floor(slot / width)
     if (!this.runs[slot]) {
-      const run = new Evolution(this.data, this.seeds[seedIndex], this.corrections, this.sizes[side], this.sides[side])
+      const run = new Evolution(this.data, this.seeds[seedIndex], this.corrections, this.sizes[side], this.sides[side], this.plans[side])
       run.selection = this.selection
       this.runs[slot] = { run, last: run.history[0] }
     } else {
