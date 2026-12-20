@@ -29,7 +29,7 @@ test('paired trials use real champions, matched exams and settings, then release
     const [mean, ...samples] = trial.history[i]
     assert.deepEqual(samples[1][0], { validation: g.members[0].validation, recall: g.members[0].recall,
       index: g.index, spent: g.spent, connections: g.members[0].connections, ...g.diversity,
-      mean: g.mean, beforeMean: g.mean, cumulative: g.cumulative,
+      mean: g.mean, beforeMean: g.mean, cumulative: g.cumulative, meanRates: g.meanRates,
       beforeValidation: g.members[0].validation, beforeRecall: g.members[0].recall })
     for (const side of [0, 1]) {
       for (const field of ['validation', 'weights', 'neurons']) {

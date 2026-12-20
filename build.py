@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 MODULES = ("network", "images", "themes", "diagram", "drawing", "replay", "lessons", "course", "exams",
-           "selection", "learning", "evolution", "performance", "corrections", "reproduction", "trials",
+           "selection", "mutations", "learning", "evolution", "performance", "corrections", "reproduction", "trials",
            "learningControls", "comparison", "energy", "timeline", "app")
 
 

@@ -32,6 +32,7 @@ export function recordMilestones(view, generation) {
   for (const threshold of [25, 50, 75, 90, 100]) {
     if (winner.validation >= threshold / 100) record('Validation à ' + threshold + ' %', winner)
   }
+  if (winner.validation > .90) record('Moins de 10 % d’erreur en validation', winner)
   // Keep the original snapshot even if a later champion also passes both exams.
   if (!view.goal && winner.accuracy === 1 && winner.validation === 1) {
     view.goal = generation

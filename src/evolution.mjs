@@ -3,6 +3,7 @@ import { reduceImage, resolutions } from './images.mjs'
 import { Exams, PER_CLASS } from './exams.mjs'
 import { DEFAULT_SELECTION, reproductionPlan, drawParents } from './selection.mjs'
 import { learningPlan, learnerSlots, lessonCost, teachGenome } from './learning.mjs'
+import { FIXED_RATES, inheritRates, populationRates } from './mutations.mjs'
 
 // The first side² identifiers belong to the input pixels. A hidden neuron
 // keeps its birth ID across all descendants within this population.
@@ -31,13 +32,18 @@ function copyNode(node) {
 
 // A local crossover preserves the first parent's other detectors. Only the
 // direct connections to one output recombine and mutate, without gradients.
-function focusCross(a, b, output, random) {
+function focusCross(a, b, output, random, rates, audit) {
   const direct = a.direct.slice(), bias = a.bias.slice()
-  const strength = random() < .5 ? .25 : .65
+  const strength = random() < 1 - rates.strongTargeted ? .25 : .65
+  audit.rate = rates.targeted
   for (let k = output; k < direct.length; k += bias.length) {
     if (random() < .25) direct[k] = b.direct[k]
-    if (direct[k] && random() < .2) {
+    if (!direct[k]) continue
+    audit.eligible++
+    if (random() < audit.rate) {
+      const old = direct[k]
       direct[k] = Math.max(-4, Math.min(4, direct[k] + (random() + random() - 1) * strength))
+      if (direct[k] !== old) audit.changed++
     }
   }
   bias[output] = Math.max(-4, Math.min(4, b.bias[output] + (random() + random() - 1) * .2))
@@ -107,19 +113,19 @@ function tidy(g) {
   g.nodes = g.nodes.filter(n => live.has(n.id))
 }
 
-function mutate(g, id, random) {
+function mutate(g, id, random, rates, audit) {
   const pixels = g.direct.length / g.bias.length
   const pick = n => Math.floor(random() * n)
   const change = scale => (random() + random() - 1) * scale || .001
   const limit = w => Math.max(-4, Math.min(4, w))
   const outputs = g.bias.length
   const events = []
-  if (g.nodes.length && random() < .22) {
+  if (g.nodes.length && random() < rates.removeNode) {
     const [removed] = g.nodes.splice(pick(g.nodes.length), 1)
     events.push('retrait de N' + removed.id)
   }
   tidy(g)
-  if (g.nodes.length < MAX_NODES && random() < .58) {
+  if (g.nodes.length < MAX_NODES && random() < rates.addNode) {
     // Split an active output connection. ReLU initially relays a nonnegative
     // activation, then extra inputs and outputs give the new node a new role.
     const options = g.nodes.filter(n => n.depth < MAX_DEPTH && n.out.some(Boolean))
@@ -143,12 +149,12 @@ function mutate(g, id, random) {
       events.push('naissance de N' + id)
     }
   }
-  if (random() < .43) {
+  if (random() < rates.toggleDirect) {
     const k = pick(g.direct.length)
     g.direct[k] = g.direct[k] ? 0 : change(.5)
     events.push(g.direct[k] ? 'lien rétabli' : 'lien direct coupé')
   }
-  if (g.nodes.length && random() < .66) {
+  if (g.nodes.length && random() < rates.rewire) {
     const index = pick(g.nodes.length), node = g.nodes[index]
     const earlier = g.nodes.slice(0, index).filter(n => n.depth < MAX_DEPTH)
     const source = earlier.length && random() < .6 ? earlier[pick(earlier.length)].id : pick(pixels)
@@ -156,18 +162,25 @@ function mutate(g, id, random) {
     else node.inputs.set(source, change(.7))
   }
   // Mutate parameters without consulting gradients or pre-trained weights.
-  const strength = random() < .15 ? .65 : .26
-  const frequency = random() < .6 ? .014 : .075
+  const strength = random() < rates.strong ? .65 : .26
+  const legacyRate = random() < .6 ? .014 : .075
+  audit.rate = rates === FIXED_RATES ? legacyRate : rates.direct
   for (let i = 0; i < g.direct.length; i++) {
-    if (g.direct[i] && random() < frequency) g.direct[i] = limit(g.direct[i] + change(strength))
+    if (!g.direct[i]) continue
+    audit.eligible++
+    if (random() < audit.rate) {
+      const old = g.direct[i]
+      g.direct[i] = limit(old + change(strength))
+      if (g.direct[i] !== old) audit.changed++
+    }
   }
   const j = pick(outputs)
   g.bias[j] = limit(g.bias[j] + change(.24))
   for (const n of g.nodes) {
-    if (random() < .15) n.bias = limit(n.bias + change(.22))
-    for (const [source, w] of n.inputs) if (random() < .1) n.inputs.set(source, limit(w + change(.36)))
+    if (random() < rates.hiddenBias) n.bias = limit(n.bias + change(.22))
+    for (const [source, w] of n.inputs) if (random() < rates.incoming) n.inputs.set(source, limit(w + change(.36)))
     for (let k = 0; k < outputs; k++) {
-      if (n.out[k] && random() < .13) n.out[k] = limit(n.out[k] + change(.36))
+      if (n.out[k] && random() < rates.outgoing) n.out[k] = limit(n.out[k] + change(.36))
     }
   }
   tidy(g)
@@ -527,7 +540,8 @@ export class Evolution {
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const beforeMean = members.reduce((sum, m) => sum + (m.before ?? m).validation, 0) / this.population
     const diversity = geneticDiversity(this.plan.strategy === 'baldwin' ? members.map(m => genome(m, 'inherited')) : graphs)
-    return { index, members, mean, beforeMean, diversity, personal: this.training.personal, reproduction, state,
+    return { index, members, mean, beforeMean, diversity, meanRates: populationRates(members),
+      personal: this.training.personal, reproduction, state,
       costs, cumulative, cost, spent }
   }
 
@@ -535,8 +549,11 @@ export class Evolution {
     const parents = prior?.map(m => genome(m, 'inherited'))
     const learners = learnerSlots(this.plan, this.population, this.seed, index)
     const random = this.random, members = []
-    const birth = (id, graph, ancestors, events) => {
+    const ratesFor = (id, first, second) => this.plan.mutation === 'evolving' ? inheritRates(this.seed, id, first, second) : null
+    const birth = (id, graph, ancestors, events, profile, audit) => {
       const member = { id, inputs: this.inputs, outputs: this.outputs, genes: pack(graph), parents: ancestors, events }
+      if (profile) Object.assign(member, profile)
+      if (audit) member.directMutation = audit
       member.strategy = this.plan.strategy
       member.trained = learners.has(members.length)
       members.push(member)
@@ -548,27 +565,32 @@ export class Evolution {
     for (let slot = 0; slot < this.population; slot++) {
       const id = index * this.population + slot + 1
       if (!prior) {
-        birth(id, founder(this.inputs, this.outputs, random), [], [])
+        birth(id, founder(this.inputs, this.outputs, random), [], [], ratesFor(id))
       } else if (slot < reproduction.copies.length) {
         // The genes survive intact. Everyone must sit the new exam.
         const rank = reproduction.copies[slot]
-        birth(id, parents[rank], [prior[rank].id], [])
+        birth(id, parents[rank], [prior[rank].id], [], ratesFor(id, prior[rank]))
       } else {
         const [a, b] = drawParents(reproduction.weights, random)
         const ids = [prior[a].id, prior[b].id]
+        // Recombine and mutate the rate genes first. The newborn's own
+        // probabilities govern graph mutation, before any lifetime learning.
+        const profile = ratesFor(id, prior[a], prior[b])
+        const rates = profile?.rates ?? FIXED_RATES
+        const audit = { eligible: 0, changed: 0 }
         if (remaining && slot % 4 >= 2) {
           // Alternate the odd remaining slot between weak and random targets.
           const weakest = slot % 2 === 0 && (remaining > 1 || index % 2 === 1)
           remaining--
           const output = weakest ? prior[a].weakestClass : Math.floor(random() * this.outputs)
-          const child = focusCross(parents[a], parents[b], output, random)
+          const child = focusCross(parents[a], parents[b], output, random, rates, audit)
           const event = 'variation sur « ' + this.classes[output] + ' »' + (weakest ? ' (point faible)' : ' (tirage au sort)')
-          const member = birth(id, child, ids, [event])
+          const member = birth(id, child, ids, [event], profile, audit)
           member.focus = { output, weakest }
         } else {
           const child = crossover(parents[a], parents[b], random)
-          const events = mutate(child, this.inputs + id, random)
-          birth(id, child, ids, events)
+          const events = mutate(child, this.inputs + id, random, rates, audit)
+          birth(id, child, ids, events, profile, audit)
         }
       }
     }

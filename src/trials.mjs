@@ -2,13 +2,14 @@ import { Evolution, LAST_GENERATION, MIN_POPULATION, MAX_POPULATION } from './ev
 import { resolutions } from './images.mjs'
 import { PER_CLASS } from './exams.mjs'
 import { learnerCount, learningPlan, lessonCost } from './learning.mjs'
+import { RATE_KEYS, FIXED_RATES } from './mutations.mjs'
 
 function trialSnapshot(generation) {
   const champion = generation.members[0]
   const { validation, recall, connections } = champion
-  const { index, spent, cumulative, beforeMean, mean } = generation
+  const { index, spent, cumulative, beforeMean, mean, meanRates } = generation
   const before = champion.before ?? champion
-  return { validation, recall, connections, index, spent, cumulative, beforeMean, mean,
+  return { validation, recall, connections, index, spent, cumulative, beforeMean, mean, meanRates,
     beforeValidation: before.validation, beforeRecall: before.recall, ...generation.diversity }
 }
 
@@ -20,6 +21,8 @@ function trialMean(samples) {
     beforeValidation: mean(s => s.beforeValidation),
     beforeRecall: samples[0].beforeRecall.map((_, i) => mean(s => s.beforeRecall[i])),
     beforeMean: mean(s => s.beforeMean), mean: mean(s => s.mean),
+    meanRates: samples[0].meanRates === FIXED_RATES ? FIXED_RATES :
+      Object.fromEntries(RATE_KEYS.map(key => [key, mean(s => s.meanRates[key])])),
     cumulative: Object.fromEntries(Object.keys(samples[0].cumulative).map(key => [key, mean(s => s.cumulative[key])])),
     recall: samples[0].recall.map((_, i) => mean(s => s.recall[i])),
     weights: mean(s => s.weights), neurons: mean(s => s.neurons),
@@ -40,14 +43,16 @@ export function founderCost(data, population, side, options = {}) {
 // draws are local to each run. Trials never consult the independent test set.
 export class PopulationTrial {
   constructor(data, { sizes, sides = sizes.map(() => data.side ?? 8), strategies = sizes.map(() => 'darwin'),
-    learning = {}, seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
+    learning = {}, mutations = sizes.map(() => learning.mutation ?? 'fixed'),
+    seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
     if (![2, 3].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
+        mutations.length !== sizes.length ||
         sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION) ||
         sides.some(n => !resolutions(data).includes(n)) ||
-        new Set(sizes.map((n, i) => n + '/' + sides[i] + '/' + strategies[i])).size !== sizes.length) {
+        new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i]].join('/'))).size !== sizes.length) {
       throw new RangeError('Deux ou trois populations distinctes sont nécessaires')
     }
-    this.plans = strategies.map(strategy => learningPlan({ ...learning, strategy }))
+    this.plans = strategies.map((strategy, i) => learningPlan({ ...learning, strategy, mutation: mutations[i] }))
     const first = sizes.map((n, i) => founderCost(data, n, sides[i], this.plans[i]))
     if (budget !== null) {
       if (!Number.isSafeInteger(budget) || budget < Math.max(...first)) throw new RangeError('Budget insuffisant pour les fondateurs')
