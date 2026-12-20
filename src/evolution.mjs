@@ -14,6 +14,11 @@ export const MIN_POPULATION = 4
 export const MAX_POPULATION = 64
 export const LAST_GENERATION = 1000
 
+export function macText(cost) {
+  const [unit, scale] = cost >= 1e9 ? ['G', 1e9] : cost >= 1e6 ? ['M', 1e6] : cost >= 1e3 ? ['k', 1e3] : ['', 1]
+  return (cost / scale).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' ' + unit + 'MAC'
+}
+
 function founder(inputs, outputs, random) {
   const direct = Float32Array.from({ length: inputs * outputs }, () => (random() - .5) * .55 || .01)
   return { direct, bias: new Float32Array(outputs), nodes: [] }
@@ -371,6 +376,7 @@ export class Evolution {
     this.outputs = data.classes.length
     if (!evolutionSplits.has(data)) evolutionSplits.set(data, courseSplit(data))
     const split = evolutionSplits.get(data)
+    this.nativeValidation = split.images
     this.validation = { images: split.images.map(image => reduceImage(image.slice(), side)), labels: split.labels.slice() }
     this.exams = new Exams(split.fit, this.seed, corrections, side)
     this.selection = { ...DEFAULT_SELECTION }

@@ -18,7 +18,7 @@ Le menu **Thèmes** propose Terre cuite (par défaut), Jardin, Hibiscus, Cacao e
 
 ## Neuroévolution
 
-Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, chaque fondateur possède toutes les connexions directes des 64 pixels vers les sorties, des poids aléatoires et aucun neurone caché. Le mode explore des graphes acycliques avec des liens directs et des branches de profondeurs différentes. Il ne charge aucun poids de référence et n’utilise aucun gradient pour entraîner les individus.
+Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, chaque fondateur possède toutes les connexions directes des pixels de la grille vers les sorties, des poids aléatoires et aucun neurone caché. Le mode explore des graphes acycliques avec des liens directs et des branches de profondeurs différentes. Il ne charge aucun poids de référence et n’utilise aucun gradient pour entraîner les individus.
 
 - **+1**, **+10** et **+100** avancent dans le temps. La vitesse de lecture va de 0,5 à 50 générations par seconde, selon les performances du navigateur. La flèche de retour au début conserve l’historique.
 - **Population** affiche l’effectif, 12 par défaut. Cliquez sur ce nombre pour démarrer une expérience avec 4 à 64 individus par génération. L’effectif reste fixe jusqu’au prochain redémarrage. Le calcul et la mémoire nécessaires augmentent avec le nombre d’individus.
@@ -31,11 +31,21 @@ Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, ch
 - La **Matrice de confusion** porte sur l’individu sélectionné dans la liste. Les courbes à côté restent celles des champions. La ligne 8 et la colonne 1 indiquent combien de 8 ont été lus comme des 1. Choisissez une case, puis une vignette pour ouvrir l’image dans le réseau et examiner sa prédiction. La diagonale regroupe les bonnes réponses.
 - Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. La reproduction à l’identique suppose le même effectif, la même graine, les mêmes réglages de reproduction et les mêmes corrections aux mêmes générations.
 
+### MNIST et résolution d’entrée
+
+Dans **Neuroévolution**, choisissez **MNIST** ou sélectionnez ce jeu dans le menu des données. Les 70 000 images d’origine sont intégrées à Digits.html (environ 16 Mo). Le navigateur décompresse le jeu localement à la première utilisation. Le modèle de référence, disponible en Exploration et Entraînement à la résolution native, a été entraîné sur les 60 000 images d’apprentissage. Les 10 000 images de test servent à l’évaluation indépendante et à l’exploration.
+
+En neuroévolution, 25 dessins par chiffre sont réservés à la validation, soit 250 images fixes. Les 59 750 autres alimentent les examens successifs. Les fondateurs partent de poids aléatoires. Cliquez sur **28 × 28** pour régler la résolution d’une nouvelle expérience. Les côtés disponibles sont 4, 6, 8, 12, 14, 16, 20, 24 et 28 pixels dans MNIST, 4, 6 et 8 dans les jeux d’origine. Chaque valeur est une moyenne pondérée par la surface de recouvrement des pixels natifs.
+
+Le bouton éclair de la chronologie explique le coût de calcul. Par convention, un lien présent coûte une multiplication avec addition (**MAC**) par image, même si son signal est nul. À chaque génération, on additionne les liens de tous les individus, copies incluses, et on multiplie par le nombre d’images de sélection et de validation. Les coûts sont comptés dès G0. Le calcul exclut les biais, activations, mutations, prétraitements, affichages et tests indépendants. Ce modèle permet de comparer le travail théorique des réseaux. Mesurer des joules nécessiterait de connaître le matériel et sa consommation.
+
+Pour les grandes grilles, le moteur conserve les scores et les lignées de toutes les générations et archive régulièrement des génomes complets. Les génomes intermédiaires sont reconstruits à la demande à partir des tirages génétiques d’origine sans réévaluer les images ni réutiliser les réglages actuels.
+
 ### Lire la diversité génétique
 
 La ligne en pointillés de la **Chronologie** indique la proportion moyenne de **poids directs différents** entre deux individus distincts. Cliquez sur **Diversité** pour choisir un autre réseau à comparer au champion et voir les deux mesures. Toutes les paires ont la même importance, soit 66 paires à 12 individus et 2 016 à 64.
 
-- Pour les chiffres, chaque paire a 640 positions pixel → sortie à comparer. Si 128 valeurs diffèrent, la distance de cette paire vaut 20 %. Un lien coupé vaut zéro. Une petite mutation compte autant qu’un grand changement. Cette mesure exclut les biais et les connexions cachées.
+- À 8 × 8 sur les chiffres, chaque paire a 640 positions pixel → sortie à comparer. Si 128 valeurs diffèrent, la distance de cette paire vaut 20 %. Un lien coupé vaut zéro. Une petite mutation compte autant qu’un grand changement. Cette mesure exclut les biais et les connexions cachées.
 - Pour les **neurones cachés**, on suit les numéros de naissance transmis par les parents. Si un réseau a les neurones 1 et 2, et l’autre 2 et 3, deux numéros sur trois sont propres à un réseau. La distance vaut 66,7 % (distance de Jaccard). Deux réseaux sans neurones cachés ont une distance nulle. Un neurone partagé peut avoir muté depuis sa naissance.
 
 Les fondateurs ont des poids aléatoires très différents et aucune différence de neurones cachés. Quand une lignée se répand, la diversité des poids peut diminuer pendant que la validation du champion augmente. Ces mesures décrivent la population et n’interviennent jamais dans la sélection.
@@ -66,13 +76,13 @@ Décochez **Arrêt auto** sous les commandes de lecture pour poursuivre sans int
 
 Dans **Neuroévolution → Réseau → Dessiner**, tracez votre chiffre, choisissez **Indiquer la bonne réponse** et enregistrez la cible. Vous pouvez aussi confirmer une prédiction juste. Le bouton reste désactivé sur les exemples fournis. Le dessin entre dans le prochain examen à générer, même si vous êtes en train de revoir le passé. À la génération 1 000, démarrez une nouvelle expérience pour l’utiliser. Cette correction agit sur la sélection des descendants. Elle laisse les génomes déjà évalués, le modèle de référence, le cours et la validation intacts.
 
-Le menu **Corrections** affiche les dessins du jeu courant et permet de les retirer. Les 64 intensités et la cible sont enregistrées localement, jusqu’à 50 dessins par jeu. Si le navigateur refuse l’écriture, les changements restent en mémoire uniquement pour cette session. Une nouvelle expérience reprend les dessins enregistrés dès la génération 0.
+Le menu **Corrections** affiche les dessins du jeu courant et permet de les retirer. Les intensités à la résolution native (784 pour MNIST, 64 pour les autres jeux) et la cible sont enregistrées localement, jusqu’à 50 dessins par jeu. Si le navigateur refuse l’écriture, les changements restent en mémoire uniquement pour cette session. Une nouvelle expérience reprend les dessins enregistrés dès la génération 0.
 
 Chaque examen inclut au maximum quatre dessins personnels par catégorie, dont le dernier ajouté, et une variante de chacun. Les autres dessins de la catégorie passent à tour de rôle. Ces images remplacent des exemples dans le quota de 64. Ouvrez **Score** pour connaître le nombre de dessins personnels du lot affiché.
 
 ### Comment la population évolue
 
-À chaque génération, tous les réseaux passent le même nouvel examen. Pour les chiffres, 1 187 images d’entraînement sont disponibles après avoir isolé la validation. Le tirage choisit 64 images différentes par classe, dont 16 subissent une rotation (±7,5°), un décalage (±0,35 pixel par axe) et une variation d’épaisseur (mélange de 0 à 18 % avec une érosion ou une dilatation). Ces transformations laissent les originaux intacts.
+À chaque génération, tous les réseaux passent le même nouvel examen. Pour les chiffres UCI, 1 187 images d’entraînement sont disponibles après avoir isolé la validation. Le tirage choisit 64 images différentes par classe, dont 16 subissent une rotation (±7,5°), un décalage (±0,35 pixel par axe en 8 × 8, proportionnel à la largeur native) et une variation d’épaisseur (mélange de 0 à 18 % avec une érosion ou une dilatation). Ces transformations laissent les originaux intacts.
 
 Cliquez sur **Score** pour voir le calcul. Le score sur 100 combine la réussite globale (80 %) et le taux de réussite de la classe la moins bien reconnue (20 %). Par exemple, 90 % de réussite globale et 50 % sur la classe la plus faible donnent 82 points. À score égal, la plus petite entropie croisée l’emporte. Un changement d’examen peut faire varier le score d’un même génome.
 
@@ -104,7 +114,7 @@ La validation utilise les 25 autres images par classe du découpage du cours. El
 
 ## Lire les calculs
 
-Chaque dessin est centré et ramené à 64 intensités sur une grille de 8 × 8 pixels. Les couches denses calculent `Z = XW + b`, avec ReLU sur les couches cachées et softmax sur les sorties. Le schéma montre une sélection des connexions. Les intensités sont relatives à chaque couche.
+Chaque dessin est centré à la résolution native du jeu. Les dessins MNIST sont ajustés dans un carré de 20 pixels et centrés selon la masse d’encre dans la grille de 28 × 28. Les couches denses calculent `Z = XW + b`, avec ReLU sur les couches cachées et softmax sur les sorties. Le schéma montre une sélection des connexions. Les intensités sont relatives à chaque couche.
 
 En propagation, le violet indique un poids positif, le vert un poids négatif. En rétropropagation, la couleur des liens indique le signe du gradient du poids. Pour une observation, la dérivée de l’entropie croisée par rapport aux logits est `p − y`. Chaque couche précédente reçoit l’erreur multipliée par la transposée des poids et par la dérivée de ReLU. Le gradient d’un poids vaut l’activation source multipliée par la dérivée à destination. Sur la grille d’entrée, on lit la dérivée par rapport au pixel.
 
@@ -114,6 +124,7 @@ Le navigateur entraîne par lots de 32, avec Adam et correction des moments. L�
 
 | Jeu | Entraînement avant augmentation | Test | Architecture | Résultat de référence |
 | --- | ---: | ---: | --- | ---: |
+| [MNIST](data/MNIST.md) | 60 000 | 10 000 | 784 → 32 → 16 → 10 | 9 669/10 000 (96,69 %) |
 | Chiffres manuscrits | 1 437 | 360 | 64 → 32 → 16 → 10 | 352/360 (97,78 %) |
 | Cercle, carré, triangle | 480 | 120 | 64 → 32 → 16 → 3 | 120/120 |
 | Signes +, −, ×, = | 640 | 160 | 64 → 32 → 16 → 4 | 160/160 |
@@ -139,7 +150,7 @@ Pour reconstruire uniquement l’interface, la bibliothèque standard de Python 
 ```bash
 python3 build.py
 node test.cjs
-node --test tests/evolution.mjs
+node --test tests/evolution.mjs tests/mnist.mjs
 ```
 
 Les tests Node vérifient les données, les prédictions, les gradients par différences finies, l’entraînement et la normalisation des tracés. Ils comparent aussi les probabilités de reproduction aux fréquences observées sur 20 000 tirages de générations et contrôlent les généalogies. Ils écrivent les 360 vecteurs de probabilités des chiffres dans `pred.json`.
@@ -165,6 +176,7 @@ npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/tim
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/goal.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/reproduction.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/population.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/mnist.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/comparison.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/performance.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/corrections.js

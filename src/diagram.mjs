@@ -83,8 +83,11 @@ export class Diagram {
     const ctx = this.base.getContext('2d')
     ctx.clearRect(0, 0, width, height)
     const last = this.signal.length - 1, compact = width < 445
-    const cell = Math.min(width * .021, 17)
-    const start = Math.max(27, cell * 4.6)
+    const side = Math.sqrt(this.signal[0].length)
+    const span = Math.min(width * (side > 8 ? .21 : .168), side > 8 ? 162 : 136, height - 50)
+    const cell = span / side
+    const start = Math.max(27, span * .575)
+    const middle = (side - 1) / 2
     const end = width - (compact ? 30 : 43)
     const center = (height - 24) / 2
     const xs = this.signal.map((_, l) => start + (end - start) * l / last)
@@ -94,18 +97,18 @@ export class Diagram {
       const stride = Math.min(46, length / (layer.length - 1))
       const radius = Math.min(stride * .392, l === last ? 8.2 : this.graph && layer.length < 12 ? 8 : compact ? 4.4 : 6.1)
       return Array.from(layer, (value, i) => ({
-        x: l ? xs[l] : start + (i % 8 - 3.5) * cell,
-        y: center + (l ? (i - (layer.length - 1) / 2) * stride : (Math.floor(i / 8) - 3.5) * cell),
+        x: l ? xs[l] : start + (i % side - middle) * cell,
+        y: center + (l ? (i - (layer.length - 1) / 2) * stride : (Math.floor(i / side) - middle) * cell),
         intensity: Math.abs(value) / max, value, radius
       }))
     })
     this.sparks = []
     if (this.graph) this.geneticLinks(ctx)
     else for (let l = 0; l < last; l++) this.links(ctx, l)
-    // Keep the 8 × 8 grid legible even when many edges cross its cells.
-    this.gridEdge = start + cell * 4
+    // Keep the input grid legible even when many edges cross its cells.
+    this.gridEdge = start + span / 2
     ctx.fillStyle = colors.panel
-    ctx.fillRect(start - cell * 4, center - cell * 4, cell * 8, cell * 8)
+    ctx.fillRect(start - span / 2, center - span / 2, span, span)
     const output = this.values.at(-1)
     const winner = output.some(Boolean) ? output.indexOf(Math.max(...output)) : -1
     ctx.font = (compact ? '10px' : '12px') + ' -apple-system, BlinkMacSystemFont, Arial, sans-serif'
@@ -126,7 +129,7 @@ export class Diagram {
         if (intensity) {
           ctx.globalAlpha = Math.pow(intensity, .55)
           ctx.shadowColor = color
-          ctx.shadowBlur = (selected ? 18 : 10) * ratio * intensity
+          ctx.shadowBlur = !l && side > 8 ? 0 : (selected ? 18 : 10) * ratio * intensity
           ctx.fillStyle = color
           ctx.fill()
           ctx.shadowBlur = 0
@@ -137,7 +140,7 @@ export class Diagram {
           ctx.strokeStyle = intensity > .5 ? colors.accent : intensity > .04 ? color : colors.dim
           ctx.stroke()
         }
-        if (this.graph?.ids[l]?.[i] === 64 + this.birth) {
+        if (this.graph?.ids[l]?.[i] === side * side + this.birth) {
           ctx.beginPath()
           ctx.arc(x, y, radius + 4, 0, Math.PI * 2)
           ctx.lineWidth = 2
@@ -160,7 +163,7 @@ export class Diagram {
       ctx.textAlign = 'center'
       ctx.fillStyle = colors.dim
       const small = compact && last > 3
-      const label = !l ? '8 × 8' : l === last ? (small ? 'Sortie' : 'Softmax') : layer.length + (small ? '' : ' ReLU')
+      const label = !l ? side + ' × ' + side : l === last ? (small ? 'Sortie' : 'Softmax') : layer.length + (small ? '' : ' ReLU')
       ctx.fillText(label, xs[l], height - 7)
     })
     this.inspect()
@@ -188,7 +191,8 @@ export class Diagram {
       const base = group === direct, faded = base && last > 1
       group.sort((a, b) => b.strength - a.strength)
       const max = this.graph.origins ? 1 : group[0]?.strength || 1
-      for (let i = group.length - 1; i >= 0; i--) {
+      // The model keeps every edge. Limit the painted bundle for large grids.
+      for (let i = Math.min(group.length, 700) - 1; i >= 0; i--) {
         const { from, to, strength, color } = group[i]
         const v = Math.sqrt(strength / max)
         const mid = (from.x + to.x) / 2
@@ -217,13 +221,14 @@ export class Diagram {
       ctx.bezierCurveTo(mid, from.y, mid, to.y, to.x, to.y)
       ctx.stroke()
     }
+    const side = Math.sqrt(a.length)
     // A restrained sample of inactive connections shows the underlying topology.
     ctx.strokeStyle = this.colors.dim
     ctx.lineWidth = .75
     ctx.globalAlpha = .155
     b.forEach((to, j) => {
       for (let k = 0; k < Math.min(a.length, l ? 8 : 4); k++) {
-        const i = l ? (Math.floor(j * a.length / b.length) + k * 5) % a.length : 7 + 8 * ((j + k * 3) % 8)
+        const i = l ? (Math.floor(j * a.length / b.length) + k * 5) % a.length : side - 1 + side * ((j + k * 3) % side)
         draw(a[i], to)
       }
     })

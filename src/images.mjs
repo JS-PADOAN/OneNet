@@ -3,6 +3,11 @@
 export const resolutions = data => [4, 6, 8, 12, 14, 16, 20, 24, 28].filter(n => n <= (data.side ?? 8))
 export const gridText = side => side + ' × ' + side
 
+export function gridOptions(select, data, side) {
+  select.replaceChildren(...resolutions(data).map(n => new Option(gridText(n), n)))
+  select.value = side
+}
+
 // Keep the full set in one byte buffer with inexpensive views. Loaded only
 // when requested, even when Digits.html is opened directly from disk.
 export function decodeMnist(encoded, model) {

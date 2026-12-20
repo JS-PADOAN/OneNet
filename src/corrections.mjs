@@ -8,6 +8,7 @@ export class CorrectionBook {
   constructor(dataset) {
     this.key = 'dessins-v1:' + dataset.name
     this.size = dataset.classes.length
+    this.pixels = (dataset.side ?? 8) ** 2
     const saved = recall(this.key, [])
     this.items = Array.isArray(saved) ? saved.filter(item => this.valid(item)).slice(0, BOOK_LIMIT) : []
     this.temporary = false
@@ -15,7 +16,7 @@ export class CorrectionBook {
 
   valid(item) {
     return Number.isInteger(item?.label) && item.label >= 0 && item.label < this.size &&
-      Array.isArray(item.image) && item.image.length === 64 && item.image.some(Boolean) &&
+      Array.isArray(item.image) && item.image.length === this.pixels && item.image.some(Boolean) &&
       item.image.every(v => Number.isFinite(v) && v >= 0 && v <= 1)
   }
 
@@ -51,7 +52,7 @@ export function setupCorrections(timeline, readDrawing, setTarget) {
   const storageInfo = book => {
     get('correctionStorage').textContent = book.temporary
       ? 'Écriture locale indisponible. Les dernières modifications sont limitées à cette session.'
-      : 'Seuls les 64 pixels et la réponse sont conservés dans ce navigateur. Tu peux les retirer dans « Corrections ».'
+      : 'Seuls les ' + book.pixels + ' pixels d’origine et la réponse sont conservés dans ce navigateur. Tu peux les retirer dans « Corrections ».'
   }
   function showList() {
     const { book } = timeline.view

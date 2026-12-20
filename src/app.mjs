@@ -7,15 +7,22 @@ import { setupCourse } from './course.mjs'
 import { Drawing } from './drawing.mjs'
 import { setupCorrections } from './corrections.mjs'
 import { Replay, curve } from './replay.mjs'
+import { decodeMnist, reduceImage } from './images.mjs'
 
 const $ = id => document.getElementById(id)
 const format = value => value.toLocaleString('fr-FR')
 const percent = (value, digits = 1) => (value * 100).toFixed(digits).replace('.', ',') + ' %'
-const sessions = JSON.parse($('models').textContent).map((data, i) => {
-  $('dataset').add(new Option(data.name, i))
+function makeSession(data) {
   const tests = data.samples.map(normalize)
   return { data, tests, model: data, test: evaluate(data.weights, tests, data.labels) }
+}
+const sessions = JSON.parse($('models').textContent).map((data, i) => {
+  $('dataset').add(new Option(data.name, i))
+  return makeSession(data)
 })
+const mnistIndex = sessions.length
+$('dataset').add(new Option('MNIST · 28 × 28', mnistIndex))
+let loadingMnist
 
 const diagram = new Diagram($('net'), $('focus'))
 const replay = new Replay($)
@@ -64,7 +71,8 @@ function showSample(index) {
 function showValidation(image, target) {
   validationTarget = target
   sample = -1
-  input = image
+  const run = timeline.view.run
+  input = run.nativeValidation[run.validation.images.indexOf(image)]
   pad.show(input)
   $('target').value = target
   $('status').textContent = 'Validation · Cible ' + data.classes[target]
@@ -96,7 +104,8 @@ function promptDrawing() {
   $('status').textContent = [
     'Dessinez un chiffre de 0 à 9',
     'Dessinez un cercle, carré ou triangle',
-    'Dessinez un signe +, −, × ou ='
+    'Dessinez un signe +, −, × ou =',
+    'Dessinez un chiffre de 0 à 9'
   ][sessions.indexOf(session)]
 }
 
@@ -104,7 +113,7 @@ $('clear').onclick = () => {
   stopDemo()
   validationTarget = null
   pad.clear()
-  input = new Float64Array(64)
+  input = new Float64Array(pad.side ** 2)
   promptDrawing()
   render()
 }
@@ -126,7 +135,8 @@ function render() {
   $('correctDrawing').disabled = !personalInput()
   const { model } = session
   const idx = model.sample ?? 0
-  const x = training ? model.images?.[idx] ?? normalize(data.train[idx]) : input
+  const x = training ? model.input?.(idx) ?? normalize(data.train[idx]) :
+    evolving ? reduceImage(input, timeline.view.run.side) : input
   const target = training ? data.targets[idx] : +$('target').value
   const blank = !x.some(Boolean)
   const graph = evolving ? inspectGenome(timeline.member, x, target) : null
@@ -190,12 +200,32 @@ function metadata() {
   playButton('train', running, running ? 'Pause' : trainer ? 'Reprendre' : 'Entraîner')
 }
 
-function changeDataset() {
+async function changeDataset() {
   timeline.stop()
   pause()
   stopDemo()
-  session = sessions[+$('dataset').value]
+  const selected = +$('dataset').value
+  if (selected === mnistIndex && !sessions[selected]) {
+    $('datasetTitle').textContent = 'Chargement de MNIST…'
+    $('openMnist').disabled = true
+    try {
+      loadingMnist ??= decodeMnist($('mnistData').textContent, JSON.parse($('mnistModel').textContent)).then(makeSession)
+      sessions[selected] = await loadingMnist
+    } catch (error) {
+      loadingMnist = null
+      $('dataError').hidden = false
+      $('dataset').value = sessions.indexOf(session)
+      $('datasetTitle').textContent = data.name
+      console.error(error)
+      return
+    } finally { $('openMnist').disabled = false }
+    if (+$('dataset').value !== selected) return
+  }
+  $('dataError').hidden = true
+  session = sessions[selected]
   data = session.data
+  pad.side = data.side ?? 8
+  $('openMnist').hidden = selected === mnistIndex
   $('datasetTitle').textContent = data.name
   $('dataset').closest('h1').setAttribute('aria-label', data.name)
   $('target').replaceChildren()
@@ -208,7 +238,7 @@ function changeDataset() {
     row.firstChild.textContent = name
     $('bars').append(row)
   })
-  $('split').textContent = format(data.train.length) + ' exemples d’entraînement · ' + data.samples.length + ' exemples de test'
+  $('split').textContent = format(data.train.length) + ' exemples d’entraînement · ' + format(data.samples.length) + ' exemples de test'
   sample = -1
   validationTarget = null
   mistake = 0
@@ -221,7 +251,7 @@ function changeDataset() {
     pad.show(input)
     sample = 0
     $('target').value = data.labels[0]
-    promptDrawing()
+    $('status').textContent = 'Exemple 1 / ' + format(data.samples.length) + ' · Cible ' + data.classes[data.labels[0]]
   }
   loadConfig()
   metadata()
@@ -276,6 +306,10 @@ function enterCourse() {
 
 $('learn').onclick = enterCourse
 $('dataset').onchange = changeDataset
+$('openMnist').onclick = () => {
+  $('dataset').value = mnistIndex
+  changeDataset()
+}
 $('explorer').onclick = () => mode(false)
 $('training').onclick = () => mode(true)
 $('evolution').onclick = () => mode(false, true)
@@ -305,7 +339,7 @@ function configure() {
     label.hidden = l >= +$('depth').value
     if (!label.hidden) hidden.push(+label.lastChild.value)
   })
-  const sizes = [64, ...hidden, data.classes.length]
+  const sizes = [data.train[0].length, ...hidden, data.classes.length]
   $('configText').textContent = sizes.join(' → ') + ' · ' + format(parameterCount(sizes)) + ' paramètres · Adam'
   return hidden
 }
@@ -352,7 +386,8 @@ function finish() {
 function tick(time) {
   const trainer = session.trainer
   const previous = trainer.history.length
-  trainer.batch()
+  const began = performance.now()
+  do { trainer.batch() } while (data.side === 28 && !trainer.done && trainer.offset && performance.now() - began < 10)
   if (trainer.done) return finish()
   if (time - lastPaint > 80 || previous !== trainer.history.length) {
     replay.load(trainer, data.classes, true)
@@ -403,7 +438,9 @@ $('guide').onclick = () => {
   stopDemo()
   replay.stop()
   $('manual').showModal()
-  $('provenance').textContent = $('split').textContent + '. ' + (data === sessions[0].data
+  $('provenance').textContent = $('split').textContent + '. ' + (data.side === 28
+    ? 'MNIST · Yann LeCun, Corinna Cortes et Christopher J. C. Burges, CC BY-SA 3.0. Les images natives de 28 × 28 pixels sont réduites localement pour les expériences.'
+    : data === sessions[0].data
     ? 'Chiffres UCI (Alpaydin et Kaynak, CC BY 4.0), via scikit-learn. Le modèle de référence utilise aussi quatre translations par image d’entraînement.'
     : 'Exemples synthétiques générés avec des variations de position, d’inclinaison, de largeur et d’épaisseur de trait. Le score sur ces exemples ne mesure pas la qualité sur vos dessins.')
   const inspecting = evolving && !$('lab').hidden

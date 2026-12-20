@@ -1,5 +1,8 @@
 import { Evolution, LAST_GENERATION, MIN_POPULATION, MAX_POPULATION, assess, classifyInheritance, genome, geneticDiversity } from './evolution.mjs'
 import { normalize } from './network.mjs'
+import { gridText, gridOptions, reduceImage } from './images.mjs'
+import { drawThumbnail } from './drawing.mjs'
+import { macText } from './evolution.mjs'
 import { palette, recall, remember } from './themes.mjs'
 import { PER_CLASS } from './exams.mjs'
 import { PerformanceView, points, rateText, countText } from './performance.mjs'
@@ -33,8 +36,8 @@ export function recordMilestones(view, generation) {
   }
 }
 
-function createView(dataset, seed, book = new CorrectionBook(dataset), population) {
-  const run = new Evolution(dataset, seed, book.items, population)
+function createView(dataset, seed, book = new CorrectionBook(dataset), population, side) {
+  const run = new Evolution(dataset, seed, book.items, population, side)
   const view = { run, book, index: 0, rank: 0, moments: new Map() }
   recordMilestones(view, run.history[0])
   return view
@@ -121,9 +124,18 @@ export class Timeline {
     const size = get('populationSize')
     size.min = MIN_POPULATION
     size.max = MAX_POPULATION
-    get('newRun').onclick = get('resizePopulation').onclick = () => {
+    const side = get('inputSide')
+    side.onchange = () => {
+      const inputs = (+side.value) ** 2, count = inputs * this.dataset.classes.length
+      drawThumbnail(get('gridExample'), reduceImage(normalize(this.dataset.samples[0]), +side.value))
+      get('gridInputs').textContent = inputs + ' entrées · ' + count.toLocaleString('fr-FR') + ' liens'
+      get('gridCost').textContent = macText(count) + ' par image à G0 · Source ' + gridText(this.dataset.side ?? 8)
+    }
+    get('newRun').onclick = get('gridButton').onclick = get('resizePopulation').onclick = () => {
       this.stop()
       size.value = this.view.run.population
+      gridOptions(side, this.dataset, this.view.run.side)
+      side.onchange()
       get('evoSeed').value = this.view.run.seed
       const history = this.tip ? 'les générations 0 à ' + this.tip : 'la génération initiale'
       get('resetInfo').textContent = 'Cette action remplacera ' + history + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
@@ -131,10 +143,25 @@ export class Timeline {
     }
     get('cancelReset').onclick = () => get('resetEvo').close()
     get('diversity').onclick = () => this.explainDiversity()
+    get('energy').onclick = () => {
+      this.stop()
+      const generation = this.generation, m = this.member
+      const links = generation.members.reduce((sum, member) => sum + member.connections, 0)
+      const formatCost = n => n.toLocaleString('fr-FR') + ' MAC'
+      get('unitLabel').textContent = '#' + m.id + ' · par image'
+      get('unitCost').textContent = formatCost(m.connections)
+      get('generationLabel').textContent = 'Population · G' + generation.index
+      get('generationCost').textContent = formatCost(generation.cost)
+      get('cumulativeCost').textContent = formatCost(generation.spent)
+      get('energyFormula').textContent = 'À cette génération, les ' + generation.members.length + ' individus totalisent ' +
+        links.toLocaleString('fr-FR') + ' liens. Chacun traite ' + m.outputs * PER_CLASS + ' images en sélection et ' +
+        this.view.run.validation.images.length + ' en validation. Les copies repassent les deux examens.'
+      get('energyDetail').showModal()
+    }
     get('seedForm').onsubmit = e => {
       e.preventDefault()
       get('resetEvo').close()
-      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value))
+      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value))
       this.load(this.dataset)
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
@@ -173,7 +200,9 @@ export class Timeline {
     const { index, members } = view.goal
     const champion = members[0]
     // Only consult the held-out test once the champion has already been saved.
-    view.testAccuracy ??= assess(champion, { images: dataset.samples.map(normalize), labels: dataset.labels }).accuracy
+    view.testAccuracy ??= assess(champion, {
+      images: dataset.samples.map(x => reduceImage(normalize(x), view.run.side)), labels: dataset.labels
+    }).accuracy
     const result = (id, rate, count) => {
       get(id).querySelector('strong').textContent = Math.round(rate * count) + ' / ' + count
       get(id).querySelector('span').textContent = rate === 1 ? '100 %' : rateText(rate)
@@ -195,6 +224,7 @@ export class Timeline {
     this.dataset = dataset
     if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
     this.view = this.views.get(dataset)
+    this.get('activeGrid').textContent = gridText(this.view.run.side)
     this.get('populationCount').textContent = this.view.run.population
     this.buttons = this.generation.members.map((_, rank) => {
       const row = document.createElement('button')
@@ -299,6 +329,7 @@ export class Timeline {
     get('high').textContent = 'Validation du champion ' + rateText(members[0].validation)
     get('average').textContent = 'Moyenne ' + rateText(mean)
     get('diversityValue').textContent = 'Diversité ' + rateText(this.generation.diversity.weights)
+    get('totalCost').textContent = macText(this.generation.spent)
     this.buttons.forEach((row, i) => {
       const individual = members[i]
       row.setAttribute('aria-pressed', this.view.rank === i)
@@ -373,7 +404,7 @@ export class Timeline {
     }
     if (!index) {
       get('origin').textContent = 'Les origines'
-      get('story').textContent = run.population + ' réseaux naissent sans neurone caché. Chacun relie les 64 pixels aux ' +
+      get('story').textContent = run.population + ' réseaux naissent sans neurone caché. Chacun relie les ' + run.inputs + ' pixels aux ' +
         m.outputs + ' sorties par ' + m.connections + ' poids aléatoires. Lequel laissera des descendants ?'
       get('evoHint').textContent = 'Lance l’évolution ou avance d’une génération avec +1.'
       return
