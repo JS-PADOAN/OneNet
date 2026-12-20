@@ -15,7 +15,7 @@ export function curveIndex(canvas, clientX, tip) {
 }
 
 // All performance and comparison charts have the same 0–100 % scale.
-export function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k => 'G' + k) {
+export function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k => 'G' + k, stairs = false) {
   const width = canvas.clientWidth, height = canvas.clientHeight
   if (!width || !height) return
   const ratio = Math.min(2, devicePixelRatio || 1)
@@ -58,9 +58,12 @@ export function drawHistory(canvas, tip, index, colors, series, detail = true, t
     ctx.strokeStyle = ctx.fillStyle = color
     ctx.lineWidth = detail ? 2 : 1.5
     ctx.lineJoin = 'round'
-    ctx.setLineDash(dashed ? [5, 3] : [])
+    ctx.setLineDash(Array.isArray(dashed) ? dashed : dashed ? [5, 3] : [])
     ctx.beginPath()
-    for (let i = 0; i <= tip; i++) ctx.lineTo(x(i), y(value(i)))
+    for (let i = 0; i <= tip; i++) {
+      if (stairs && i) ctx.lineTo(x(i), y(value(i - 1)))
+      ctx.lineTo(x(i), y(value(i)))
+    }
     ctx.stroke()
     ctx.setLineDash([])
     if (!detail && tip) {

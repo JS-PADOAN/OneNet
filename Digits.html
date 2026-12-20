@@ -1167,49 +1167,84 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 #comparePopulations { margin-left: auto; margin-right: 10px }
 #comparePopulations:hover, #compareFromReset:hover { text-decoration: underline }
 #compareFromReset { margin-top: 6px }
-#populationLab { width: min(96%, 940px); max-height: 94dvh; padding: clamp(14px, 2.4vw, 28px); font-size: 13px }
+#populationLab { width: min(96%, 1020px); max-height: 96dvh; padding: clamp(14px, 2vw, 24px); font-size: 13px }
 #populationLab h2 svg { width: 23px; height: 23px }
 #populationLab .icon { flex: none }
 #populationLab p { text-wrap: pretty; line-height: 1.55 }
 #populationLab small { display: block; font-size: 12px }
-#trialForm {
-  display: grid; grid-template-columns: repeat(2, 1fr) 1.15fr 1.25fr 1.1fr auto;
-  align-items: end; gap: 10px; margin: 20px 0 9px;
+#populationLab > form.line { flex-wrap: wrap; gap: 5px 12px }
+#toggleThird { margin-left: auto; color: var(--accent); font-weight: 580 }
+#trialGroups, #trialCosts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px }
+#trialGroups { margin: 14px 0 12px }
+#trialGroups > div {
+  display: grid; grid-template-columns: auto auto minmax(57px, 1fr) minmax(87px, 1.4fr);
+  gap: 4px 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--bg);
+  border: 1px solid var(--line); box-shadow: inset 3px 0 currentColor;
+}
+#trialGroups canvas {
+  grid-row: span 2; align-self: center; width: clamp(42px, 5vw, 58px); height: auto; padding: 3px;
+  background: var(--chalk); border-radius: 7px; image-rendering: pixelated;
+}
+#trialGroups strong { grid-row: span 2; font-size: 17px }
+#trialGroups small { grid-column: 3 / -1; font-size: 11px }
+#trialSetup {
+  display: grid; grid-template-columns: 1.4fr 1.15fr 1.25fr 1fr auto;
+  align-items: end; gap: 10px; margin: 0 0 9px;
 }
 #trialForm label { font-size: 12px; font-weight: 580; min-width: 0 }
-#trialForm input, #trialForm select { display: block; width: 100%; margin-top: 4px; font-size: 14px; height: 37px }
+#trialForm input, #trialForm select { display: block; width: 100%; margin-top: 3px; font-size: 14px; height: 35px }
+#trialGroups input, #trialGroups select { background: var(--panel); padding: 4px 6px; height: 31px; font-size: 13px }
+#trialGroups label { color: var(--soft) }
+#trialForm :invalid:not(form):not(:disabled) { border-color: var(--accent) }
+#budgetHint { margin-top: 2px }
 #startTrial { min-width: 114px; min-height: 37px }
 #populationLab .armA { color: var(--accent) }
 #populationLab .armB { color: var(--secondary) }
+#populationLab .armC { color: var(--mutation) }
 #trialProgress { display: flex; align-items: center; gap: 14px; font-size: 12px; margin: 12px 0; color: var(--soft) }
 #trialBar { flex: 1; min-width: 0; height: 6px; border: 0; border-radius: 6px; overflow: hidden; appearance: none }
 #trialBar::-webkit-progress-bar { background: var(--muted) }
 #trialBar::-webkit-progress-value { background: var(--secondary) }
-#trialTools { flex-wrap: wrap; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line) }
+#trialTools { flex-wrap: wrap; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line) }
 #trialResults select { font-size: 12px; padding: 6px 7px; background: var(--panel); min-height: 32px }
 #trialPlots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
 #trialPlots section { min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 12px }
 #trialPlots .line { flex-wrap: wrap; gap: 4px }
 #trialPlots h3 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 590; letter-spacing: -.025em }
-#trialPlots canvas { height: clamp(130px, 20vh, 185px); cursor: crosshair; touch-action: pan-y }
-.trialValues, #trialCosts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-weight: 580 }
+#trialPlots canvas { height: clamp(125px, 17vh, 180px); cursor: crosshair; touch-action: pan-y }
+.trialValues { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-weight: 580 }
 .trialValues { margin: 12px 0 5px; font-size: 14px }
 .trialValues span { display: flex; align-items: center; gap: 5px }
 .trialValues span::before { content: ''; width: 17px; border-top: 2px solid currentColor }
 .trialValues .armB::before { border-top-style: dashed }
+.trialValues .armC::before { border-top-style: dotted }
 .trialValues b { margin-left: auto; font-size: 12px; font-weight: 520; color: var(--soft); white-space: pre }
-#trialSlider { width: 100%; display: block; margin: 13px 0 8px }
-#trialCosts { justify-content: space-between }
+#trialCursor { display: flex; align-items: center; gap: 14px; margin: 12px 0 }
+#trialPosition { color: var(--ink); font-weight: 600; white-space: nowrap }
+#trialSlider { flex: 1; width: 100%; display: block }
+#trialCosts > div { display: grid; gap: 3px; border-left: 3px solid currentColor; padding-left: 10px; font-weight: 600 }
+#trialCosts strong { color: var(--ink); font-weight: 570 }
+#trialCosts span { font-size: 12px }
+#trialCosts small { font-weight: 450 }
 #trialInsight { color: var(--soft); font-size: 13px }
 #populationLab details { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 11px }
 #populationLab summary { cursor: pointer; color: var(--secondary); font-weight: 550 }
 @media (max-width: 1050px) {
   #comparePopulations { order: 1; margin: 0; min-height: 23px }
 }
-@media (max-width: 820px) {
-  #trialForm { grid-template-columns: repeat(3, 1fr) }
+@media (max-width: 900px) {
+  #trialGroups > div { gap: 3px 6px; padding: 8px 9px }
+  #trialSetup { grid-template-columns: repeat(3, 1fr) }
   #trialPlots h3 { font-size: 14px }
   .trialValues { font-size: 13px; gap: 4px 9px }
+}
+@media (max-width: 790px) {
+  #trialGroups, #trialCosts { grid-auto-flow: row; gap: 6px }
+  #trialGroups > div { grid-template-columns: 15px auto 1fr 1.2fr 1.4fr; gap: 6px 12px }
+  #trialGroups small { grid-column: auto }
+  #trialGroups canvas, #trialGroups strong { grid-row: auto }
+  #trialCosts > div { grid-template-columns: 1fr 1fr; gap: 2px 6px }
+  #trialCosts span { grid-column: 1 / -1 }
 }
 @media (max-width: 720px) {
   #trialPlots { grid-template-columns: 1fr }
@@ -1223,7 +1258,18 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 @media (max-width: 500px) {
   #timeChart > .line:first-child { gap: 3px }
   #comparePopulations { width: 100%; justify-content: start }
-  #trialForm { grid-template-columns: 1fr 1fr; gap: 7px 10px; margin-top: 14px }
+  #trialSetup { grid-template-columns: 1fr 1fr; gap: 7px 10px }
+  #trialSetup label { font-size: 11px }
+  #trialGroups > div { grid-template-columns: 13px auto 1fr 1.3fr; gap: 2px 8px }
+  #trialGroups canvas, #trialGroups strong { grid-row: span 2 }
+  #trialGroups small { grid-column: 3 / -1 }
+  #trialGroups select { padding: 4px }
+  #trialTools .switch button { padding: 7px 3px; font-size: 10px; gap: 2px }
+  #trialTools .switch svg { display: none }
+  #trialCosts > div { grid-template-columns: 1fr }
+  #toggleThird { order: 2; margin-left: 0; width: 100%; justify-content: flex-start }
+  #populationLab > form.line { gap: 0 4px }
+  #labTitle { flex: 1 }
   #trialForm input, #trialForm select { height: 33px; margin-top: 2px }
   #startTrial { min-width: 0; min-height: 33px }
   #trialResults select { font-size: 11px; padding: 4px; min-height: 27px }
@@ -1619,25 +1665,50 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   </dialog>
   <dialog id="populationLab" aria-labelledby="labTitle">
     <form method="dialog" class="line">
-      <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer deux populations</h2>
+      <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer les populations</h2>
+      <button type="button" class="quiet" id="toggleThird" aria-controls="groupC"></button>
       <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
     </form>
-    <p>Les deux populations partent de zéro et passent les mêmes examens à chaque génération. Ta chronologie reste intacte.</p>
+    <p>Les populations partent de zéro. À chaque génération, elles voient les mêmes images à la résolution de leur grille. Ta chronologie reste intacte.</p>
     <form id="trialForm">
-      <label class="armA">Effectif A<input type="number" id="sizeA" required></label>
-      <label class="armB">Effectif B<input type="number" id="sizeB" required></label>
-      <label>Génération cible<input type="number" id="trialLimit" min="1" required></label>
-      <label>Graine initiale<input type="number" id="trialSeed" min="0" max="4294967295" required></label>
-      <label>Répétitions<select id="trialRepeats"><option value="1">1 graine</option><option value="3">3 graines</option><option value="5">5 graines</option></select></label>
-      <button class="btn primary" id="startTrial">Comparer</button>
+      <div id="trialGroups">
+        <div class="armA" id="groupA">
+          <strong>A</strong><canvas id="previewA" aria-label="Grille A"></canvas>
+          <label>Effectif<input type="number" id="sizeA" aria-label="Effectif A" required></label>
+          <label>Résolution<select id="sideA" aria-label="Résolution A"></select></label>
+          <small id="estimateA"></small>
+        </div>
+        <div class="armB" id="groupB">
+          <strong>B</strong><canvas id="previewB" aria-label="Grille B"></canvas>
+          <label>Effectif<input type="number" id="sizeB" aria-label="Effectif B" required></label>
+          <label>Résolution<select id="sideB" aria-label="Résolution B"></select></label>
+          <small id="estimateB"></small>
+        </div>
+        <div class="armC" id="groupC">
+          <strong>C</strong><canvas id="previewC" aria-label="Grille C"></canvas>
+          <label>Effectif<input type="number" id="sizeC" aria-label="Effectif C" required></label>
+          <label>Résolution<select id="sideC" aria-label="Résolution C"></select></label>
+          <small id="estimateC"></small>
+        </div>
+      </div>
+      <div id="trialSetup">
+        <label>Limite par population<select id="trialMode"><option value="energy">Budget de calcul</option><option value="generation">Générations</option></select></label>
+        <label id="budgetLabel">Budget en MMAC<input type="number" step="1" id="trialBudget" aria-describedby="budgetHint" required></label>
+        <label id="limitLabel">Génération cible<input type="number" id="trialLimit" min="1" required></label>
+        <label>Graine initiale<input type="number" id="trialSeed" min="0" max="4294967295" required></label>
+        <label>Répétitions<select id="trialRepeats"><option value="1">1 graine</option><option value="3">3 graines</option><option value="5">5 graines</option></select></label>
+        <button class="btn primary" id="startTrial">Comparer</button>
+      </div>
     </form>
     <small id="trialConditions"></small>
+    <small id="budgetHint"></small>
     <div id="trialProgress" hidden><label for="trialBar" id="trialStatus"></label><progress id="trialBar" value="0"></progress></div>
     <div id="trialResults" hidden>
       <div class="line" id="trialTools">
         <div class="switch" role="group" aria-label="Base de comparaison">
-          <button id="byGeneration" aria-pressed="true">Même génération</button>
-          <button id="byBudget" aria-pressed="false">À budget égal</button>
+          <button id="byEnergy" aria-pressed="false" title="Même plafond en multiplications avec addition"><svg><use href="#bolt"/></svg>Calcul égal</button>
+          <button id="byGeneration" aria-pressed="true">Génération</button>
+          <button id="byBudget" aria-pressed="false" title="Même nombre de réseaux évalués">Évaluations</button>
         </div>
         <select id="trialSample" aria-label="Essai à afficher"></select>
       </div>
@@ -1645,27 +1716,29 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         <section>
           <div class="line"><h3>Validation du champion</h3><select id="trialClass" aria-label="Catégorie de validation"></select></div>
           <div class="trialValues" id="trialScores"><span class="armA"></span><span class="armB"></span><b></b></div>
-          <canvas id="trialPerformance" aria-label="Réussite des champions de A et B en validation"></canvas>
+          <canvas id="trialPerformance" aria-label="Réussite des champions en validation"></canvas>
         </section>
         <section>
           <div class="line"><h3>Diversité génétique</h3>
             <select id="trialMetric" aria-label="Mesure de diversité"><option value="weights">Poids directs</option><option value="neurons">Neurones cachés</option></select>
           </div>
           <div class="trialValues" id="trialDistances"><span class="armA"></span><span class="armB"></span><b></b></div>
-          <canvas id="trialDiversity" aria-label="Diversité des populations A et B"></canvas>
+          <canvas id="trialDiversity" aria-label="Diversité des populations"></canvas>
         </section>
       </div>
-      <input type="range" min="0" id="trialSlider" aria-label="Point de comparaison">
-      <div id="trialCosts"><span class="armA"></span><span class="armB"></span></div>
+      <div id="trialCursor"><output id="trialPosition" for="trialSlider"></output><input type="range" min="0" id="trialSlider" aria-label="Point de comparaison"></div>
+      <div id="trialCosts"></div>
       <p id="trialInsight"></p>
     </div>
     <details>
       <summary>Comment interpréter les écarts ?</summary>
-      <p>Chaque effectif peut aller de 4 à 64. La graine détermine les tirages de départ. Avec trois répétitions, on essaie par exemple les graines 42, 43 et 44 des deux côtés. Observe les essais séparément avant de conclure.</p>
-      <p>À chaque génération, on mesure la réussite du premier au classement sur les images de validation. Le classement repose sur l’examen de sélection. Les écarts indiquent B moins A en points de pourcentage, calculés avant arrondi.</p>
+      <p>Chaque effectif peut aller de 4 à 64. Garde le même effectif pour isoler l’effet de la résolution. La graine détermine les tirages de départ. Avec trois répétitions, on essaie par exemple les graines 42, 43 et 44 pour chaque population. Observe les essais séparément avant de conclure.</p>
+      <p>La validation mesure la réussite du premier au classement sur des images réservées. Le classement repose sur l’examen de sélection. Le coût par image correspond à une prédiction du champion. À deux populations, les écarts indiquent B moins A en points de pourcentage, calculés avant arrondi.</p>
       <p>On compare toutes les paires d’individus d’une même population. Quelle part de leurs poids directs diffère ? Quelle part des neurones cachés appartient à un seul des deux réseaux ? Les neurones se reconnaissent à leur numéro de naissance.</p>
-      <p>La génération 0 compte dans le coût. À budget égal, seuls les points où le même nombre de réseaux a été évalué des deux côtés sont affichés. Deux réseaux de tailles différentes peuvent demander des temps de calcul différents.</p>
-      <p>Les deux essais utilisent les réglages de reproduction et les corrections en vigueur au lancement dès la génération 0. Si tu as changé ces réglages en cours de route, la chronologie principale peut donc différer. Les essais continuent jusqu’à la génération cible, même après un sans-faute.</p>
+      <p>Une MAC multiplie une valeur par un poids et l’ajoute à une somme. On compte une MAC par lien présent et par image de sélection ou de validation. On inclut les fondateurs et les copies. Le calcul exclut les autres opérations. C’est une estimation du travail des réseaux, sans mesure de la consommation en joules.</p>
+      <p>« Calcul égal » donne le même plafond à chaque population et à chaque graine. On garde le dernier champion évalué sans dépasser ce plafond. Si la génération suivante coûte trop cher, le reliquat reste inutilisé. On compare ensuite les moyennes des essais. Un palier correspond à un champion inchangé tant que la génération suivante reste hors budget.</p>
+      <p>« Génération » place les réseaux au même âge. « Évaluations » les compare aux multiples communs du nombre d’individus évalués. Plus la grille est grande, plus chaque évaluation coûte de calcul.</p>
+      <p>Les essais utilisent les réglages de reproduction et les corrections en vigueur au lancement dès G0. Les générations passées de ta chronologie peuvent donc différer. Les essais s’arrêtent au plafond de calcul ou à la génération cible, au plus tard à G1000, même après un sans-faute.</p>
     </details>
   </dialog>
   <dialog id="diversityDetail" aria-labelledby="diversityTitle">
@@ -1739,7 +1812,8 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois. Sans copie ni enfant, un individu disparaît de la génération suivante.</p>
     <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>
     <p>La courbe « Diversité » compare les poids directs de toutes les paires d’individus. Ouvre sa légende pour voir aussi les neurones cachés qu’ils ont hérités et comparer un individu au champion. Une diversité élevée signifie que les réseaux diffèrent, même s’ils se trompent tous sur la même image.</p>
-    <p>Dans « Comparer les populations », essaie 12 et 24 individus. À la même génération, qui reconnaît le plus d’images en validation ? Passe à « À budget égal » pour voir ce qui change lorsque les deux populations ont évalué autant de réseaux. Sélectionne ensuite une graine pour vérifier si l’écart se répète.</p>
+    <p>Choisis MNIST, ouvre « Comparer les populations » et garde 12 individus par population. Lance la comparaison à 1 000 MMAC. Combien de générations chaque grille a-t-elle pu financer ? Déplace le curseur pour réduire le budget et regarde si le classement change. Choisis ensuite un seul chiffre ou une seule graine.</p>
+    <p>Pour étudier l’effet de l’effectif, garde une résolution fixe et essaie 12 et 24 individus. « Génération » compare les champions au même âge. « Évaluations » compare les populations après autant de réseaux évalués.</p>
     <p>Une connexion peu utile dans un réseau peut devenir décisive dans un autre. Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Environ un tiers de la population explore une seule sortie par réseau. On alterne entre un point faible du premier parent et une sortie au hasard. Ils recombinent et modifient uniquement ses poids directs et son biais. Les autres descendants peuvent modifier tout le réseau.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
@@ -3966,7 +4040,7 @@ function curveIndex(canvas, clientX, tip) {
 }
 
 // All performance and comparison charts have the same 0–100 % scale.
-function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k => 'G' + k) {
+function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k => 'G' + k, stairs = false) {
   const width = canvas.clientWidth, height = canvas.clientHeight
   if (!width || !height) return
   const ratio = Math.min(2, devicePixelRatio || 1)
@@ -4009,9 +4083,12 @@ function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k
     ctx.strokeStyle = ctx.fillStyle = color
     ctx.lineWidth = detail ? 2 : 1.5
     ctx.lineJoin = 'round'
-    ctx.setLineDash(dashed ? [5, 3] : [])
+    ctx.setLineDash(Array.isArray(dashed) ? dashed : dashed ? [5, 3] : [])
     ctx.beginPath()
-    for (let i = 0; i <= tip; i++) ctx.lineTo(x(i), y(value(i)))
+    for (let i = 0; i <= tip; i++) {
+      if (stairs && i) ctx.lineTo(x(i), y(value(i - 1)))
+      ctx.lineTo(x(i), y(value(i)))
+    }
     ctx.stroke()
     ctx.setLineDash([])
     if (!detail && tip) {
@@ -4651,93 +4728,159 @@ class PopulationTrial {
 }
 
 // comparison.mjs
+const trialNumber = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+const trialLetters = ['A', 'B', 'C']
+const trialAxes = { energy: 'byEnergy', generation: 'byGeneration', count: 'byBudget' }
+
 function setupComparison(timeline) {
   const { get } = timeline
   const dialog = get('populationLab'), form = get('trialForm')
-  const a = get('sizeA'), b = get('sizeB'), seed = get('trialSeed'), limit = get('trialLimit')
-  const repeats = get('trialRepeats'), start = get('startTrial')
+  const seed = get('trialSeed'), limit = get('trialLimit'), budget = get('trialBudget')
+  const mode = get('trialMode'), repeats = get('trialRepeats'), start = get('startTrial')
   const grade = get('trialClass'), metric = get('trialMetric'), sample = get('trialSample')
-  const slider = get('trialSlider'), equal = get('byBudget')
-  const fields = [a, b, seed, limit, repeats]
-  const number = n => n.toLocaleString('fr-FR')
-  let trial, frame, lastPaint, budget, positions
-
-  for (const input of [a, b]) {
-    input.min = MIN_POPULATION
-    input.max = MAX_POPULATION
-  }
+  const slider = get('trialSlider'), third = get('toggleThird')
+  const arms = trialLetters.map(letter => {
+    const size = get('size' + letter), side = get('side' + letter)
+    size.min = MIN_POPULATION
+    size.max = MAX_POPULATION
+    return { size, side, preview: get('preview' + letter), estimate: get('estimate' + letter) }
+  })
+  let trial, frame, lastPaint, axis, series, count, source, defaultBudget
   limit.max = LAST_GENERATION
+
   function settings() {
-    return { sizes: [+a.value, +b.value], seed: +seed.value, limit: +limit.value, repeats: +repeats.value }
+    const active = arms.slice(0, count)
+    return {
+      sizes: active.map(a => +a.size.value), sides: active.map(a => +a.side.value),
+      seed: +seed.value, repeats: +repeats.value, limit: +limit.value,
+      budget: mode.value === 'energy' ? +budget.value * 1e6 : null
+    }
   }
 
   function sameSettings() {
-    return trial && trial.sizes[0] === +a.value && trial.sizes[1] === +b.value &&
-      trial.seeds[0] === +seed.value && trial.seeds.length === +repeats.value && trial.limit === +limit.value
+    if (!trial) return false
+    const s = settings()
+    return trial.sizes.length === count && s.sizes.every((n, i) => trial.sizes[i] === n && trial.sides[i] === s.sides[i]) &&
+      trial.seeds[0] === s.seed && trial.seeds.length === s.repeats && trial.budget === s.budget &&
+      (trial.budget !== null || trial.limit === s.limit)
+  }
+
+  function preview() {
+    const data = timeline.dataset
+    const { sizes, sides } = settings()
+    const costs = []
+    const energy = mode.value === 'energy'
+    get('budgetLabel').hidden = !energy
+    get('limitLabel').hidden = energy
+    get('groupC').hidden = count === 2
+    third.textContent = count === 2 ? '+ Ajouter C' : '− Retirer C'
+    third.setAttribute('aria-expanded', count === 3)
+    arms.forEach(({ size, side, preview, estimate }, i) => {
+      const duplicate = sizes.some((n, j) => j < i && n === sizes[i] && sides[j] === sides[i])
+      size.setCustomValidity(duplicate ? 'Choisis une résolution ou un effectif différent.' : '')
+      if (i >= count) return
+      const n = +side.value
+      drawThumbnail(preview, reduceImage(source, n))
+      const cost = founderCost(data, Math.max(MIN_POPULATION, Math.min(MAX_POPULATION, sizes[i])), n)
+      costs.push(cost)
+      estimate.textContent = (n ** 2) + ' pixels · G0 ≈ ' + trialNumber(cost / 1e6) + ' MMAC'
+    })
+    budget.min = Math.ceil(Math.max(...costs) / 1e6)
+    budget.max = Math.max(+budget.min, Math.floor(Math.min(...costs) * (LAST_GENERATION + 1) / 1e6))
+    if (defaultBudget) budget.value = Math.min(1000, +budget.max)
+    get('budgetHint').textContent = energy ?
+      '1 MMAC = 1 million de multiplications avec addition. Budget par essai de ' + trialNumber(+budget.min) +
+      ' à ' + trialNumber(+budget.max) + ' MMAC pour ces grilles.' :
+      'Une génération peut coûter plus cher dans une population que dans une autre.'
+    controls()
   }
 
   function controls() {
-    const running = frame != null
-    for (const field of fields) field.disabled = running
-    b.setCustomValidity(a.value && +a.value === +b.value ? 'Choisis deux effectifs différents.' : '')
-    start.textContent = running ? 'Pause' : !sameSettings() ? 'Comparer' : trial.done ? 'Terminé' : 'Reprendre'
-    start.disabled = !running && sameSettings() && trial.done
+    const running = frame != null, same = sameSettings()
+    for (const field of [seed, repeats, mode, third]) field.disabled = running
+    budget.disabled = running || mode.value !== 'energy'
+    limit.disabled = running || mode.value === 'energy'
+    arms.forEach(({ size, side }, i) => { size.disabled = side.disabled = running || i >= count })
+    start.textContent = running ? 'Pause' : !same ? 'Comparer' : trial.done ? 'Terminé' : 'Reprendre'
+    start.disabled = !running && same && trial.done
     get('trialProgress').hidden = !trial
     if (!trial) return
     const n = trial.history.length
-    get('trialBar').value = n / (trial.limit + 1)
-    get('trialStatus').textContent = (!sameSettings() ? 'Essai précédent' : running ? 'Calcul' : trial.done ? 'Terminé' : 'En pause') +
-      ' · ' + (n ? 'G' + (n - 1) : 'Départ') + ' / G' + trial.limit
+    get('trialBar').value = trial.progress
+    const progress = trial.budget ? Math.floor(trial.progress * 100) + ' %' :
+      (n ? 'G' + (n - 1) : 'Départ') + ' / G' + trial.limit
+    get('trialStatus').textContent = (!same ? 'Essai précédent' : running ? 'Calcul' : trial.done ? 'Terminé' : 'En pause') + ' · ' + progress
   }
 
   function render() {
-    if (!dialog.open || !trial?.history.length) return
-    const tip = positions.length - 1, index = +slider.value
-    const times = positions[index], colors = palette()
-    const sampleIndex = +sample.value
-    const tick = i => budget ? number((i + 1) * trial.batch) : 'G' + i
-    const plot = (canvas, values, read) => {
-      const current = trial.sizes.map((_, side) => {
-        const value = i => read(trial.history[positions[i][side]][sampleIndex][side])
-        const v = value(index)
-        values.children[side].textContent = (side ? 'B · ' : 'A · ') + rateText(v)
-        return value
+    if (!dialog.open || !series?.length) return
+    const tip = series.length - 1, index = +slider.value
+    const { x, values } = series[index], colors = palette()
+    const strokes = [colors.accent, colors.secondary, colors.mutation]
+    const dashes = [[], [6, 3], [2, 3]]
+    const tickLabel = i => {
+      const at = series[i].x
+      return axis === 'energy' ? trialNumber(at / 1e6) : axis === 'count' ? trialNumber(at) : 'G' + at
+    }
+    const plot = (canvas, legend, read) => {
+      const curves = values.map((value, i) => {
+        legend.children[i].textContent = trialLetters[i] + ' · ' + rateText(read(value))
+        return [k => read(series[k].values[i]), strokes[i], dashes[i]]
       })
-      const delta = current[1](index) - current[0](index)
+      const delta = read(values[1]) - read(values[0])
       const sign = Math.abs(delta) < .0005 ? '' : delta < 0 ? '−' : '+'
-      values.lastElementChild.textContent = 'B − A = ' + sign + points(Math.abs(delta)) + (Math.abs(delta) >= .02 ? ' pts' : ' pt')
-      drawHistory(canvas, tip, index, colors, [[current[0], colors.accent, false], [current[1], colors.secondary, true]], true, tick)
+      legend.lastElementChild.textContent = 'B − A = ' + sign + points(Math.abs(delta)) + (Math.abs(delta) >= .02 ? ' pts' : ' pt')
+      legend.lastElementChild.hidden = values.length === 3
+      drawHistory(canvas, tip, index, colors, curves, true, tickLabel, axis === 'energy')
     }
     plot(get('trialPerformance'), get('trialScores'), m => grade.value === 'all' ? m.validation : m.recall[+grade.value])
     plot(get('trialDiversity'), get('trialDistances'), m => m[metric.value])
-    trial.sizes.forEach((size, side) => {
-      const count = (times[side] + 1) * size
-      get('trialCosts').children[side].textContent = (side ? 'B' : 'A') + ' · ' + size +
-        ' individus · G' + times[side] + ' · ' + number(count) + ' évaluations'
+    values.forEach((value, i) => {
+      const size = trial.sizes[i], box = get('trialCosts').children[i]
+      const last = value.lastIndex ?? value.index
+      const generation = 'G' + value.index + (last > value.index ? '–' + last : '')
+      const attempts = last === value.index ? trialNumber((value.index + 1) * size) + ' évaluations' : 'selon la graine'
+      box.firstChild.textContent = trialLetters[i] + ' · ' + size + ' individus · ' + generation + ' · ' + attempts
+      box.children[1].textContent = gridText(trial.sides[i]) + ' · ' + macText(value.spent)
+      box.children[2].textContent = trialNumber(value.connections) + ' MAC par image' +
+        (axis === 'energy' ? ' · ' + trialNumber(100 * value.spent / x) + ' % du budget' : '')
+      box.title = trialNumber(value.spent) + ' MAC utilisées' + (axis === 'energy' ? ' sur ' + trialNumber(x) : '')
     })
-    slider.setAttribute('aria-valuetext', budget ? tick(index) + ' réseaux évalués par population' : 'Génération ' + index)
-    const cost = budget ? 'Chaque point compare un même nombre de réseaux évalués, fondateurs compris.' :
+    const label = axis === 'energy' ? tickLabel(index) + ' MMAC' :
+      axis === 'count' ? tickLabel(index) + ' évaluations' : 'Génération ' + x
+    slider.setAttribute('aria-valuetext', label)
+    get('trialPosition').textContent = label
+    const cost = axis === 'energy' ? 'Chaque population s’arrête à la dernière génération complète sous ce plafond.' :
+      axis === 'count' ? 'Chaque point compare autant de réseaux évalués, fondateurs compris.' :
       'Une grande population teste plus de réseaux par génération.'
-    const hint = equal.disabled ? ' Atteins G' + (trial.batch / Math.min(...trial.sizes) - 1) + ' pour comparer à budget égal.' :
+    const hint = get('byBudget').disabled && !trial.budget && axis === 'generation' ?
+      ' Atteins G' + (trial.batch / Math.min(...trial.sizes) - 1) + ' pour comparer autant d’évaluations.' :
       trial.seeds.length === 1 ? ' Répète l’essai sur plusieurs graines pour mesurer l’effet du hasard.' :
-      sampleIndex ? ' Compare avec les autres graines pour voir si le résultat se répète.' :
-      ' Les courbes montrent la moyenne des ' + trial.seeds.length + ' essais. Les coûts sont indiqués par essai.'
+      +sample.value ? ' Compare avec les autres graines pour voir si le résultat se répète.' :
+      ' Moyennes sur ' + trial.seeds.length + ' graines, coûts par essai.'
     get('trialInsight').textContent = cost + hint
   }
 
   function updatePlots() {
     controls()
-    get('trialResults').hidden = !trial?.history.length
-    if (!trial?.history.length) return
-    equal.disabled = trial.history.length * Math.min(...trial.sizes) < trial.batch
-    if (equal.disabled) budget = false
-    equal.setAttribute('aria-pressed', budget)
-    get('byGeneration').setAttribute('aria-pressed', !budget)
-    positions = trial.positions(budget)
-    // Set the new bound first, or a range input clamps to the previous frame.
-    slider.max = positions.length - 1
+    if (!trial?.history.length) {
+      get('trialResults').hidden = true
+      return
+    }
+    get('trialResults').hidden = false
+    get('byBudget').disabled = !trial.positions(true).length
+    const energy = trial.series('energy', +sample.value)
+    get('byEnergy').disabled = !energy.length
+    if (axis === 'energy' && !energy.length) {
+      get('trialResults').hidden = true
+      return
+    }
+    if (get(trialAxes[axis]).disabled) axis = 'generation'
+    for (const [name, id] of Object.entries(trialAxes)) get(id).setAttribute('aria-pressed', name === axis)
+    series = axis === 'energy' ? energy : trial.series(axis, +sample.value)
+    slider.max = series.length - 1
     slider.value = slider.max
-    slider.disabled = positions.length < 2
+    slider.disabled = series.length < 2
     render()
   }
 
@@ -4754,47 +4897,75 @@ function setupComparison(timeline) {
     do { trial.step() } while (!trial.done && performance.now() - began < 12)
     if (trial.done) frame = null
     else frame = requestAnimationFrame(tick)
-    if (trial.done || began - lastPaint > 100) {
+    if (trial.done || began - lastPaint > 120) {
       lastPaint = began
       updatePlots()
     }
   }
 
   function prepareSeries() {
-    budget = false
+    series = null
+    axis = trial?.budget ? 'energy' : 'generation'
     metric.value = 'weights'
     grade.value = 'all'
     sample.replaceChildren()
+    const boxes = get('trialCosts')
+    boxes.replaceChildren()
     if (trial) {
       if (trial.seeds.length > 1) sample.add(new Option('Moyenne des ' + trial.seeds.length + ' essais', 0))
       trial.seeds.forEach((s, i) => sample.add(new Option('Graine ' + s, i + 1)))
+      for (const legend of [get('trialScores'), get('trialDistances')]) {
+        legend.replaceChildren(...trial.sizes.map((_, i) => {
+          const label = document.createElement('span')
+          label.className = 'arm' + trialLetters[i]
+          return label
+        }), document.createElement('b'))
+      }
+      trial.sizes.forEach((_, i) => {
+        const box = document.createElement('div')
+        box.className = 'arm' + trialLetters[i]
+        box.innerHTML = '<span></span><strong></strong><small></small>'
+        boxes.append(box)
+      })
     }
     sample.disabled = sample.length < 2
+    preview()
     updatePlots()
   }
 
-  function open(suggested) {
+  function open(suggested, suggestedGrid) {
     timeline.stop()
     const { view, dataset } = timeline
-    const { population, selection } = view.run
+    const { population, selection, side } = view.run
     const { uniform, preserve } = selection
     const corrections = view.book.items
-    // A changed protocol starts a fresh comparison. Never continue a paused
-    // trial with a different set of drawings or a different selection rule.
     trial = view.trial
     if (trial && (trial.selection.uniform !== uniform || trial.selection.preserve !== preserve ||
         corrections.length !== trial.corrections.length || corrections.some((item, i) => item !== trial.corrections[i]))) {
       view.trial = trial = null
     }
-    a.value = trial?.sizes[0] ?? population
-    b.value = trial?.sizes[1] ?? (population <= MAX_POPULATION / 2 ? population * 2 : Math.floor(population / 2))
-    seed.value = trial?.seeds[0] ?? view.run.seed
-    limit.value = trial?.limit ?? 100
-    repeats.value = trial?.seeds.length ?? 3
-    if (suggested && suggested !== population) {
-      a.value = population
-      b.value = suggested
+    source = normalize(dataset.samples[0])
+    const mnist = dataset.side === 28
+    const alternative = population <= MAX_POPULATION / 2 ? population * 2 : Math.floor(population / 2)
+    const custom = suggestedGrid && (suggestedGrid !== side || (suggested && suggested !== population))
+    count = custom ? 2 : trial?.sizes.length ?? (mnist ? 3 : 2)
+    const grids = mnist ? [side === 28 || side === 14 ? 8 : side, 14, 28] : [side, side, side === 4 ? 6 : 4]
+    const sizes = [population, mnist ? population : alternative, population]
+    if (custom) {
+      grids[0] = side
+      grids[1] = suggestedGrid
+      sizes[1] = suggested || population
     }
+    arms.forEach((arm, i) => {
+      arm.size.value = custom ? sizes[i] : trial?.sizes[i] ?? sizes[i]
+      gridOptions(arm.side, dataset, custom ? grids[i] : trial?.sides[i] ?? grids[i])
+    })
+    seed.value = trial?.seeds[0] ?? view.run.seed
+    limit.value = trial && !trial.budget ? trial.limit : 100
+    repeats.value = trial?.seeds.length ?? 3
+    mode.value = (custom ? suggestedGrid !== side : trial ? trial.budget : mnist) ? 'energy' : 'generation'
+    defaultBudget = !trial?.budget
+    if (!defaultBudget) budget.value = trial.budget / 1e6
     grade.replaceChildren(new Option('Ensemble', 'all'), ...dataset.classes.map((name, i) => new Option(name, i)))
     get('trialConditions').textContent = dataset.name + ' · 4 à 64 individus · Part uniforme ' + uniform +
       ' % · Copies ' + (preserve ? 'activées' : 'désactivées') + ' · ' +
@@ -4808,13 +4979,29 @@ function setupComparison(timeline) {
   get('compareFromReset').onclick = () => {
     const size = get('populationSize')
     get('resetEvo').close()
-    open(size.validity.valid ? +size.value : null)
+    open(size.validity.valid ? +size.value : null, +get('inputSide').value)
   }
   dialog.onclose = () => {
     pause()
-    trial = positions = null
+    trial = series = null
   }
-  form.oninput = controls
+  third.onclick = () => {
+    count = count === 2 ? 3 : 2
+    if (count === 3) {
+      const { sizes, sides } = settings()
+      if ([0, 1].some(i => sides[i] === sides[2] && sizes[i] === sizes[2])) {
+        const available = [...arms[2].side.options].map(o => +o.value).filter(n => !sides.includes(n))
+        arms[2].side.value = available.includes(14) ? 14 : available.at(-1)
+      }
+      if (new Set(settings().sides).size > 1) mode.value = 'energy'
+    }
+    preview()
+  }
+  form.oninput = e => {
+    if (e.target === budget) defaultBudget = false
+    if (arms.some(arm => arm.side === e.target) && new Set(settings().sides).size > 1) mode.value = 'energy'
+    preview()
+  }
   form.onsubmit = e => {
     e.preventDefault()
     if (frame != null) return pause()
@@ -4827,9 +5014,14 @@ function setupComparison(timeline) {
     frame = requestAnimationFrame(tick)
     controls()
   }
-  get('byGeneration').onclick = () => { budget = false; updatePlots() }
-  equal.onclick = () => { budget = true; updatePlots() }
-  sample.onchange = metric.onchange = grade.onchange = render
+  for (const [name, id] of Object.entries(trialAxes)) get(id).onclick = () => { axis = name; updatePlots() }
+  sample.onchange = () => {
+    const position = slider.value
+    updatePlots()
+    slider.value = position
+    render()
+  }
+  metric.onchange = grade.onchange = render
   slider.onpointerdown = pause
   slider.oninput = () => {
     const position = slider.value

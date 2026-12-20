@@ -390,25 +390,50 @@
   </dialog>
   <dialog id="populationLab" aria-labelledby="labTitle">
     <form method="dialog" class="line">
-      <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer deux populations</h2>
+      <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer les populations</h2>
+      <button type="button" class="quiet" id="toggleThird" aria-controls="groupC"></button>
       <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
     </form>
-    <p>Les deux populations partent de zéro et passent les mêmes examens à chaque génération. Ta chronologie reste intacte.</p>
+    <p>Les populations partent de zéro. À chaque génération, elles voient les mêmes images à la résolution de leur grille. Ta chronologie reste intacte.</p>
     <form id="trialForm">
-      <label class="armA">Effectif A<input type="number" id="sizeA" required></label>
-      <label class="armB">Effectif B<input type="number" id="sizeB" required></label>
-      <label>Génération cible<input type="number" id="trialLimit" min="1" required></label>
-      <label>Graine initiale<input type="number" id="trialSeed" min="0" max="4294967295" required></label>
-      <label>Répétitions<select id="trialRepeats"><option value="1">1 graine</option><option value="3">3 graines</option><option value="5">5 graines</option></select></label>
-      <button class="btn primary" id="startTrial">Comparer</button>
+      <div id="trialGroups">
+        <div class="armA" id="groupA">
+          <strong>A</strong><canvas id="previewA" aria-label="Grille A"></canvas>
+          <label>Effectif<input type="number" id="sizeA" aria-label="Effectif A" required></label>
+          <label>Résolution<select id="sideA" aria-label="Résolution A"></select></label>
+          <small id="estimateA"></small>
+        </div>
+        <div class="armB" id="groupB">
+          <strong>B</strong><canvas id="previewB" aria-label="Grille B"></canvas>
+          <label>Effectif<input type="number" id="sizeB" aria-label="Effectif B" required></label>
+          <label>Résolution<select id="sideB" aria-label="Résolution B"></select></label>
+          <small id="estimateB"></small>
+        </div>
+        <div class="armC" id="groupC">
+          <strong>C</strong><canvas id="previewC" aria-label="Grille C"></canvas>
+          <label>Effectif<input type="number" id="sizeC" aria-label="Effectif C" required></label>
+          <label>Résolution<select id="sideC" aria-label="Résolution C"></select></label>
+          <small id="estimateC"></small>
+        </div>
+      </div>
+      <div id="trialSetup">
+        <label>Limite par population<select id="trialMode"><option value="energy">Budget de calcul</option><option value="generation">Générations</option></select></label>
+        <label id="budgetLabel">Budget en MMAC<input type="number" step="1" id="trialBudget" aria-describedby="budgetHint" required></label>
+        <label id="limitLabel">Génération cible<input type="number" id="trialLimit" min="1" required></label>
+        <label>Graine initiale<input type="number" id="trialSeed" min="0" max="4294967295" required></label>
+        <label>Répétitions<select id="trialRepeats"><option value="1">1 graine</option><option value="3">3 graines</option><option value="5">5 graines</option></select></label>
+        <button class="btn primary" id="startTrial">Comparer</button>
+      </div>
     </form>
     <small id="trialConditions"></small>
+    <small id="budgetHint"></small>
     <div id="trialProgress" hidden><label for="trialBar" id="trialStatus"></label><progress id="trialBar" value="0"></progress></div>
     <div id="trialResults" hidden>
       <div class="line" id="trialTools">
         <div class="switch" role="group" aria-label="Base de comparaison">
-          <button id="byGeneration" aria-pressed="true">Même génération</button>
-          <button id="byBudget" aria-pressed="false">À budget égal</button>
+          <button id="byEnergy" aria-pressed="false" title="Même plafond en multiplications avec addition"><svg><use href="#bolt"/></svg>Calcul égal</button>
+          <button id="byGeneration" aria-pressed="true">Génération</button>
+          <button id="byBudget" aria-pressed="false" title="Même nombre de réseaux évalués">Évaluations</button>
         </div>
         <select id="trialSample" aria-label="Essai à afficher"></select>
       </div>
@@ -416,27 +441,29 @@
         <section>
           <div class="line"><h3>Validation du champion</h3><select id="trialClass" aria-label="Catégorie de validation"></select></div>
           <div class="trialValues" id="trialScores"><span class="armA"></span><span class="armB"></span><b></b></div>
-          <canvas id="trialPerformance" aria-label="Réussite des champions de A et B en validation"></canvas>
+          <canvas id="trialPerformance" aria-label="Réussite des champions en validation"></canvas>
         </section>
         <section>
           <div class="line"><h3>Diversité génétique</h3>
             <select id="trialMetric" aria-label="Mesure de diversité"><option value="weights">Poids directs</option><option value="neurons">Neurones cachés</option></select>
           </div>
           <div class="trialValues" id="trialDistances"><span class="armA"></span><span class="armB"></span><b></b></div>
-          <canvas id="trialDiversity" aria-label="Diversité des populations A et B"></canvas>
+          <canvas id="trialDiversity" aria-label="Diversité des populations"></canvas>
         </section>
       </div>
-      <input type="range" min="0" id="trialSlider" aria-label="Point de comparaison">
-      <div id="trialCosts"><span class="armA"></span><span class="armB"></span></div>
+      <div id="trialCursor"><output id="trialPosition" for="trialSlider"></output><input type="range" min="0" id="trialSlider" aria-label="Point de comparaison"></div>
+      <div id="trialCosts"></div>
       <p id="trialInsight"></p>
     </div>
     <details>
       <summary>Comment interpréter les écarts ?</summary>
-      <p>Chaque effectif peut aller de 4 à 64. La graine détermine les tirages de départ. Avec trois répétitions, on essaie par exemple les graines 42, 43 et 44 des deux côtés. Observe les essais séparément avant de conclure.</p>
-      <p>À chaque génération, on mesure la réussite du premier au classement sur les images de validation. Le classement repose sur l’examen de sélection. Les écarts indiquent B moins A en points de pourcentage, calculés avant arrondi.</p>
+      <p>Chaque effectif peut aller de 4 à 64. Garde le même effectif pour isoler l’effet de la résolution. La graine détermine les tirages de départ. Avec trois répétitions, on essaie par exemple les graines 42, 43 et 44 pour chaque population. Observe les essais séparément avant de conclure.</p>
+      <p>La validation mesure la réussite du premier au classement sur des images réservées. Le classement repose sur l’examen de sélection. Le coût par image correspond à une prédiction du champion. À deux populations, les écarts indiquent B moins A en points de pourcentage, calculés avant arrondi.</p>
       <p>On compare toutes les paires d’individus d’une même population. Quelle part de leurs poids directs diffère ? Quelle part des neurones cachés appartient à un seul des deux réseaux ? Les neurones se reconnaissent à leur numéro de naissance.</p>
-      <p>La génération 0 compte dans le coût. À budget égal, seuls les points où le même nombre de réseaux a été évalué des deux côtés sont affichés. Deux réseaux de tailles différentes peuvent demander des temps de calcul différents.</p>
-      <p>Les deux essais utilisent les réglages de reproduction et les corrections en vigueur au lancement dès la génération 0. Si tu as changé ces réglages en cours de route, la chronologie principale peut donc différer. Les essais continuent jusqu’à la génération cible, même après un sans-faute.</p>
+      <p>Une MAC multiplie une valeur par un poids et l’ajoute à une somme. On compte une MAC par lien présent et par image de sélection ou de validation. On inclut les fondateurs et les copies. Le calcul exclut les autres opérations. C’est une estimation du travail des réseaux, sans mesure de la consommation en joules.</p>
+      <p>« Calcul égal » donne le même plafond à chaque population et à chaque graine. On garde le dernier champion évalué sans dépasser ce plafond. Si la génération suivante coûte trop cher, le reliquat reste inutilisé. On compare ensuite les moyennes des essais. Un palier correspond à un champion inchangé tant que la génération suivante reste hors budget.</p>
+      <p>« Génération » place les réseaux au même âge. « Évaluations » les compare aux multiples communs du nombre d’individus évalués. Plus la grille est grande, plus chaque évaluation coûte de calcul.</p>
+      <p>Les essais utilisent les réglages de reproduction et les corrections en vigueur au lancement dès G0. Les générations passées de ta chronologie peuvent donc différer. Les essais s’arrêtent au plafond de calcul ou à la génération cible, au plus tard à G1000, même après un sans-faute.</p>
     </details>
   </dialog>
   <dialog id="diversityDetail" aria-labelledby="diversityTitle">
@@ -510,7 +537,8 @@
     <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois. Sans copie ni enfant, un individu disparaît de la génération suivante.</p>
     <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>
     <p>La courbe « Diversité » compare les poids directs de toutes les paires d’individus. Ouvre sa légende pour voir aussi les neurones cachés qu’ils ont hérités et comparer un individu au champion. Une diversité élevée signifie que les réseaux diffèrent, même s’ils se trompent tous sur la même image.</p>
-    <p>Dans « Comparer les populations », essaie 12 et 24 individus. À la même génération, qui reconnaît le plus d’images en validation ? Passe à « À budget égal » pour voir ce qui change lorsque les deux populations ont évalué autant de réseaux. Sélectionne ensuite une graine pour vérifier si l’écart se répète.</p>
+    <p>Choisis MNIST, ouvre « Comparer les populations » et garde 12 individus par population. Lance la comparaison à 1 000 MMAC. Combien de générations chaque grille a-t-elle pu financer ? Déplace le curseur pour réduire le budget et regarde si le classement change. Choisis ensuite un seul chiffre ou une seule graine.</p>
+    <p>Pour étudier l’effet de l’effectif, garde une résolution fixe et essaie 12 et 24 individus. « Génération » compare les champions au même âge. « Évaluations » compare les populations après autant de réseaux évalués.</p>
     <p>Une connexion peu utile dans un réseau peut devenir décisive dans un autre. Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Environ un tiers de la population explore une seule sortie par réseau. On alterne entre un point faible du premier parent et une sortie au hasard. Ils recombinent et modifient uniquement ses poids directs et son biais. Les autres descendants peuvent modifier tout le réseau.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>

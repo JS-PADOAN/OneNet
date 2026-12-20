@@ -3,49 +3,84 @@
 #comparePopulations { margin-left: auto; margin-right: 10px }
 #comparePopulations:hover, #compareFromReset:hover { text-decoration: underline }
 #compareFromReset { margin-top: 6px }
-#populationLab { width: min(96%, 940px); max-height: 94dvh; padding: clamp(14px, 2.4vw, 28px); font-size: 13px }
+#populationLab { width: min(96%, 1020px); max-height: 96dvh; padding: clamp(14px, 2vw, 24px); font-size: 13px }
 #populationLab h2 svg { width: 23px; height: 23px }
 #populationLab .icon { flex: none }
 #populationLab p { text-wrap: pretty; line-height: 1.55 }
 #populationLab small { display: block; font-size: 12px }
-#trialForm {
-  display: grid; grid-template-columns: repeat(2, 1fr) 1.15fr 1.25fr 1.1fr auto;
-  align-items: end; gap: 10px; margin: 20px 0 9px;
+#populationLab > form.line { flex-wrap: wrap; gap: 5px 12px }
+#toggleThird { margin-left: auto; color: var(--accent); font-weight: 580 }
+#trialGroups, #trialCosts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px }
+#trialGroups { margin: 14px 0 12px }
+#trialGroups > div {
+  display: grid; grid-template-columns: auto auto minmax(57px, 1fr) minmax(87px, 1.4fr);
+  gap: 4px 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--bg);
+  border: 1px solid var(--line); box-shadow: inset 3px 0 currentColor;
+}
+#trialGroups canvas {
+  grid-row: span 2; align-self: center; width: clamp(42px, 5vw, 58px); height: auto; padding: 3px;
+  background: var(--chalk); border-radius: 7px; image-rendering: pixelated;
+}
+#trialGroups strong { grid-row: span 2; font-size: 17px }
+#trialGroups small { grid-column: 3 / -1; font-size: 11px }
+#trialSetup {
+  display: grid; grid-template-columns: 1.4fr 1.15fr 1.25fr 1fr auto;
+  align-items: end; gap: 10px; margin: 0 0 9px;
 }
 #trialForm label { font-size: 12px; font-weight: 580; min-width: 0 }
-#trialForm input, #trialForm select { display: block; width: 100%; margin-top: 4px; font-size: 14px; height: 37px }
+#trialForm input, #trialForm select { display: block; width: 100%; margin-top: 3px; font-size: 14px; height: 35px }
+#trialGroups input, #trialGroups select { background: var(--panel); padding: 4px 6px; height: 31px; font-size: 13px }
+#trialGroups label { color: var(--soft) }
+#trialForm :invalid:not(form):not(:disabled) { border-color: var(--accent) }
+#budgetHint { margin-top: 2px }
 #startTrial { min-width: 114px; min-height: 37px }
 #populationLab .armA { color: var(--accent) }
 #populationLab .armB { color: var(--secondary) }
+#populationLab .armC { color: var(--mutation) }
 #trialProgress { display: flex; align-items: center; gap: 14px; font-size: 12px; margin: 12px 0; color: var(--soft) }
 #trialBar { flex: 1; min-width: 0; height: 6px; border: 0; border-radius: 6px; overflow: hidden; appearance: none }
 #trialBar::-webkit-progress-bar { background: var(--muted) }
 #trialBar::-webkit-progress-value { background: var(--secondary) }
-#trialTools { flex-wrap: wrap; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line) }
+#trialTools { flex-wrap: wrap; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line) }
 #trialResults select { font-size: 12px; padding: 6px 7px; background: var(--panel); min-height: 32px }
 #trialPlots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
 #trialPlots section { min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 12px }
 #trialPlots .line { flex-wrap: wrap; gap: 4px }
 #trialPlots h3 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 590; letter-spacing: -.025em }
-#trialPlots canvas { height: clamp(130px, 20vh, 185px); cursor: crosshair; touch-action: pan-y }
-.trialValues, #trialCosts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-weight: 580 }
+#trialPlots canvas { height: clamp(125px, 17vh, 180px); cursor: crosshair; touch-action: pan-y }
+.trialValues { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-weight: 580 }
 .trialValues { margin: 12px 0 5px; font-size: 14px }
 .trialValues span { display: flex; align-items: center; gap: 5px }
 .trialValues span::before { content: ''; width: 17px; border-top: 2px solid currentColor }
 .trialValues .armB::before { border-top-style: dashed }
+.trialValues .armC::before { border-top-style: dotted }
 .trialValues b { margin-left: auto; font-size: 12px; font-weight: 520; color: var(--soft); white-space: pre }
-#trialSlider { width: 100%; display: block; margin: 13px 0 8px }
-#trialCosts { justify-content: space-between }
+#trialCursor { display: flex; align-items: center; gap: 14px; margin: 12px 0 }
+#trialPosition { color: var(--ink); font-weight: 600; white-space: nowrap }
+#trialSlider { flex: 1; width: 100%; display: block }
+#trialCosts > div { display: grid; gap: 3px; border-left: 3px solid currentColor; padding-left: 10px; font-weight: 600 }
+#trialCosts strong { color: var(--ink); font-weight: 570 }
+#trialCosts span { font-size: 12px }
+#trialCosts small { font-weight: 450 }
 #trialInsight { color: var(--soft); font-size: 13px }
 #populationLab details { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 11px }
 #populationLab summary { cursor: pointer; color: var(--secondary); font-weight: 550 }
 @media (max-width: 1050px) {
   #comparePopulations { order: 1; margin: 0; min-height: 23px }
 }
-@media (max-width: 820px) {
-  #trialForm { grid-template-columns: repeat(3, 1fr) }
+@media (max-width: 900px) {
+  #trialGroups > div { gap: 3px 6px; padding: 8px 9px }
+  #trialSetup { grid-template-columns: repeat(3, 1fr) }
   #trialPlots h3 { font-size: 14px }
   .trialValues { font-size: 13px; gap: 4px 9px }
+}
+@media (max-width: 790px) {
+  #trialGroups, #trialCosts { grid-auto-flow: row; gap: 6px }
+  #trialGroups > div { grid-template-columns: 15px auto 1fr 1.2fr 1.4fr; gap: 6px 12px }
+  #trialGroups small { grid-column: auto }
+  #trialGroups canvas, #trialGroups strong { grid-row: auto }
+  #trialCosts > div { grid-template-columns: 1fr 1fr; gap: 2px 6px }
+  #trialCosts span { grid-column: 1 / -1 }
 }
 @media (max-width: 720px) {
   #trialPlots { grid-template-columns: 1fr }
@@ -59,7 +94,18 @@
 @media (max-width: 500px) {
   #timeChart > .line:first-child { gap: 3px }
   #comparePopulations { width: 100%; justify-content: start }
-  #trialForm { grid-template-columns: 1fr 1fr; gap: 7px 10px; margin-top: 14px }
+  #trialSetup { grid-template-columns: 1fr 1fr; gap: 7px 10px }
+  #trialSetup label { font-size: 11px }
+  #trialGroups > div { grid-template-columns: 13px auto 1fr 1.3fr; gap: 2px 8px }
+  #trialGroups canvas, #trialGroups strong { grid-row: span 2 }
+  #trialGroups small { grid-column: 3 / -1 }
+  #trialGroups select { padding: 4px }
+  #trialTools .switch button { padding: 7px 3px; font-size: 10px; gap: 2px }
+  #trialTools .switch svg { display: none }
+  #trialCosts > div { grid-template-columns: 1fr }
+  #toggleThird { order: 2; margin-left: 0; width: 100%; justify-content: flex-start }
+  #populationLab > form.line { gap: 0 4px }
+  #labTitle { flex: 1 }
   #trialForm input, #trialForm select { height: 33px; margin-top: 2px }
   #startTrial { min-width: 0; min-height: 33px }
   #trialResults select { font-size: 11px; padding: 4px; min-height: 27px }

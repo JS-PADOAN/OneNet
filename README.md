@@ -50,17 +50,25 @@ La ligne en pointillés de la **Chronologie** indique la proportion moyenne de *
 
 Les fondateurs ont des poids aléatoires très différents et aucune différence de neurones cachés. Quand une lignée se répand, la diversité des poids peut diminuer pendant que la validation du champion augmente. Ces mesures décrivent la population et n’interviennent jamais dans la sélection.
 
-### Comparer deux effectifs
+### Comparer deux ou trois populations
 
-Dans **Chronologie → Comparer les populations**, essayez 12 et 24 individus jusqu’à G100 sur les chiffres, avec les graines 42, 43 et 44. Cliquez sur **Comparer**. Deux expériences partent de zéro pour chaque graine, sans changer l’expérience principale. Les fondateurs de la petite population se retrouvent aussi dans la grande avant le classement. À graine et génération égales, les deux populations passent les mêmes examens, même si leurs tirages génétiques divergent.
+Sélectionnez **MNIST**, puis **Chronologie → Comparer les populations**. Gardez le même effectif pour isoler l’effet de la résolution. Cliquez sur **Comparer**. Chaque population part de zéro pour chaque graine, sans changer l’expérience principale. À graine et génération égales, les images de sélection et les déformations sont identiques avant réduction. La validation porte sur les mêmes 250 dessins. Le champion est le premier au score de sélection.
 
-1. **Même génération** compare les champions après autant de générations. Chaque champion est premier au score de sélection. Les courbes montrent sa réussite sur la validation fixe, globalement ou sur un chiffre au choix. Comparez-la à la diversité des poids ou des neurones cachés.
-2. **À budget égal** aligne le nombre de réseaux évalués par essai, y compris les fondateurs et les copies. Avec 1 200 évaluations, 12 individus atteignent G99 et 24 atteignent G49. Le curseur ne propose que les multiples communs exacts aux deux effectifs. L’axe horizontal indique alors le nombre d’évaluations. La durée réelle dépend aussi de la complexité des réseaux.
-3. **Moyenne des 3 essais** permet aussi de sélectionner chaque graine. Vérifiez si l’écart entre les deux populations se retrouve sur chaque essai. Déplacer le curseur ou cliquer sur un graphique met le calcul en pause. **Reprendre** continue l’essai.
+1. **Calcul égal** donne le même plafond en millions de MAC à chaque population et à chaque graine. Chaque point du graphique utilise la dernière génération complète qui tient dans ce budget pour chaque essai, puis calcule la moyenne. Si la génération suivante coûte trop cher, le reliquat reste inutilisé. Le comparateur indique le coût cumulé réellement comptabilisé et le coût d’une prédiction du champion.
+2. **Génération** compare les champions après autant de générations. La courbe s’arrête à la dernière génération atteinte par tous les essais. Comparez la validation globale ou par chiffre à la diversité des poids ou des neurones cachés.
+3. **Évaluations** aligne le nombre de réseaux évalués par essai, fondateurs et copies compris. Avec 1 200 évaluations, 12 individus atteignent G99 et 24 atteignent G49. Le curseur ne propose que les multiples communs exacts aux effectifs. Le coût de ces évaluations varie avec les réseaux.
 
-Avec les paramètres de reproduction initiaux et aucune correction, cet exemple donne 62,1 % et 71,2 % de validation moyenne à G100. À 1 200 évaluations, les mêmes essais donnent 60,7 % et 56,9 %. Le résultat dépend de la graine, du jeu de données et du budget.
+Voici un essai MNIST à 1 000 MMAC par population et par graine, avec 12 individus, les graines 42, 43 et 44, la reproduction par défaut et aucune correction. Les coûts et les taux de validation sont des moyennes sur ces trois essais.
 
-La comparaison reprend les réglages de reproduction et les dessins actuels dès G0 et continue jusqu’à la cible, entre G1 et G1000. Fermer la fenêtre suspend le calcul. Le dernier essai reste en mémoire pour chaque jeu tant que l’expérience, les réglages et les corrections restent inchangés. Le comparateur conserve les mesures de chaque génération et les génomes nécessaires au calcul en cours. Seule la chronologie principale permet d’inspecter chaque individu.
+| Grille | Dernière génération | Calcul utilisé | Validation du champion | MAC par prédiction |
+|---|---:|---:|---:|---:|
+| 8 × 8 | G131 à G136 | 998,14 MMAC | 57,2 % | 753 |
+| 14 × 14 | G45 à G46 | 993,03 MMAC | 36,1 % | 2 020 |
+| 28 × 28 | G10 | 921,99 MMAC | 17,5 % | 7 863 |
+
+Une petite grille perd du détail mais permet ici de financer davantage de générations. Déplacez le curseur pour voir si le classement change avec le budget. **Moyenne des 3 essais** permet aussi d’examiner chaque graine. Déplacer le curseur ou cliquer sur un graphique suspend le calcul. **Reprendre** continue l’essai.
+
+Pour isoler l’effet de l’effectif, gardez la même résolution et modifiez le nombre d’individus. La comparaison reprend les réglages de reproduction et les dessins actuels dès G0 et continue jusqu’au budget ou à la génération cible, au plus tard à G1000. Fermer la fenêtre suspend le calcul. Le dernier essai reste en mémoire pour chaque jeu tant que l’expérience, les réglages et les corrections restent inchangés. Le comparateur conserve les mesures de chaque génération et les génomes nécessaires au calcul en cours. Seule la chronologie principale permet d’inspecter chaque individu.
 
 ### Arrêt automatique et bilan
 
@@ -139,7 +147,7 @@ Les deux jeux synthétiques sont générés par [train.py](train.py) avec variat
 - [src/course.mjs](src/course.mjs) présente les activités, [src/lessons.mjs](src/lessons.mjs) gère les expériences numériques et [src/course.css](src/course.css) leur mise en page. [src/themes.mjs](src/themes.mjs) coordonne les palettes CSS et les couleurs des canevas.
 - [src/evolution.mjs](src/evolution.mjs) implémente la génétique et l’évaluation des graphes. [src/exams.mjs](src/exams.mjs) prépare les examens. [src/timeline.mjs](src/timeline.mjs) pilote le classement, la généalogie et la lecture. [src/performance.mjs](src/performance.mjs) affiche les courbes et la matrice.
 - [src/selection.mjs](src/selection.mjs) calcule les probabilités et tire les deux parents. [src/reproduction.mjs](src/reproduction.mjs) compare les probabilités aux enfants et aux copies enregistrés dans la chronologie.
-- [src/trials.mjs](src/trials.mjs) exécute les essais par paires et aligne les budgets. [src/comparison.mjs](src/comparison.mjs) pilote le comparateur.
+- [src/trials.mjs](src/trials.mjs) exécute les essais et aligne les budgets. [src/comparison.mjs](src/comparison.mjs) pilote le comparateur.
 - [src/network.mjs](src/network.mjs) contient le calcul numérique, les gradients et Adam.
 - [src/diagram.mjs](src/diagram.mjs), [src/drawing.mjs](src/drawing.mjs) et [src/replay.mjs](src/replay.mjs) gèrent le réseau, le dessin et la relecture.
 - [src/app.mjs](src/app.mjs) coordonne les sessions, les contrôles et les mises à jour.
@@ -162,8 +170,9 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python train.py
+python train.py --mnist
 node test.cjs
-node --test tests/evolution.mjs
+node --test tests/evolution.mjs tests/mnist.mjs
 ```
 
 Pour tester les interactions dans Chrome, lancez `python3 -m http.server 8726 --bind 127.0.0.1` puis, dans un autre terminal à la racine du dépôt, avec Node.js et npm :
@@ -178,6 +187,7 @@ npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/rep
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/population.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/mnist.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/comparison.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/energy.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/performance.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/corrections.js
 npx --yes --package @playwright/cli playwright-cli close
