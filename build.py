@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ("network", "themes", "diagram", "drawing", "replay", "lessons", "course", "evolution", "timeline", "app")
+MODULES = ("network", "themes", "diagram", "drawing", "replay", "lessons", "course", "exams", "evolution", "timeline", "app")
 
 
 def build():

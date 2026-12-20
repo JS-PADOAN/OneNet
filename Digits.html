@@ -686,7 +686,12 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 }
 #ranking b { font-size: 12px; font-weight: inherit; text-align: right; min-width: 47px }
 #specimen { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 14px; font-size: 13px; margin: 10px 0 3px; color: var(--dim) }
-#fitness { color: var(--accent); font-weight: 550 }
+#fitness { color: var(--accent); font-weight: 550; gap: 4px }
+#fitness svg { width: 15px; height: 15px }
+#fitness:hover span { text-decoration: underline }
+#scoreDetail dl { margin: 18px 0; gap: 8px; font-size: 13px }
+#scoreDetail strong { display: block; padding: 12px; text-align: center; color: var(--accent); background: var(--tint); border-radius: 8px }
+#scoreDetail #examValidation { margin-top: 20px; color: var(--secondary); font-weight: 600 }
 #validation { color: var(--secondary); font-weight: 550 }
 #geneCount { margin-left: auto }
 .evolving #plot { min-height: 268px }
@@ -939,8 +944,8 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         <div class="line"><h2><svg><use href="#people"/></svg>Population</h2>
           <button class="quiet" id="tryDrawing"><svg><use href="#edit"/></svg>Dessiner</button>
         </div>
-        <div class="rank-line labels"><span>Individu</span><span title="Neurones cachés">Cachés</span><span>Réussite</span></div>
-        <div id="ranking" role="group" aria-label="Individus classés par précision sur les exemples de sélection"></div>
+        <div class="rank-line labels"><span>Individu</span><span title="Neurones cachés">Cachés</span><span>Score / 100</span></div>
+        <div id="ranking" role="group" aria-label="Individus classés par score de sélection"></div>
       </section>
       <section class="input panel explore-only">
         <button class="evo-only quiet" id="showRoster"><svg class="flip"><use href="#arrow"/></svg>Population</button>
@@ -974,7 +979,10 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
             <button id="backward" aria-pressed="false"><svg class="flip"><use href="#arrow"/></svg>Rétropropagation</button>
           </div>
         </div>
-        <div class="evo-only" id="specimen"><span id="fitness"></span><span id="validation"></span><span id="geneCount"></span></div>
+        <div class="evo-only" id="specimen">
+          <button id="fitness" title="Comprendre le score de sélection" aria-haspopup="dialog"><span id="scoreValue"></span><svg><use href="#help"/></svg></button>
+          <span id="validation"></span><span id="geneCount"></span>
+        </div>
         <div id="plot">
           <canvas id="net" tabindex="0" aria-label="Réseau neuronal. Utilisez les flèches pour inspecter les neurones."></canvas>
           <output id="focus" hidden></output>
@@ -1023,11 +1031,11 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         <small id="evoHint"></small>
       </div>
       <div id="timeChart">
-        <div class="line"><h2><svg><use href="#wave"/></svg>Chronologie</h2>
+        <div class="line"><h2><svg><use href="#wave"/></svg>Chronologie · validation</h2>
           <select id="moments" aria-label="Moments clés"></select>
         </div>
         <div class="curve-key"><span id="high"></span><span id="average"></span></div>
-        <canvas id="evoCurve" aria-label="Réussite du meilleur individu et moyenne de la population par génération"></canvas>
+        <canvas id="evoCurve" aria-label="Validation du champion et moyenne de la population par génération"></canvas>
         <input id="generationSlider" aria-label="Génération à observer" type="range" min="0" max="0" value="0">
         <div class="line time-axis"><span>G0</span><span id="cursorLabel"></span><button id="present">Présent</button></div>
       </div>
@@ -1064,6 +1072,15 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
       <span class="offline">Calcul local · Hors ligne</span>
     </footer>
   </main>
+  <dialog id="scoreDetail" aria-labelledby="scoreTitle">
+    <form method="dialog" class="line"><h2 id="scoreTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
+    <p>Les douze réseaux passent le même examen. À chaque génération, on tire à nouveau 64 images par catégorie. Sur 16 d’entre elles, on fait varier l’inclinaison, la position et l’épaisseur du trait.</p>
+    <dl><dt>Réussite globale</dt><dd id="examOverall"></dd><dt>Catégorie la moins réussie</dt><dd id="examWeakest"></dd></dl>
+    <p>La réussite globale compte pour 80 % du score et la catégorie la moins réussie pour 20 %. Un réseau a donc intérêt à progresser sur ses points faibles.</p>
+    <strong id="examFormula"></strong>
+    <p id="examValidation"></p>
+    <p>Les 25 images de validation par catégorie restent fixes. Elles permettent de comparer deux générations et ne comptent jamais dans le classement.</p>
+  </dialog>
   <dialog id="resetEvo" aria-labelledby="newTitle">
     <h2 id="newTitle">Nouvelle expérience</h2>
     <p id="resetInfo"></p>
@@ -1088,7 +1105,8 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p>Les sept leçons sont accessibles dans l’ordre de ton choix. Chaque leçon propose une expérience. Le bouton de fin de leçon marque ta progression. Le thème et le parcours sont enregistrés dans ce navigateur si le stockage local est disponible. Les activités du cours ne modifient pas tes modèles.</p>
     <h3 id="evoHelp">Suivre la neuroévolution</h3>
     <p>À la génération 0, chacun des 12 réseaux relie les 64 pixels à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
-    <p>Le classement utilise 24 exemples par classe. La perte départage les ex æquo. On conserve le champion et, si elle diffère, la lignée dont la perte est la plus faible. Les autres individus héritent de gènes de deux parents sélectionnés par tournois. Une mutation peut changer un poids, couper un lien ou y insérer un neurone. La profondeur et la largeur résultent des mutations, dans la limite de 24 neurones cachés et 5 niveaux.</p>
+    <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. La perte départage les ex æquo.</p>
+    <p>On conserve le champion et, s’il est différent, le réseau de perte minimale. Tous deux repassent l’examen. Les autres individus héritent de gènes de deux parents sélectionnés par tournois ou parmi les deux gagnants. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
     <p>« Héritage » compare chaque poids actif au même lien chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
     <p>« Revoir la lignée » part d’un fondateur et suit une branche de l’arbre généalogique jusqu’à l’individu choisi. À chaque croisement, on suit le parent le mieux classé. Les deux parents sont accessibles par leur numéro. Sélectionner un individu quitte cette lecture.</p>
@@ -2491,6 +2509,65 @@ function quizLesson(stage, { get, answers, sync }) {
   ask()
 }
 
+// exams.mjs
+const PER_CLASS = 64
+const VARIANTS = 16
+
+// Inverse mapping with bilinear interpolation avoids rounding small movements
+// to a full pixel. Blend with a local dilation or erosion to vary the stroke.
+function varyStroke(image, angle, dx, dy, thickness) {
+  const c = Math.cos(angle), s = Math.sin(angle)
+  const read = (x, y) => x < 0 || x >= 8 || y < 0 || y >= 8 ? 0 : image[y * 8 + x]
+  const sample = (x, y) => {
+    const v = read(x, y)
+    const extreme = thickness > 0 ? Math.max : Math.min
+    const edge = extreme(v, read(x - 1, y), read(x + 1, y), read(x, y - 1), read(x, y + 1))
+    return v + Math.abs(thickness) * (edge - v)
+  }
+  const result = new Float64Array(64)
+  for (let k = 0; k < 64; k++) {
+    const x = k % 8 - 3.5 - dx, y = Math.floor(k / 8) - 3.5 - dy
+    const u = 3.5 + x * c + y * s, v = 3.5 - x * s + y * c
+    const i = Math.floor(u), j = Math.floor(v), fx = u - i, fy = v - j
+    result[k] = (1 - fy) * ((1 - fx) * sample(i, j) + fx * sample(i + 1, j))
+      + fy * ((1 - fx) * sample(i, j + 1) + fx * sample(i + 1, j + 1))
+  }
+  return result
+}
+
+class Exams {
+  constructor(fit, seed) {
+    this.seed = seed
+    this.pool = fit.classes.map(() => [])
+    fit.train.forEach((image, i) => this.pool[fit.targets[i]].push(normalize(image)))
+  }
+
+  // Separate stream for each exam. The draw never depends on which individuals
+  // survived, and never consumes random numbers needed by the genetic operators.
+  draw(index) {
+    let state = this.seed ^ Math.imul(index + 1, 0x9e3779b9)
+    const random = () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+      return state / 4294967296
+    }
+    const signed = limit => (2 * random() - 1) * limit
+    const images = [], labels = []
+    this.pool.forEach((group, label) => {
+      const pool = group.slice()
+      for (let i = 0; i < PER_CLASS; i++) {
+        const k = i + Math.floor(random() * (pool.length - i))
+        const source = pool[k]
+        pool[k] = pool[i]
+        images.push(i < VARIANTS
+          ? varyStroke(source, signed(Math.PI / 24), signed(.35), signed(.35), signed(.18))
+          : source)
+        labels.push(label)
+      }
+    })
+    return { images, labels }
+  }
+}
+
 // evolution.mjs
 // Genes are identified by their endpoints. Inputs 0..63 are shared by all
 // genomes. A hidden neuron keeps its birth ID across all its descendants.
@@ -2578,12 +2655,12 @@ function mutate(g, id, random) {
   const limit = w => Math.max(-4, Math.min(4, w))
   const outputs = g.bias.length
   const events = []
-  if (g.nodes.length && (random() < .22 || g.nodes.length === MAX_NODES)) {
+  if (g.nodes.length && random() < .22) {
     const [removed] = g.nodes.splice(pick(g.nodes.length), 1)
     events.push('retrait de N' + removed.id)
   }
   tidy(g)
-  if (random() < .58) {
+  if (g.nodes.length < MAX_NODES && random() < .58) {
     // Split an active output connection. ReLU initially relays a nonnegative
     // activation, then extra inputs and outputs give the new node a new role.
     const options = g.nodes.filter(n => n.depth < MAX_DEPTH && n.out.some(Boolean))
@@ -2715,15 +2792,30 @@ function evaluator(g) {
     return top
   }
   function score(dataset) {
+    const matrix = new Uint16Array(outputs * outputs)
+    const totals = new Uint16Array(outputs)
     let correct = 0, loss = 0
     for (let i = 0; i < dataset.images.length; i++) {
       const target = dataset.labels[i]
-      if (run(dataset.images[i]) === target) correct++
+      const prediction = run(dataset.images[i])
+      matrix[target * outputs + prediction]++
+      totals[target]++
+      if (prediction === target) correct++
       loss -= Math.log(Math.max(Number.MIN_VALUE, p[target]))
     }
-    return { accuracy: correct / dataset.images.length, loss: loss / dataset.images.length }
+    const recall = Array.from(totals, (n, i) => n ? matrix[i * (outputs + 1)] / n : 0)
+    return { accuracy: correct / dataset.images.length, loss: loss / dataset.images.length, matrix, recall }
   }
   return { run, score, x, p, positions }
+}
+
+function assess(member, dataset) {
+  return evaluator(genome(member)).score(dataset)
+}
+
+// On balanced exams the accuracy is also the average of all class recalls.
+function selectionScore(accuracy, weakest) {
+  return (4 * accuracy + weakest) / 5
 }
 
 // Convert the DAG into layout columns. Links can jump over any number of
@@ -2776,15 +2868,7 @@ class Evolution {
     this.outputs = data.classes.length
     const split = courseSplit(data)
     this.validation = { images: split.images, labels: split.labels }
-    this.training = { images: [], labels: [] }
-    const counts = Array(this.outputs).fill(0)
-    split.fit.train.forEach((image, i) => {
-      const label = split.fit.targets[i]
-      if (counts[label]++ < 24) {
-        this.training.images.push(Float64Array.from(image, v => v / 16))
-        this.training.labels.push(label)
-      }
-    })
+    this.exams = new Exams(split.fit, this.seed)
     this.history = []
     this.advance()
   }
@@ -2795,8 +2879,14 @@ class Evolution {
     const { score } = evaluator(g)
     const fit = score(this.training)
     member.accuracy = fit.accuracy
+    member.weakest = Math.min(...fit.recall)
+    member.weakestClass = fit.recall.indexOf(member.weakest)
+    member.fitness = selectionScore(member.accuracy, member.weakest)
     member.loss = fit.loss
-    member.validation = score(this.validation).accuracy
+    const check = score(this.validation)
+    member.validation = check.accuracy
+    member.recall = check.recall
+    member.matrix = check.matrix
     member.hidden = g.nodes.length
     member.depth = Math.max(0, ...g.nodes.map(n => n.depth))
     member.connections = g.direct.reduce((s, w) => s + !!w, 0)
@@ -2818,6 +2908,7 @@ class Evolution {
   advance() {
     const index = this.history.length
     if (index > LAST_GENERATION) return this.history.at(-1)
+    this.training = this.exams.draw(index)
     const prior = this.history.at(-1)?.members
     const parents = prior?.map(genome)
     const byLoss = prior?.map((_, i) => i).sort((a, b) => prior[a].loss - prior[b].loss)
@@ -2828,9 +2919,9 @@ class Evolution {
       if (!prior) {
         members.push(this.measure(id, founder(this.outputs, random), [], []))
       } else if (!slot || (slot === 1 && byLoss[0] !== 0)) {
-        // Keep both the most accurate and the lowest-loss individual if distinct.
-        const elite = prior[slot ? byLoss[0] : 0]
-        members.push({ ...elite, id, parents: [elite.id], events: [] })
+        // The genes survive intact. Everyone must sit the new exam.
+        const rank = slot ? byLoss[0] : 0
+        members.push(this.measure(id, parents[rank], [prior[rank].id], []))
       } else {
         const select = () => random() < .65 ? byLoss[tournament()] : tournament()
         const a = slot < 4 ? 0 : slot < 8 ? byLoss[0] : select()
@@ -2841,8 +2932,8 @@ class Evolution {
         members.push(this.measure(id, child, [prior[a].id, prior[b].id], events))
       }
     }
-    members.sort((a, b) => b.accuracy - a.accuracy || a.loss - b.loss || a.id - b.id)
-    const mean = members.reduce((sum, m) => sum + m.accuracy, 0) / POPULATION
+    members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
+    const mean = members.reduce((sum, m) => sum + m.validation, 0) / POPULATION
     const generation = { index, members, mean }
     this.history.push(generation)
     return generation
@@ -2876,7 +2967,8 @@ function classifyInheritance(graph, parents) {
 }
 
 // timeline.mjs
-const rateText = n => (n * 100).toFixed(1).replace('.', ',') + ' %'
+const points = n => (n * 100).toFixed(1).replace('.', ',')
+const rateText = n => points(n) + ' %'
 const countText = (n, singular, plural) => n + ' ' + (n === 1 ? singular : plural)
 
 function recordMilestones(view, generation) {
@@ -2891,7 +2983,7 @@ function recordMilestones(view, generation) {
   record('Trois niveaux cachés', members.find(m => m.depth >= 3))
   record('Premier retrait de neurone', members.find(m => m.events.some(e => e.startsWith('retrait'))))
   for (const threshold of [25, 50, 75, 90, 100]) {
-    if (winner.accuracy >= threshold / 100) record('Cap des ' + threshold + ' %', winner)
+    if (winner.validation >= threshold / 100) record('Validation à ' + threshold + ' %', winner)
   }
 }
 
@@ -2941,6 +3033,20 @@ class Timeline {
       document.body.classList.add('try-input')
     }
     get('showRoster').onclick = () => document.body.classList.remove('try-input')
+    get('fitness').onclick = () => {
+      this.stop()
+      const m = this.member, count = this.view.run.training.images.length
+      get('scoreTitle').textContent = 'Score de sélection · #' + m.id
+      get('examOverall').textContent = Math.round(m.accuracy * count) + ' / ' + count + ' · ' + rateText(m.accuracy)
+      get('examWeakest').textContent = this.dataset.classes[m.weakestClass] + ' · ' +
+        Math.round(m.weakest * PER_CLASS) + ' / ' + PER_CLASS + ' · ' + rateText(m.weakest)
+      get('examFormula').textContent = '0,8 × ' + points(m.accuracy) + ' + 0,2 × ' + points(m.weakest) +
+        ' ≈ ' + points(m.fitness) + ' / 100'
+      get('examValidation').textContent = 'En validation, ce réseau reconnaît ' +
+        Math.round(m.validation * this.view.run.validation.images.length) + ' images sur ' +
+        this.view.run.validation.images.length + ' (' + rateText(m.validation) + ').'
+      get('scoreDetail').showModal()
+    }
     const chart = get('evoCurve')
     chart.onpointerdown = e => {
       const rect = chart.getBoundingClientRect()
@@ -3051,21 +3157,20 @@ class Timeline {
     get('generation').textContent = index
     get('netTitle').textContent = 'Individu #' + m.id
     get('netIcon').querySelector('use').setAttribute('href', this.view.rank === 0 ? '#crown' : '#network')
-    get('fitness').textContent = 'Sélection ' + rateText(m.accuracy)
-    get('fitness').title = 'Perte moyenne ' + m.loss.toFixed(4).replace('.', ',') + ' sur ' + this.view.run.training.images.length + ' exemples'
+    get('scoreValue').textContent = 'Score ' + points(m.fitness) + ' / 100'
     get('validation').textContent = 'Validation ' + rateText(m.validation)
     get('validation').title = this.view.run.validation.images.length + ' exemples réservés'
     get('geneCount').textContent = m.connections + ' liens · ' + countText(m.hidden, 'neurone caché', 'neurones cachés')
-    get('high').textContent = 'Meilleur ' + rateText(members[0].accuracy)
+    get('high').textContent = 'Champion ' + rateText(members[0].validation)
     get('average').textContent = 'Moyenne ' + rateText(mean)
     this.buttons.forEach((row, i) => {
       const individual = members[i]
       row.setAttribute('aria-pressed', this.view.rank === i)
-      row.setAttribute('aria-label', 'Individu #' + individual.id + ', ' + rateText(individual.accuracy) + (i ? '' : ', meilleur'))
+      row.setAttribute('aria-label', 'Individu #' + individual.id + ', score ' + points(individual.fitness) + ' sur 100' + (i ? '' : ', meilleur'))
       row.children[0].innerHTML = (i ? '' : '<svg><use href="#crown"/></svg>') + '#' + individual.id
       row.children[1].textContent = individual.hidden
-      row.querySelector('i').style.setProperty('--score', individual.accuracy * 100 + '%')
-      row.querySelector('b').textContent = rateText(individual.accuracy)
+      row.querySelector('i').style.setProperty('--score', individual.fitness * 100 + '%')
+      row.querySelector('b').textContent = points(individual.fitness)
     })
     this.narrate()
     const select = get('moments')
@@ -3127,11 +3232,11 @@ class Timeline {
     const previous = run.history[index - 1].members
     const inherited = m.parents.length === 1
     const parent = previous.find(p => p.id === m.parents[0])
-    const delta = Math.round((m.accuracy - parent.accuracy) * run.training.images.length)
+    const delta = Math.round((m.validation - parent.validation) * run.validation.images.length)
     get('origin').textContent = inherited ? 'Lignée préservée' : m.events.some(e => e.startsWith('naissance')) ?
       'Un nouveau neurone' : 'Croisement et mutations'
     get('story').textContent = inherited ?
-      'Le génome de #' + parent.id + ' est conservé intact pour sa ' + (parent === previous[0] ? 'précision.' : 'faible perte.') :
+      'Le génome de #' + parent.id + ' est conservé intact pour ' + (parent === previous[0] ? 'son score.' : 'sa faible perte.') :
       'Deux parents transmettent leurs gènes. Mutation des poids' + (m.events.length ? ', ' + m.events.join(', ') : '') + '.'
     parents.append(inherited ? 'Parent ' : 'Parents ')
     for (const id of m.parents) {
@@ -3143,9 +3248,9 @@ class Timeline {
     }
     parents.append(' · G' + (index - 1))
     get('evoHint').textContent = inherited ?
-      'Choisis un autre individu pour voir les croisements de cette génération.' :
+      'Même réseau, nouvel examen. Son score peut varier, sa validation reste identique.' :
       (delta ? (delta > 0 ? '+' : '−') + countText(Math.abs(delta), 'réussite', 'réussites') : 'Autant de réussites') +
-        ' sur ' + run.training.images.length + ' par rapport à #' + parent.id + '.'
+        ' sur ' + run.validation.images.length + ' en validation par rapport à #' + parent.id + '.'
   }
 
   plot() {
@@ -3174,7 +3279,7 @@ class Timeline {
     line(x(index), 0, x(index), height, colors.dim)
     ctx.lineWidth = 2
     for (const metric of ['mean', 'best']) {
-      const value = g => metric === 'mean' ? g.mean : g.members[0].accuracy
+      const value = g => metric === 'mean' ? g.mean : g.members[0].validation
       ctx.strokeStyle = ctx.fillStyle = metric === 'mean' ? colors.secondary : colors.accent
       ctx.beginPath()
       for (const g of run.history) ctx.lineTo(x(g.index), y(value(g)))
@@ -3583,7 +3688,7 @@ document.onfullscreenchange = () => {
   $('full').setAttribute('aria-label', $('full').title)
 }
 document.onkeydown = e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || $('manual').open || $('resetEvo').open || e.target.matches('input, select')) return
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || document.querySelector('dialog[open]') || e.target.matches('input, select')) return
   if (e.key.toLowerCase() === 'f') $('full').click()
   if (e.key.toLowerCase() === 'c' && !training && !$('lab').hidden && pad.pointer == null) $('clear').click()
 }

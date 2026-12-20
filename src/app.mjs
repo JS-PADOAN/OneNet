@@ -403,7 +403,7 @@ document.onfullscreenchange = () => {
   $('full').setAttribute('aria-label', $('full').title)
 }
 document.onkeydown = e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || $('manual').open || $('resetEvo').open || e.target.matches('input, select')) return
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || document.querySelector('dialog[open]') || e.target.matches('input, select')) return
   if (e.key.toLowerCase() === 'f') $('full').click()
   if (e.key.toLowerCase() === 'c' && !training && !$('lab').hidden && pad.pointer == null) $('clear').click()
 }

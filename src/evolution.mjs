@@ -1,4 +1,5 @@
 import { courseSplit } from './lessons.mjs'
+import { Exams } from './exams.mjs'
 
 // Genes are identified by their endpoints. Inputs 0..63 are shared by all
 // genomes. A hidden neuron keeps its birth ID across all its descendants.
@@ -86,12 +87,12 @@ function mutate(g, id, random) {
   const limit = w => Math.max(-4, Math.min(4, w))
   const outputs = g.bias.length
   const events = []
-  if (g.nodes.length && (random() < .22 || g.nodes.length === MAX_NODES)) {
+  if (g.nodes.length && random() < .22) {
     const [removed] = g.nodes.splice(pick(g.nodes.length), 1)
     events.push('retrait de N' + removed.id)
   }
   tidy(g)
-  if (random() < .58) {
+  if (g.nodes.length < MAX_NODES && random() < .58) {
     // Split an active output connection. ReLU initially relays a nonnegative
     // activation, then extra inputs and outputs give the new node a new role.
     const options = g.nodes.filter(n => n.depth < MAX_DEPTH && n.out.some(Boolean))
@@ -223,15 +224,30 @@ function evaluator(g) {
     return top
   }
   function score(dataset) {
+    const matrix = new Uint16Array(outputs * outputs)
+    const totals = new Uint16Array(outputs)
     let correct = 0, loss = 0
     for (let i = 0; i < dataset.images.length; i++) {
       const target = dataset.labels[i]
-      if (run(dataset.images[i]) === target) correct++
+      const prediction = run(dataset.images[i])
+      matrix[target * outputs + prediction]++
+      totals[target]++
+      if (prediction === target) correct++
       loss -= Math.log(Math.max(Number.MIN_VALUE, p[target]))
     }
-    return { accuracy: correct / dataset.images.length, loss: loss / dataset.images.length }
+    const recall = Array.from(totals, (n, i) => n ? matrix[i * (outputs + 1)] / n : 0)
+    return { accuracy: correct / dataset.images.length, loss: loss / dataset.images.length, matrix, recall }
   }
   return { run, score, x, p, positions }
+}
+
+export function assess(member, dataset) {
+  return evaluator(genome(member)).score(dataset)
+}
+
+// On balanced exams the accuracy is also the average of all class recalls.
+export function selectionScore(accuracy, weakest) {
+  return (4 * accuracy + weakest) / 5
 }
 
 // Convert the DAG into layout columns. Links can jump over any number of
@@ -284,15 +300,7 @@ export class Evolution {
     this.outputs = data.classes.length
     const split = courseSplit(data)
     this.validation = { images: split.images, labels: split.labels }
-    this.training = { images: [], labels: [] }
-    const counts = Array(this.outputs).fill(0)
-    split.fit.train.forEach((image, i) => {
-      const label = split.fit.targets[i]
-      if (counts[label]++ < 24) {
-        this.training.images.push(Float64Array.from(image, v => v / 16))
-        this.training.labels.push(label)
-      }
-    })
+    this.exams = new Exams(split.fit, this.seed)
     this.history = []
     this.advance()
   }
@@ -303,8 +311,14 @@ export class Evolution {
     const { score } = evaluator(g)
     const fit = score(this.training)
     member.accuracy = fit.accuracy
+    member.weakest = Math.min(...fit.recall)
+    member.weakestClass = fit.recall.indexOf(member.weakest)
+    member.fitness = selectionScore(member.accuracy, member.weakest)
     member.loss = fit.loss
-    member.validation = score(this.validation).accuracy
+    const check = score(this.validation)
+    member.validation = check.accuracy
+    member.recall = check.recall
+    member.matrix = check.matrix
     member.hidden = g.nodes.length
     member.depth = Math.max(0, ...g.nodes.map(n => n.depth))
     member.connections = g.direct.reduce((s, w) => s + !!w, 0)
@@ -326,6 +340,7 @@ export class Evolution {
   advance() {
     const index = this.history.length
     if (index > LAST_GENERATION) return this.history.at(-1)
+    this.training = this.exams.draw(index)
     const prior = this.history.at(-1)?.members
     const parents = prior?.map(genome)
     const byLoss = prior?.map((_, i) => i).sort((a, b) => prior[a].loss - prior[b].loss)
@@ -336,9 +351,9 @@ export class Evolution {
       if (!prior) {
         members.push(this.measure(id, founder(this.outputs, random), [], []))
       } else if (!slot || (slot === 1 && byLoss[0] !== 0)) {
-        // Keep both the most accurate and the lowest-loss individual if distinct.
-        const elite = prior[slot ? byLoss[0] : 0]
-        members.push({ ...elite, id, parents: [elite.id], events: [] })
+        // The genes survive intact. Everyone must sit the new exam.
+        const rank = slot ? byLoss[0] : 0
+        members.push(this.measure(id, parents[rank], [prior[rank].id], []))
       } else {
         const select = () => random() < .65 ? byLoss[tournament()] : tournament()
         const a = slot < 4 ? 0 : slot < 8 ? byLoss[0] : select()
@@ -349,8 +364,8 @@ export class Evolution {
         members.push(this.measure(id, child, [prior[a].id, prior[b].id], events))
       }
     }
-    members.sort((a, b) => b.accuracy - a.accuracy || a.loss - b.loss || a.id - b.id)
-    const mean = members.reduce((sum, m) => sum + m.accuracy, 0) / POPULATION
+    members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
+    const mean = members.reduce((sum, m) => sum + m.validation, 0) / POPULATION
     const generation = { index, members, mean }
     this.history.push(generation)
     return generation

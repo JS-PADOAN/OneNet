@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Evolution, genome, inspectGenome, POPULATION, classifyInheritance } from '../src/evolution.mjs'
+import { Evolution, genome, inspectGenome, POPULATION, classifyInheritance, assess, selectionScore } from '../src/evolution.mjs'
+import { PER_CLASS, varyStroke } from '../src/exams.mjs'
 import { best } from '../src/network.mjs'
 
 const datasets = JSON.parse(readFileSync(new URL('../data/models.json', import.meta.url)))
@@ -9,7 +10,7 @@ const datasets = JSON.parse(readFileSync(new URL('../data/models.json', import.m
 test('founders start with every direct connection, no hidden genes or pretraining', () => {
   for (const { train, targets, classes } of datasets) {
     const run = new Evolution({ train, targets, classes })
-    assert.equal(run.training.images.length, 24 * classes.length)
+    assert.equal(run.training.images.length, PER_CLASS * classes.length)
     assert.equal(run.validation.images.length, 25 * classes.length)
     const seen = new Set(run.training.images.map(x => x.join()))
     assert.ok(!run.validation.images.some(x => seen.has(x.join())))
@@ -38,7 +39,9 @@ test('genealogy, actual inheritance from both parents and immutable snapshots', 
   }
   for (let i = 0; i < 30; i++) {
     const before = run.history.at(-1), after = run.advance()
-    assert.ok(after.members[0].accuracy >= before.members[0].accuracy)
+    const copy = after.members.find(m => m.parents.length === 1 && m.parents[0] === before.members[0].id)
+    assert.deepEqual(copy.genes, before.members[0].genes)
+    assert.deepEqual(copy.matrix, before.members[0].matrix)
     for (const member of after.members) {
       assert.equal(new Set(member.parents).size, member.parents.length)
       assert.ok(member.parents.every(id => before.members.some(m => m.id === id)))
@@ -54,6 +57,51 @@ test('genealogy, actual inheritance from both parents and immutable snapshots', 
   }
   assert.ok(run.history.some(g => g.members.some(m => m.depth > 1)))
   assert.deepEqual(run.history[0].members.map(m => m.genes), original)
+})
+
+test('exams rotate, cover the training pool and give all individuals the same balanced challenge', () => {
+  const run = new Evolution(datasets[0])
+  const originals = new Set(run.exams.pool.flat())
+  assert.equal(originals.size, 1187)
+  const drawn = new Set()
+  for (let index = 0; index < 25; index++) {
+    const exam = run.exams.draw(index)
+    for (let label = 0; label < run.outputs; label++) {
+      const sample = exam.images.filter((_, i) => exam.labels[i] === label)
+      assert.equal(sample.length, PER_CLASS)
+      const unmodified = sample.filter(image => originals.has(image))
+      assert.equal(new Set(unmodified).size, PER_CLASS - 16)
+      for (const image of unmodified) drawn.add(image)
+      for (const image of sample) assert.ok(image.every(x => x >= 0 && x <= 1))
+    }
+  }
+  assert.equal(drawn.size, originals.size)
+  const firstExam = run.training
+  const next = run.advance()
+  assert.notDeepEqual(firstExam, run.training)
+  assert.deepEqual(run.training, run.exams.draw(1))
+  assert.ok(selectionScore(.8, .7) > selectionScore(.85, .3))
+  let prior = Infinity
+  for (const m of next.members) {
+    const { accuracy, recall, loss } = assess(m, run.training)
+    assert.equal(m.fitness, (4 * accuracy + Math.min(...recall)) / 5)
+    assert.equal(m.accuracy, accuracy)
+    assert.equal(m.loss, loss)
+    assert.ok(m.fitness <= prior)
+    prior = m.fitness
+  }
+  assert.equal(next.mean, next.members.reduce((s, m) => s + m.validation, 0) / POPULATION)
+})
+
+test('rotation, translation and both stroke variations preserve the source pixels', () => {
+  const x = new Float64Array(64)
+  x[18] = x[26] = 1
+  assert.deepEqual(varyStroke(x, 0, 0, 0, 0), x)
+  assert.equal(varyStroke(x, 0, .25, 0, 0)[19], .25)
+  assert.notDeepEqual(varyStroke(x, .12, 0, 0, 0), x)
+  assert.ok(varyStroke(x, 0, 0, 0, .15)[17] > 0)
+  assert.ok(varyStroke(x, 0, 0, 0, -.15)[18] < 1)
+  assert.equal(x.reduce((s, v) => s + v), 2)
 })
 
 test('fixed seed reproduces evolution and validation never influences selection', () => {
@@ -72,15 +120,20 @@ test('graph, probabilities, scores and gradients agree with the archived genotyp
   const member = run.history.at(-1).members.find(m => m.depth >= 2)
   assert.ok(member)
   let correct = 0
+  const matrix = new Uint16Array(member.outputs ** 2)
   run.validation.images.forEach((image, index) => {
     const { layers, links } = inspectGenome(member, image, 0)
     assert.equal(links.flat().length, member.connections)
     assert.equal(layers.length, 2 + member.depth)
     for (let l = 1; l < layers.length - 1; l++) assert.ok(layers[l].every(v => v >= 0))
     assert.ok(Math.abs(layers.at(-1).reduce((a, b) => a + b) - 1) < 1e-10)
-    if (best(layers.at(-1)) === run.validation.labels[index]) correct++
+    const top = best(layers.at(-1)), actual = run.validation.labels[index]
+    matrix[actual * member.outputs + top]++
+    if (top === actual) correct++
   })
   assert.equal(correct / run.validation.images.length, member.validation)
+  assert.deepEqual(member.matrix, matrix)
+  member.recall.forEach((v, i) => assert.equal(v, matrix[i * (member.outputs + 1)] / 25))
   const x = Float64Array.from({ length: 64 }, (_, i) => (i + 1) / 65)
   const { gradients } = inspectGenome(member, x, 3)
   const loss = () => -Math.log(inspectGenome(member, x, 3).layers.at(-1)[3])

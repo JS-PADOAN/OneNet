@@ -1,7 +1,9 @@
 import { Evolution, LAST_GENERATION, POPULATION, classifyInheritance } from './evolution.mjs'
 import { palette } from './themes.mjs'
+import { PER_CLASS } from './exams.mjs'
 
-const rateText = n => (n * 100).toFixed(1).replace('.', ',') + ' %'
+const points = n => (n * 100).toFixed(1).replace('.', ',')
+const rateText = n => points(n) + ' %'
 const countText = (n, singular, plural) => n + ' ' + (n === 1 ? singular : plural)
 
 function recordMilestones(view, generation) {
@@ -16,7 +18,7 @@ function recordMilestones(view, generation) {
   record('Trois niveaux cachés', members.find(m => m.depth >= 3))
   record('Premier retrait de neurone', members.find(m => m.events.some(e => e.startsWith('retrait'))))
   for (const threshold of [25, 50, 75, 90, 100]) {
-    if (winner.accuracy >= threshold / 100) record('Cap des ' + threshold + ' %', winner)
+    if (winner.validation >= threshold / 100) record('Validation à ' + threshold + ' %', winner)
   }
 }
 
@@ -66,6 +68,20 @@ export class Timeline {
       document.body.classList.add('try-input')
     }
     get('showRoster').onclick = () => document.body.classList.remove('try-input')
+    get('fitness').onclick = () => {
+      this.stop()
+      const m = this.member, count = this.view.run.training.images.length
+      get('scoreTitle').textContent = 'Score de sélection · #' + m.id
+      get('examOverall').textContent = Math.round(m.accuracy * count) + ' / ' + count + ' · ' + rateText(m.accuracy)
+      get('examWeakest').textContent = this.dataset.classes[m.weakestClass] + ' · ' +
+        Math.round(m.weakest * PER_CLASS) + ' / ' + PER_CLASS + ' · ' + rateText(m.weakest)
+      get('examFormula').textContent = '0,8 × ' + points(m.accuracy) + ' + 0,2 × ' + points(m.weakest) +
+        ' ≈ ' + points(m.fitness) + ' / 100'
+      get('examValidation').textContent = 'En validation, ce réseau reconnaît ' +
+        Math.round(m.validation * this.view.run.validation.images.length) + ' images sur ' +
+        this.view.run.validation.images.length + ' (' + rateText(m.validation) + ').'
+      get('scoreDetail').showModal()
+    }
     const chart = get('evoCurve')
     chart.onpointerdown = e => {
       const rect = chart.getBoundingClientRect()
@@ -176,21 +192,20 @@ export class Timeline {
     get('generation').textContent = index
     get('netTitle').textContent = 'Individu #' + m.id
     get('netIcon').querySelector('use').setAttribute('href', this.view.rank === 0 ? '#crown' : '#network')
-    get('fitness').textContent = 'Sélection ' + rateText(m.accuracy)
-    get('fitness').title = 'Perte moyenne ' + m.loss.toFixed(4).replace('.', ',') + ' sur ' + this.view.run.training.images.length + ' exemples'
+    get('scoreValue').textContent = 'Score ' + points(m.fitness) + ' / 100'
     get('validation').textContent = 'Validation ' + rateText(m.validation)
     get('validation').title = this.view.run.validation.images.length + ' exemples réservés'
     get('geneCount').textContent = m.connections + ' liens · ' + countText(m.hidden, 'neurone caché', 'neurones cachés')
-    get('high').textContent = 'Meilleur ' + rateText(members[0].accuracy)
+    get('high').textContent = 'Champion ' + rateText(members[0].validation)
     get('average').textContent = 'Moyenne ' + rateText(mean)
     this.buttons.forEach((row, i) => {
       const individual = members[i]
       row.setAttribute('aria-pressed', this.view.rank === i)
-      row.setAttribute('aria-label', 'Individu #' + individual.id + ', ' + rateText(individual.accuracy) + (i ? '' : ', meilleur'))
+      row.setAttribute('aria-label', 'Individu #' + individual.id + ', score ' + points(individual.fitness) + ' sur 100' + (i ? '' : ', meilleur'))
       row.children[0].innerHTML = (i ? '' : '<svg><use href="#crown"/></svg>') + '#' + individual.id
       row.children[1].textContent = individual.hidden
-      row.querySelector('i').style.setProperty('--score', individual.accuracy * 100 + '%')
-      row.querySelector('b').textContent = rateText(individual.accuracy)
+      row.querySelector('i').style.setProperty('--score', individual.fitness * 100 + '%')
+      row.querySelector('b').textContent = points(individual.fitness)
     })
     this.narrate()
     const select = get('moments')
@@ -252,11 +267,11 @@ export class Timeline {
     const previous = run.history[index - 1].members
     const inherited = m.parents.length === 1
     const parent = previous.find(p => p.id === m.parents[0])
-    const delta = Math.round((m.accuracy - parent.accuracy) * run.training.images.length)
+    const delta = Math.round((m.validation - parent.validation) * run.validation.images.length)
     get('origin').textContent = inherited ? 'Lignée préservée' : m.events.some(e => e.startsWith('naissance')) ?
       'Un nouveau neurone' : 'Croisement et mutations'
     get('story').textContent = inherited ?
-      'Le génome de #' + parent.id + ' est conservé intact pour sa ' + (parent === previous[0] ? 'précision.' : 'faible perte.') :
+      'Le génome de #' + parent.id + ' est conservé intact pour ' + (parent === previous[0] ? 'son score.' : 'sa faible perte.') :
       'Deux parents transmettent leurs gènes. Mutation des poids' + (m.events.length ? ', ' + m.events.join(', ') : '') + '.'
     parents.append(inherited ? 'Parent ' : 'Parents ')
     for (const id of m.parents) {
@@ -268,9 +283,9 @@ export class Timeline {
     }
     parents.append(' · G' + (index - 1))
     get('evoHint').textContent = inherited ?
-      'Choisis un autre individu pour voir les croisements de cette génération.' :
+      'Même réseau, nouvel examen. Son score peut varier, sa validation reste identique.' :
       (delta ? (delta > 0 ? '+' : '−') + countText(Math.abs(delta), 'réussite', 'réussites') : 'Autant de réussites') +
-        ' sur ' + run.training.images.length + ' par rapport à #' + parent.id + '.'
+        ' sur ' + run.validation.images.length + ' en validation par rapport à #' + parent.id + '.'
   }
 
   plot() {
@@ -299,7 +314,7 @@ export class Timeline {
     line(x(index), 0, x(index), height, colors.dim)
     ctx.lineWidth = 2
     for (const metric of ['mean', 'best']) {
-      const value = g => metric === 'mean' ? g.mean : g.members[0].accuracy
+      const value = g => metric === 'mean' ? g.mean : g.members[0].validation
       ctx.strokeStyle = ctx.fillStyle = metric === 'mean' ? colors.secondary : colors.accent
       ctx.beginPath()
       for (const g of run.history) ctx.lineTo(x(g.index), y(value(g)))

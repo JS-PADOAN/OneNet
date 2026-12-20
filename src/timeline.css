@@ -42,7 +42,12 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 }
 #ranking b { font-size: 12px; font-weight: inherit; text-align: right; min-width: 47px }
 #specimen { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 14px; font-size: 13px; margin: 10px 0 3px; color: var(--dim) }
-#fitness { color: var(--accent); font-weight: 550 }
+#fitness { color: var(--accent); font-weight: 550; gap: 4px }
+#fitness svg { width: 15px; height: 15px }
+#fitness:hover span { text-decoration: underline }
+#scoreDetail dl { margin: 18px 0; gap: 8px; font-size: 13px }
+#scoreDetail strong { display: block; padding: 12px; text-align: center; color: var(--accent); background: var(--tint); border-radius: 8px }
+#scoreDetail #examValidation { margin-top: 20px; color: var(--secondary); font-weight: 600 }
 #validation { color: var(--secondary); font-weight: 550 }
 #geneCount { margin-left: auto }
 .evolving #plot { min-height: 268px }

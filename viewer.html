@@ -121,8 +121,8 @@
         <div class="line"><h2><svg><use href="#people"/></svg>Population</h2>
           <button class="quiet" id="tryDrawing"><svg><use href="#edit"/></svg>Dessiner</button>
         </div>
-        <div class="rank-line labels"><span>Individu</span><span title="Neurones cachés">Cachés</span><span>Réussite</span></div>
-        <div id="ranking" role="group" aria-label="Individus classés par précision sur les exemples de sélection"></div>
+        <div class="rank-line labels"><span>Individu</span><span title="Neurones cachés">Cachés</span><span>Score / 100</span></div>
+        <div id="ranking" role="group" aria-label="Individus classés par score de sélection"></div>
       </section>
       <section class="input panel explore-only">
         <button class="evo-only quiet" id="showRoster"><svg class="flip"><use href="#arrow"/></svg>Population</button>
@@ -156,7 +156,10 @@
             <button id="backward" aria-pressed="false"><svg class="flip"><use href="#arrow"/></svg>Rétropropagation</button>
           </div>
         </div>
-        <div class="evo-only" id="specimen"><span id="fitness"></span><span id="validation"></span><span id="geneCount"></span></div>
+        <div class="evo-only" id="specimen">
+          <button id="fitness" title="Comprendre le score de sélection" aria-haspopup="dialog"><span id="scoreValue"></span><svg><use href="#help"/></svg></button>
+          <span id="validation"></span><span id="geneCount"></span>
+        </div>
         <div id="plot">
           <canvas id="net" tabindex="0" aria-label="Réseau neuronal. Utilisez les flèches pour inspecter les neurones."></canvas>
           <output id="focus" hidden></output>
@@ -205,11 +208,11 @@
         <small id="evoHint"></small>
       </div>
       <div id="timeChart">
-        <div class="line"><h2><svg><use href="#wave"/></svg>Chronologie</h2>
+        <div class="line"><h2><svg><use href="#wave"/></svg>Chronologie · validation</h2>
           <select id="moments" aria-label="Moments clés"></select>
         </div>
         <div class="curve-key"><span id="high"></span><span id="average"></span></div>
-        <canvas id="evoCurve" aria-label="Réussite du meilleur individu et moyenne de la population par génération"></canvas>
+        <canvas id="evoCurve" aria-label="Validation du champion et moyenne de la population par génération"></canvas>
         <input id="generationSlider" aria-label="Génération à observer" type="range" min="0" max="0" value="0">
         <div class="line time-axis"><span>G0</span><span id="cursorLabel"></span><button id="present">Présent</button></div>
       </div>
@@ -246,6 +249,15 @@
       <span class="offline">Calcul local · Hors ligne</span>
     </footer>
   </main>
+  <dialog id="scoreDetail" aria-labelledby="scoreTitle">
+    <form method="dialog" class="line"><h2 id="scoreTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
+    <p>Les douze réseaux passent le même examen. À chaque génération, on tire à nouveau 64 images par catégorie. Sur 16 d’entre elles, on fait varier l’inclinaison, la position et l’épaisseur du trait.</p>
+    <dl><dt>Réussite globale</dt><dd id="examOverall"></dd><dt>Catégorie la moins réussie</dt><dd id="examWeakest"></dd></dl>
+    <p>La réussite globale compte pour 80 % du score et la catégorie la moins réussie pour 20 %. Un réseau a donc intérêt à progresser sur ses points faibles.</p>
+    <strong id="examFormula"></strong>
+    <p id="examValidation"></p>
+    <p>Les 25 images de validation par catégorie restent fixes. Elles permettent de comparer deux générations et ne comptent jamais dans le classement.</p>
+  </dialog>
   <dialog id="resetEvo" aria-labelledby="newTitle">
     <h2 id="newTitle">Nouvelle expérience</h2>
     <p id="resetInfo"></p>
@@ -270,7 +282,8 @@
     <p>Les sept leçons sont accessibles dans l’ordre de ton choix. Chaque leçon propose une expérience. Le bouton de fin de leçon marque ta progression. Le thème et le parcours sont enregistrés dans ce navigateur si le stockage local est disponible. Les activités du cours ne modifient pas tes modèles.</p>
     <h3 id="evoHelp">Suivre la neuroévolution</h3>
     <p>À la génération 0, chacun des 12 réseaux relie les 64 pixels à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
-    <p>Le classement utilise 24 exemples par classe. La perte départage les ex æquo. On conserve le champion et, si elle diffère, la lignée dont la perte est la plus faible. Les autres individus héritent de gènes de deux parents sélectionnés par tournois. Une mutation peut changer un poids, couper un lien ou y insérer un neurone. La profondeur et la largeur résultent des mutations, dans la limite de 24 neurones cachés et 5 niveaux.</p>
+    <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. La perte départage les ex æquo.</p>
+    <p>On conserve le champion et, s’il est différent, le réseau de perte minimale. Tous deux repassent l’examen. Les autres individus héritent de gènes de deux parents sélectionnés par tournois ou parmi les deux gagnants. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
     <p>« Héritage » compare chaque poids actif au même lien chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
     <p>« Revoir la lignée » part d’un fondateur et suit une branche de l’arbre généalogique jusqu’à l’individu choisi. À chaque croisement, on suit le parent le mieux classé. Les deux parents sont accessibles par leur numéro. Sélectionner un individu quitte cette lecture.</p>
