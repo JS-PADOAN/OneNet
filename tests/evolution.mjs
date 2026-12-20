@@ -3,9 +3,88 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Evolution, genome, inspectGenome, POPULATION, classifyInheritance, assess, selectionScore, matchingInputs } from '../src/evolution.mjs'
 import { PER_CLASS, varyStroke } from '../src/exams.mjs'
+import { reproductionPlan, drawParents } from '../src/selection.mjs'
 import { best } from '../src/network.mjs'
 
 const datasets = JSON.parse(readFileSync(new URL('../data/models.json', import.meta.url)))
+
+test('parent probabilities reward both rankings, share ties and keep every pair possible', () => {
+  const members = Array.from({ length: POPULATION }, (_, i) => ({ fitness: 1 - i / 12, loss: i }))
+  const plan = reproductionPlan(members)
+  assert.deepEqual(plan.copies, [0])
+  assert.equal(plan.crosses, 11)
+  assert.ok(Math.abs(plan.weights.reduce((a, b) => a + b) - 1) < 1e-12)
+  for (const [i, weight] of plan.weights.entries()) {
+    assert.ok(weight > .2 / POPULATION)
+    if (i) assert.ok(weight < plan.weights[i - 1])
+    assert.ok(plan.chances[i] > 0 && plan.chances[i] < 1)
+  }
+  const least = reproductionPlan(members, { uniform: 0 })
+  assert.ok(least.weights.at(-1) > 0)
+  assert.deepEqual(drawParents(least.weights, () => .999999), [11, 10])
+  assert.deepEqual(drawParents(least.weights, () => 0), [0, 1])
+  members[11].loss = -1
+  const mixed = reproductionPlan(members)
+  assert.deepEqual(mixed.copies, [0, 11])
+  assert.ok(mixed.weights[11] > mixed.weights[10])
+  const tied = reproductionPlan(members.map(() => ({ fitness: 0, loss: 1 })))
+  assert.ok(tied.weights.every(p => Math.abs(p - 1 / 12) < 1e-12))
+  assert.throws(() => reproductionPlan(members, { uniform: -1 }), RangeError)
+})
+
+test('probability of at least one child accounts for both roles and excludes copies', () => {
+  const members = new Evolution(datasets[0]).history[0].members
+  const equal = reproductionPlan(members, { uniform: 100, preserve: false })
+  assert.equal(equal.crosses, POPULATION)
+  assert.ok(equal.chances.every(v => Math.abs(v - (1 - (10 / 12) ** 12)) < 1e-12))
+  const plan = reproductionPlan(members)
+  const first = Array(POPULATION).fill(0), included = Array(POPULATION).fill(0)
+  const trials = 20000
+  let state = 713
+  const random = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return state / 4294967296
+  }
+  for (let t = 0; t < trials; t++) {
+    const parents = new Set()
+    for (let i = 0; i < plan.crosses; i++) {
+      const [a, b] = drawParents(plan.weights, random)
+      assert.notEqual(a, b)
+      first[a]++
+      parents.add(a).add(b)
+    }
+    for (const i of parents) included[i]++
+  }
+  for (let i = 0; i < POPULATION; i++) {
+    assert.ok(Math.abs(first[i] / (trials * plan.crosses) - plan.weights[i]) < .005)
+    assert.ok(Math.abs(included[i] / trials - plan.chances[i]) < .015)
+  }
+})
+
+test('both parent roles are drawn even for local crosses, previews never change history', () => {
+  const run = new Evolution(datasets[1]), replay = new Evolution(datasets[1])
+  const snapshot = structuredClone(run.history[0])
+  const previous = run.advance()
+  replay.advance()
+  const previousPlan = structuredClone(previous.reproduction)
+  run.selection = { uniform: 100, preserve: false }
+  replay.selection = { ...run.selection }
+  let lastFirst = false, lastSecond = false, championAbsent = false
+  for (let i = 0; i < 15; i++) {
+    const prior = run.history.at(-1).members
+    const forecast = reproductionPlan(prior, run.selection)
+    const next = run.advance()
+    assert.deepEqual(next.reproduction, forecast)
+    assert.deepEqual(next, replay.advance())
+    assert.ok(next.members.every(m => m.parents.length === 2))
+    lastFirst ||= next.members.some(m => m.focus && m.parents[0] === prior.at(-1).id)
+    lastSecond ||= next.members.some(m => m.parents[1] === prior.at(-1).id)
+    championAbsent ||= next.members.every(m => !m.parents.includes(prior[0].id))
+  }
+  assert.ok(lastFirst && lastSecond && championAbsent)
+  assert.deepEqual(run.history[0], snapshot)
+  assert.deepEqual(previous.reproduction, previousPlan)
+})
 
 test('founders start with every direct connection, no hidden genes or pretraining', () => {
   for (const { train, targets, classes } of datasets) {

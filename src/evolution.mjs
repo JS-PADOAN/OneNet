@@ -1,5 +1,6 @@
 import { courseSplit } from './lessons.mjs'
 import { Exams } from './exams.mjs'
+import { reproductionPlan, drawParents } from './selection.mjs'
 
 // Genes are identified by their endpoints. Inputs 0..63 are shared by all
 // genomes. A hidden neuron keeps its birth ID across all its descendants.
@@ -324,6 +325,7 @@ export class Evolution {
     const split = courseSplit(data)
     this.validation = { images: split.images, labels: split.labels }
     this.exams = new Exams(split.fit, this.seed, corrections)
+    this.selection = {}
     this.history = []
     this.advance()
   }
@@ -366,26 +368,21 @@ export class Evolution {
     this.training = this.exams.draw(index)
     const prior = this.history.at(-1)?.members
     const parents = prior?.map(genome)
-    const byLoss = prior?.map((_, i) => i).sort((a, b) => prior[a].loss - prior[b].loss)
+    const reproduction = prior ? reproductionPlan(prior, this.selection) : null
     const random = this.random, members = []
-    const tournament = () => Math.min(Math.floor(random() * POPULATION), Math.floor(random() * POPULATION), Math.floor(random() * POPULATION))
     for (let slot = 0; slot < POPULATION; slot++) {
       const id = index * POPULATION + slot + 1
       if (!prior) {
         members.push(this.measure(id, founder(this.outputs, random), [], []))
-      } else if (!slot || (slot === 1 && byLoss[0] !== 0)) {
+      } else if (slot < reproduction.copies.length) {
         // The genes survive intact. Everyone must sit the new exam.
-        const rank = slot ? byLoss[0] : 0
+        const rank = reproduction.copies[slot]
         members.push(this.measure(id, parents[rank], [prior[rank].id], []))
       } else {
-        const select = () => random() < .65 ? byLoss[tournament()] : tournament()
-        const a = slot < 4 ? 0 : slot < 8 ? byLoss[0] : select()
-        let b = select()
-        while (a === b) b = select()
+        const [a, b] = drawParents(reproduction.weights, random)
         const ids = [prior[a].id, prior[b].id]
-        // Give each elite two local offspring, one targeting its weakest
-        // class and one free to explore another output. The others evolve
-        // the entire graph, including the topology.
+        // Four local crosses, two targeting the first parent's weakest class.
+        // Their parents are drawn exactly like those of full-graph crosses.
         if (slot === 2 || slot === 3 || slot === 6 || slot === 7) {
           const weakest = slot === 2 || slot === 6
           const output = weakest ? prior[a].weakestClass : Math.floor(random() * this.outputs)
@@ -403,7 +400,7 @@ export class Evolution {
     }
     members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / POPULATION
-    const generation = { index, members, mean, personal: this.training.personal }
+    const generation = { index, members, mean, personal: this.training.personal, reproduction }
     this.history.push(generation)
     return generation
   }
