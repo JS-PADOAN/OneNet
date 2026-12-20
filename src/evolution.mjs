@@ -1,0 +1,347 @@
+import { courseSplit } from './lessons.mjs'
+
+// Genes are identified by their endpoints. Inputs 0..63 are shared by all
+// genomes. A hidden neuron keeps its birth ID across all its descendants.
+// Hidden edges only go from older to younger IDs, even after crossover.
+const INPUTS = 64
+const MAX_NODES = 24
+const MAX_DEPTH = 5
+export const POPULATION = 12
+export const LAST_GENERATION = 1000
+
+function founder(outputs, random) {
+  const direct = Float32Array.from({ length: INPUTS * outputs }, () => (random() - .5) * .55 || .01)
+  return { direct, bias: new Float32Array(outputs), nodes: [] }
+}
+
+function copyNode(node) {
+  return { id: node.id, bias: node.bias, inputs: new Map(node.inputs), out: node.out.slice() }
+}
+
+function crossover(a, b, random) {
+  const direct = a.direct.slice(), bias = a.bias.slice()
+  // Exchange entire output detectors, then occasionally recombine individual links.
+  const start = Math.floor(random() * bias.length)
+  const span = 1 + Math.floor(random() * (bias.length - 1))
+  for (let j = 0; j < bias.length; j++) {
+    const donor = (j - start + bias.length) % bias.length < span
+    if (donor) bias[j] = b.bias[j]
+    for (let k = j; k < direct.length; k += bias.length) {
+      if (donor !== (random() < .04)) direct[k] = b.direct[k]
+    }
+  }
+  const other = new Map(b.nodes.map(n => [n.id, n]))
+  const nodes = []
+  for (const n of a.nodes) {
+    const match = other.get(n.id)
+    if (random() < (match ? .97 : .7)) {
+      const child = copyNode(n)
+      if (match) {
+        other.delete(n.id)
+        if (random() < .5) child.bias = match.bias
+        for (const [source, weight] of match.inputs) {
+          if (random() < .5) child.inputs.set(source, weight)
+        }
+        for (let i = 0; i < bias.length; i++) if (random() < .5) child.out[i] = match.out[i]
+      }
+      nodes.push(child)
+    }
+  }
+  for (const n of other.values()) {
+    if (nodes.length < MAX_NODES && random() < .31) nodes.push(copyNode(n))
+  }
+  nodes.sort((x, y) => x.id - y.id)
+  return { direct, bias, nodes }
+}
+
+// Discard dangling branches after recombination or deletion. A node must
+// have both a path from a pixel and a path to a class.
+function tidy(g) {
+  const depths = new Map()
+  g.nodes = g.nodes.filter(n => {
+    let depth = 1
+    for (const source of n.inputs.keys()) {
+      if (source < INPUTS) continue
+      if (!depths.has(source) || depths.get(source) >= MAX_DEPTH) n.inputs.delete(source)
+      else depth = Math.max(depth, depths.get(source) + 1)
+    }
+    if (!n.inputs.size) return false
+    depths.set(n.id, depth)
+    n.depth = depth
+    return true
+  })
+  const live = new Set()
+  for (let i = g.nodes.length - 1; i >= 0; i--) {
+    const n = g.nodes[i]
+    if (!live.has(n.id) && !n.out.some(Boolean)) continue
+    live.add(n.id)
+    for (const s of n.inputs.keys()) if (s >= INPUTS) live.add(s)
+  }
+  g.nodes = g.nodes.filter(n => live.has(n.id))
+}
+
+function mutate(g, id, random) {
+  const pick = n => Math.floor(random() * n)
+  const change = scale => (random() + random() - 1) * scale || .001
+  const limit = w => Math.max(-4, Math.min(4, w))
+  const outputs = g.bias.length
+  const events = []
+  if (g.nodes.length && (random() < .22 || g.nodes.length === MAX_NODES)) {
+    const [removed] = g.nodes.splice(pick(g.nodes.length), 1)
+    events.push('retrait de N' + removed.id)
+  }
+  tidy(g)
+  if (random() < .58) {
+    // Split an active output connection. ReLU initially relays a nonnegative
+    // activation, then extra inputs and outputs give the new node a new role.
+    const options = g.nodes.filter(n => n.depth < MAX_DEPTH && n.out.some(Boolean))
+    const parent = options.length && random() < .55 ? options[pick(options.length)] : null
+    const row = parent ? parent.out : g.direct
+    let index = pick(row.length)
+    for (let i = 0; i < row.length && !row[index]; i++) index = (index + 1) % row.length
+    if (row[index]) {
+      const source = parent ? parent.id : Math.floor(index / outputs)
+      const inputs = new Map([[source, 1]])
+      for (let i = 0; i < 6; i++) {
+        const pixel = pick(INPUTS)
+        if (pixel !== source) inputs.set(pixel, change(.7))
+      }
+      const out = new Float32Array(outputs)
+      out[index % outputs] = row[index]
+      row[index] = 0
+      const extra = (index + 1 + pick(outputs - 1)) % outputs
+      out[extra] = change(.38)
+      g.nodes.push({ id, bias: change(.2), inputs, out })
+      events.push('naissance de N' + id)
+    }
+  }
+  if (random() < .43) {
+    const k = pick(g.direct.length)
+    g.direct[k] = g.direct[k] ? 0 : change(.5)
+    events.push(g.direct[k] ? 'lien rétabli' : 'lien direct coupé')
+  }
+  if (g.nodes.length && random() < .66) {
+    const index = pick(g.nodes.length), node = g.nodes[index]
+    const earlier = g.nodes.slice(0, index).filter(n => n.depth < MAX_DEPTH)
+    const source = earlier.length && random() < .6 ? earlier[pick(earlier.length)].id : pick(INPUTS)
+    if (node.inputs.has(source) && node.inputs.size > 1) node.inputs.delete(source)
+    else node.inputs.set(source, change(.7))
+  }
+  // Mutate parameters without consulting gradients or pre-trained weights.
+  const strength = random() < .15 ? .65 : .26
+  const frequency = random() < .6 ? .014 : .075
+  for (let i = 0; i < g.direct.length; i++) {
+    if (g.direct[i] && random() < frequency) g.direct[i] = limit(g.direct[i] + change(strength))
+  }
+  const j = pick(outputs)
+  g.bias[j] = limit(g.bias[j] + change(.24))
+  for (const n of g.nodes) {
+    if (random() < .15) n.bias = limit(n.bias + change(.22))
+    for (const [source, w] of n.inputs) if (random() < .1) n.inputs.set(source, limit(w + change(.36)))
+    for (let k = 0; k < outputs; k++) {
+      if (n.out[k] && random() < .13) n.out[k] = limit(n.out[k] + change(.36))
+    }
+  }
+  tidy(g)
+  return events
+}
+
+// One contiguous buffer per archived individual, including its sparse genes.
+// Scoring and inspection both decode this exact snapshot.
+function pack(g) {
+  let size = g.direct.length + g.bias.length
+  for (const node of g.nodes) size += 3 + node.inputs.size * 2 + node.out.length
+  const genes = new Float32Array(size)
+  genes.set(g.direct)
+  genes.set(g.bias, g.direct.length)
+  let k = g.direct.length + g.bias.length
+  for (const n of g.nodes) {
+    genes[k++] = n.id
+    genes[k++] = n.bias
+    genes[k++] = n.inputs.size
+    for (const [source, w] of n.inputs) {
+      genes[k++] = source
+      genes[k++] = w
+    }
+    genes.set(n.out, k)
+    k += n.out.length
+  }
+  return genes
+}
+
+export function genome(member) {
+  const { genes, outputs } = member
+  let k = INPUTS * outputs
+  const direct = genes.subarray(0, k), bias = genes.subarray(k, k + outputs), nodes = []
+  k += outputs
+  while (k < genes.length) {
+    const id = genes[k++], offset = genes[k++], count = genes[k++]
+    const inputs = new Map()
+    for (let i = 0; i < count; i++) {
+      const source = genes[k++]
+      inputs.set(source, genes[k++])
+    }
+    const out = genes.subarray(k, k + outputs)
+    k += outputs
+    nodes.push({ id, bias: offset, inputs, out })
+  }
+  const g = { direct, bias, nodes }
+  tidy(g)
+  return g
+}
+
+// Compile sparse hidden inputs once per individual, then reuse the same
+// activation buffers across all fitness and validation images.
+function evaluator(g) {
+  const outputs = g.bias.length
+  const x = new Float64Array(INPUTS + g.nodes.length), p = new Float64Array(outputs)
+  const positions = new Map(g.nodes.map((n, i) => [n.id, INPUTS + i]))
+  const nodes = g.nodes.map(n => ({
+    ...n, indices: Array.from(n.inputs.keys(), s => s < INPUTS ? s : positions.get(s)),
+    weights: Array.from(n.inputs.values())
+  }))
+  const run = image => {
+    x.set(image)
+    p.set(g.bias)
+    for (let i = 0; i < INPUTS; i++) {
+      if (!x[i]) continue
+      for (let j = 0; j < outputs; j++) p[j] += x[i] * g.direct[i * outputs + j]
+    }
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i]
+      let value = n.bias
+      for (let k = 0; k < n.indices.length; k++) value += x[n.indices[k]] * n.weights[k]
+      x[INPUTS + i] = Math.max(0, value)
+      if (value > 0) for (let j = 0; j < outputs; j++) p[j] += value * n.out[j]
+    }
+    let top = 0
+    for (let i = 1; i < outputs; i++) if (p[i] > p[top]) top = i
+    const max = p[top]
+    let sum = 0
+    for (let i = 0; i < outputs; i++) sum += (p[i] = Math.exp(p[i] - max))
+    for (let i = 0; i < outputs; i++) p[i] /= sum
+    return top
+  }
+  function score(dataset) {
+    let correct = 0, loss = 0
+    for (let i = 0; i < dataset.images.length; i++) {
+      const target = dataset.labels[i]
+      if (run(dataset.images[i]) === target) correct++
+      loss -= Math.log(Math.max(Number.MIN_VALUE, p[target]))
+    }
+    return { accuracy: correct / dataset.images.length, loss: loss / dataset.images.length }
+  }
+  return { run, score, x, p, positions }
+}
+
+// Convert the DAG into layout columns. Links can jump over any number of
+// columns, so reverse-mode differentiation accumulates every outgoing path.
+export function inspectGenome(member, image, target) {
+  const g = genome(member)
+  const { run, x, p, positions } = evaluator(g)
+  run(image)
+  const layers = [[...image]], ids = [[]], place = new Map()
+  for (const n of g.nodes) {
+    const col = layers[n.depth] ??= []
+    const names = ids[n.depth] ??= []
+    place.set(n.id, [n.depth, col.length])
+    col.push(x[positions.get(n.id)])
+    names.push(n.id)
+  }
+  const last = layers.length
+  layers.push([...p])
+  const links = Array.from({ length: last }, () => [])
+  function add(from, dst, j, weight) {
+    if (!weight) return
+    const [l, i] = from < INPUTS ? [0, from] : place.get(from)
+    links[l].push({ i, dst, j, weight })
+  }
+  for (let k = 0; k < g.direct.length; k++) add(Math.floor(k / p.length), last, k % p.length, g.direct[k])
+  for (const n of g.nodes) {
+    const [dst, j] = place.get(n.id)
+    for (const [from, weight] of n.inputs) add(from, dst, j, weight)
+    n.out.forEach((weight, k) => add(n.id, last, k, weight))
+  }
+  const gradients = layers.map(layer => layer.map(() => 0))
+  gradients[last] = [...p]
+  gradients[last][target] -= 1
+  for (let l = last - 1; l >= 0; l--) {
+    for (const edge of links[l]) {
+      if (!l || layers[l][edge.i] > 0) gradients[l][edge.i] += edge.weight * gradients[edge.dst][edge.j]
+    }
+  }
+  return { layers, gradients, links, ids }
+}
+
+export class Evolution {
+  constructor(data, seed = 42) {
+    this.seed = seed >>> 0
+    this.state = this.seed
+    this.random = () => {
+      this.state = (Math.imul(this.state, 1664525) + 1013904223) >>> 0
+      return this.state / 4294967296
+    }
+    this.outputs = data.classes.length
+    const split = courseSplit(data)
+    this.validation = { images: split.images, labels: split.labels }
+    this.training = { images: [], labels: [] }
+    const counts = Array(this.outputs).fill(0)
+    split.fit.train.forEach((image, i) => {
+      const label = split.fit.targets[i]
+      if (counts[label]++ < 24) {
+        this.training.images.push(Float64Array.from(image, v => v / 16))
+        this.training.labels.push(label)
+      }
+    })
+    this.history = []
+    this.advance()
+  }
+
+  measure(id, graph, parents, events) {
+    const member = { id, outputs: this.outputs, genes: pack(graph), parents, events }
+    const g = genome(member)
+    const { score } = evaluator(g)
+    const fit = score(this.training)
+    member.accuracy = fit.accuracy
+    member.loss = fit.loss
+    member.validation = score(this.validation).accuracy
+    member.hidden = g.nodes.length
+    member.depth = Math.max(0, ...g.nodes.map(n => n.depth))
+    member.connections = g.direct.reduce((s, w) => s + !!w, 0)
+    for (const n of g.nodes) member.connections += n.inputs.size + n.out.reduce((s, w) => s + !!w, 0)
+    return member
+  }
+
+  advance() {
+    const index = this.history.length
+    if (index > LAST_GENERATION) return this.history.at(-1)
+    const prior = this.history.at(-1)?.members
+    const parents = prior?.map(genome)
+    const byLoss = prior?.map((_, i) => i).sort((a, b) => prior[a].loss - prior[b].loss)
+    const random = this.random, members = []
+    const tournament = () => Math.min(Math.floor(random() * POPULATION), Math.floor(random() * POPULATION), Math.floor(random() * POPULATION))
+    for (let slot = 0; slot < POPULATION; slot++) {
+      const id = index * POPULATION + slot + 1
+      if (!prior) {
+        members.push(this.measure(id, founder(this.outputs, random), [], []))
+      } else if (!slot || (slot === 1 && byLoss[0] !== 0)) {
+        // Keep both the most accurate and the lowest-loss individual if distinct.
+        const elite = prior[slot ? byLoss[0] : 0]
+        members.push({ ...elite, id, parents: [elite.id], events: [] })
+      } else {
+        const select = () => random() < .65 ? byLoss[tournament()] : tournament()
+        const a = slot < 4 ? 0 : slot < 8 ? byLoss[0] : select()
+        let b = select()
+        while (a === b) b = select()
+        const child = crossover(parents[a], parents[b], random)
+        const events = mutate(child, INPUTS + id, random)
+        members.push(this.measure(id, child, [prior[a].id, prior[b].id], events))
+      }
+    }
+    members.sort((a, b) => b.accuracy - a.accuracy || a.loss - b.loss || a.id - b.id)
+    const mean = members.reduce((sum, m) => sum + m.accuracy, 0) / POPULATION
+    const generation = { index, members, mean }
+    this.history.push(generation)
+    return generation
+  }
+}
