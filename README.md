@@ -39,6 +39,8 @@ En neuroévolution, 25 dessins par chiffre sont réservés à la validation, soi
 
 Le bouton éclair de la chronologie explique le coût de calcul. Par convention, un lien présent coûte une multiplication avec addition (**MAC**) par image, même si son signal est nul. À chaque génération, on additionne les liens de tous les individus, copies incluses, et on multiplie par le nombre d’images de sélection et de validation. Les coûts sont comptés dès G0. Le calcul exclut les biais, activations, mutations, prétraitements, affichages et tests indépendants. Ce modèle permet de comparer le travail théorique des réseaux. Mesurer des joules nécessiterait de connaître le matériel et sa consommation.
 
+Dans le panneau de l’éclair ou sous les résultats du comparateur, **Simuler le coût énergétique** convertit les MAC en joules sous une hypothèse modifiable. La valeur initiale de 1 J par milliard de MAC illustre le calcul sur une machine fictive. Multipliez le nombre de MAC par cette valeur et divisez par un milliard. Le tableau distingue le coût de la population depuis G0 et celui du réseau choisi pour un million de prédictions. Modifier cette hypothèse ne change ni les scores ni la reproduction.
+
 Pour les grandes grilles, le moteur conserve les scores et les lignées de toutes les générations et archive régulièrement des génomes complets. Les génomes intermédiaires sont reconstruits à la demande à partir des tirages génétiques d’origine sans réévaluer les images ni réutiliser les réglages actuels.
 
 ### Lire la diversité génétique

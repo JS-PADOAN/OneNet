@@ -954,6 +954,17 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 #energyValues { margin: 20px 0; gap: 8px; grid-template-columns: 1fr auto }
 #energyValues dd { color: var(--secondary); font-weight: 600 }
 #energyDetail { width: min(94%, 520px) }
+.energyModel { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 11px; font-size: 13px }
+.energyModel summary { cursor: pointer; color: var(--secondary); font-weight: 550 }
+.energyModel label { display: flex; align-items: center; gap: 12px; font-weight: 550 }
+.energyModel input[type=number] { width: 100px; padding: 6px 8px; font-size: 14px }
+.energyModel .energyError { color: var(--accent) }
+.energyModel table { border-collapse: collapse; width: 100%; margin-top: 12px; font-variant-numeric: tabular-nums }
+.energyModel th, .energyModel td { text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--line) }
+.energyModel th { font-size: 12px; color: var(--soft); font-weight: 520 }
+.energyModel td { font-weight: 600 }
+.energyModel :is(td, th):first-child { text-align: left }
+.energyModel .energyNote { margin-bottom: 0 }
 #seedForm #inputSide { width: 132px }
 #gridPreview { display: flex; gap: 14px; align-items: center; padding: 12px; margin-top: -10px; background: var(--muted); border-radius: 10px }
 #gridPreview small { margin-top: 3px }
@@ -962,6 +973,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #gridButton, #openMnist { font-size: 11px }
   .evolving .intro h1 { gap: 3px 6px }
   #energyDetail { padding: 14px }
+  .energyModel th, .energyModel td { font-size: 11px; overflow-wrap: anywhere }
   #energyValues { font-size: 12px }
   #energyValues dd { align-self: center }
   #seedForm #inputSide { width: 45% }
@@ -1729,6 +1741,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
       <div id="trialCursor"><output id="trialPosition" for="trialSlider"></output><input type="range" min="0" id="trialSlider" aria-label="Point de comparaison"></div>
       <div id="trialCosts"></div>
       <p id="trialInsight"></p>
+      <details class="energyModel" id="trialEnergy"></details>
     </div>
     <details>
       <summary>Comment interpréter les écarts ?</summary>
@@ -1765,6 +1778,17 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p id="examValidation"></p>
     <p>Les 25 images de validation par catégorie restent fixes. Elles permettent de comparer deux générations et ne comptent jamais dans le classement.</p>
   </dialog>
+  <template id="energyTemplate">
+    <summary>Simuler le coût énergétique</summary>
+    <p>Imagine une machine qui dépense la même énergie pour chaque MAC. Modifie cette hypothèse pour voir son effet. Le navigateur ne mesure pas ta consommation.</p>
+    <label>Joules par milliard de MAC <input type="number" step="any" min="0" value="1" required></label>
+    <p class="energyError" role="alert" hidden>Indique une valeur positive.</p>
+    <table>
+      <thead><tr><th>Réseau</th><th>Population depuis G0</th><th>Réseau sur 1 million d’images</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="energyNote"></p>
+  </template>
   <dialog id="energyDetail" aria-labelledby="energyTitle">
     <form method="dialog" class="line"><h2 id="energyTitle">Coût de calcul</h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p>Pour transmettre un signal, le réseau multiplie la valeur d’entrée par le poids du lien et ajoute le résultat à une somme. On appelle cette opération une <strong>MAC</strong>.</p>
@@ -1775,6 +1799,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     </dl>
     <p id="energyFormula"></p>
     <p>Ce coût théorique donne un indice de l’effort énergétique. On compte chaque lien présent une fois par image, même si le signal est nul. Le calcul exclut les biais, les activations, les mutations, la préparation des images et l’affichage. La consommation réelle en joules dépend de la machine.</p>
+    <details class="energyModel" id="individualEnergy"></details>
   </dialog>
   <dialog id="resetEvo" aria-labelledby="newTitle">
     <h2 id="newTitle">Nouvelle expérience</h2>
@@ -4859,6 +4884,9 @@ function setupComparison(timeline) {
       +sample.value ? ' Compare avec les autres graines pour voir si le résultat se répète.' :
       ' Moyennes sur ' + trial.seeds.length + ' graines, coûts par essai.'
     get('trialInsight').textContent = cost + hint
+    timeline.energy.trial(values.map((v, i) => ({
+      label: trialLetters[i] + ' (' + gridText(trial.sides[i]) + ')', spent: v.spent, connections: v.connections
+    })), +sample.value === 0 && trial.seeds.length > 1)
   }
 
   function updatePlots() {
@@ -5046,6 +5074,65 @@ function setupComparison(timeline) {
   }
 }
 
+// energy.mjs
+// Illustrative constant energy per MAC, shared by the timeline and the lab.
+// The conversion only affects the display, never fitness or the MAC budget.
+function setupEnergy(get) {
+  const inputs = []
+  function mount(panel) {
+    panel.append(get('energyTemplate').content.cloneNode(true))
+    const input = panel.querySelector('input'), table = panel.querySelector('table')
+    const body = table.tBodies[0], note = panel.querySelector('.energyNote')
+    inputs.push(input)
+    let rows = [], mean = false
+    function render() {
+      if (!panel.open || !rows.length) return
+      const rate = input.valueAsNumber
+      const valid = rate > 0 && rows.every(r => Number.isFinite(rate * (r.spent / 1e9)))
+      input.setAttribute('aria-invalid', !valid)
+      panel.querySelector('.energyError').hidden = valid
+      table.hidden = note.hidden = !valid
+      if (!valid) return
+      const joules = mac => {
+        const n = rate * (mac / 1e9)
+        const notation = n < .0001 || n >= 1e6 ? 'scientific' : 'standard'
+        return n.toLocaleString('fr-FR', { maximumSignificantDigits: 4, notation }) + ' J'
+      }
+      body.replaceChildren()
+      for (const { label, spent, connections } of rows) {
+        const tr = body.insertRow()
+        tr.insertCell().textContent = label
+        tr.insertCell().textContent = joules(spent)
+        tr.insertCell().textContent = joules(connections * 1e6)
+      }
+      const notes = []
+      if (mean) notes.push('Chaque ligne donne la moyenne par essai.')
+      const sorted = rows.slice().sort((a, b) => a.connections - b.connections)
+      const low = sorted[0], high = sorted.at(-1)
+      if (low.connections && high.connections / low.connections >= 1.01) {
+        const ratio = (high.connections / low.connections).toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+        notes.push('Pour le même nombre de prédictions, le champion ' + high.label + ' utilise ' + ratio +
+          ' fois l’énergie du champion ' + low.label + ' dans cette simulation.')
+      }
+      note.textContent = notes.join(' ')
+      note.hidden = !notes.length
+    }
+    panel.ontoggle = render
+    input.oninput = () => {
+      if (input.valueAsNumber > 0) for (const other of inputs) {
+        if (input !== other) other.value = input.value
+      }
+      render()
+    }
+    return (values, average = false) => {
+      rows = values
+      mean = average
+      render()
+    }
+  }
+  return { individual: mount(get('individualEnergy')), trial: mount(get('trialEnergy')) }
+}
+
 // timeline.mjs
 function recordMilestones(view, generation) {
   const { members, index } = generation
@@ -5087,6 +5174,7 @@ class Timeline {
     this.views = new WeakMap()
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
+    this.energy = setupEnergy(get)
     setupReproduction(this)
     setupComparison(this)
     get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
@@ -5190,6 +5278,7 @@ class Timeline {
       get('generationLabel').textContent = 'Population · G' + generation.index
       get('generationCost').textContent = formatCost(generation.cost)
       get('cumulativeCost').textContent = formatCost(generation.spent)
+      this.energy.individual([{ label: '#' + m.id, spent: generation.spent, connections: m.connections }])
       get('energyFormula').textContent = 'À cette génération, les ' + generation.members.length + ' individus totalisent ' +
         links.toLocaleString('fr-FR') + ' liens. Chacun traite ' + m.outputs * PER_CLASS + ' images en sélection et ' +
         this.view.run.validation.images.length + ' en validation. Les copies repassent les deux examens.'

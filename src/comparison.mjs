@@ -137,6 +137,9 @@ export function setupComparison(timeline) {
       +sample.value ? ' Compare avec les autres graines pour voir si le résultat se répète.' :
       ' Moyennes sur ' + trial.seeds.length + ' graines, coûts par essai.'
     get('trialInsight').textContent = cost + hint
+    timeline.energy.trial(values.map((v, i) => ({
+      label: trialLetters[i] + ' (' + gridText(trial.sides[i]) + ')', spent: v.spent, connections: v.connections
+    })), +sample.value === 0 && trial.seeds.length > 1)
   }
 
   function updatePlots() {

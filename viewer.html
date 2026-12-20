@@ -454,6 +454,7 @@
       <div id="trialCursor"><output id="trialPosition" for="trialSlider"></output><input type="range" min="0" id="trialSlider" aria-label="Point de comparaison"></div>
       <div id="trialCosts"></div>
       <p id="trialInsight"></p>
+      <details class="energyModel" id="trialEnergy"></details>
     </div>
     <details>
       <summary>Comment interpréter les écarts ?</summary>
@@ -490,6 +491,17 @@
     <p id="examValidation"></p>
     <p>Les 25 images de validation par catégorie restent fixes. Elles permettent de comparer deux générations et ne comptent jamais dans le classement.</p>
   </dialog>
+  <template id="energyTemplate">
+    <summary>Simuler le coût énergétique</summary>
+    <p>Imagine une machine qui dépense la même énergie pour chaque MAC. Modifie cette hypothèse pour voir son effet. Le navigateur ne mesure pas ta consommation.</p>
+    <label>Joules par milliard de MAC <input type="number" step="any" min="0" value="1" required></label>
+    <p class="energyError" role="alert" hidden>Indique une valeur positive.</p>
+    <table>
+      <thead><tr><th>Réseau</th><th>Population depuis G0</th><th>Réseau sur 1 million d’images</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="energyNote"></p>
+  </template>
   <dialog id="energyDetail" aria-labelledby="energyTitle">
     <form method="dialog" class="line"><h2 id="energyTitle">Coût de calcul</h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p>Pour transmettre un signal, le réseau multiplie la valeur d’entrée par le poids du lien et ajoute le résultat à une somme. On appelle cette opération une <strong>MAC</strong>.</p>
@@ -500,6 +512,7 @@
     </dl>
     <p id="energyFormula"></p>
     <p>Ce coût théorique donne un indice de l’effort énergétique. On compte chaque lien présent une fois par image, même si le signal est nul. Le calcul exclut les biais, les activations, les mutations, la préparation des images et l’affichage. La consommation réelle en joules dépend de la machine.</p>
+    <details class="energyModel" id="individualEnergy"></details>
   </dialog>
   <dialog id="resetEvo" aria-labelledby="newTitle">
     <h2 id="newTitle">Nouvelle expérience</h2>

@@ -310,6 +310,17 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 #energyValues { margin: 20px 0; gap: 8px; grid-template-columns: 1fr auto }
 #energyValues dd { color: var(--secondary); font-weight: 600 }
 #energyDetail { width: min(94%, 520px) }
+.energyModel { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 11px; font-size: 13px }
+.energyModel summary { cursor: pointer; color: var(--secondary); font-weight: 550 }
+.energyModel label { display: flex; align-items: center; gap: 12px; font-weight: 550 }
+.energyModel input[type=number] { width: 100px; padding: 6px 8px; font-size: 14px }
+.energyModel .energyError { color: var(--accent) }
+.energyModel table { border-collapse: collapse; width: 100%; margin-top: 12px; font-variant-numeric: tabular-nums }
+.energyModel th, .energyModel td { text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--line) }
+.energyModel th { font-size: 12px; color: var(--soft); font-weight: 520 }
+.energyModel td { font-weight: 600 }
+.energyModel :is(td, th):first-child { text-align: left }
+.energyModel .energyNote { margin-bottom: 0 }
 #seedForm #inputSide { width: 132px }
 #gridPreview { display: flex; gap: 14px; align-items: center; padding: 12px; margin-top: -10px; background: var(--muted); border-radius: 10px }
 #gridPreview small { margin-top: 3px }
@@ -318,6 +329,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #gridButton, #openMnist { font-size: 11px }
   .evolving .intro h1 { gap: 3px 6px }
   #energyDetail { padding: 14px }
+  .energyModel th, .energyModel td { font-size: 11px; overflow-wrap: anywhere }
   #energyValues { font-size: 12px }
   #energyValues dd { align-self: center }
   #seedForm #inputSide { width: 45% }

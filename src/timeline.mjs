@@ -9,6 +9,7 @@ import { PerformanceView, points, rateText, countText } from './performance.mjs'
 import { CorrectionBook } from './corrections.mjs'
 import { setupReproduction } from './reproduction.mjs'
 import { setupComparison } from './comparison.mjs'
+import { setupEnergy } from './energy.mjs'
 
 export function recordMilestones(view, generation) {
   const { members, index } = generation
@@ -50,6 +51,7 @@ export class Timeline {
     this.views = new WeakMap()
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
+    this.energy = setupEnergy(get)
     setupReproduction(this)
     setupComparison(this)
     get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
@@ -153,6 +155,7 @@ export class Timeline {
       get('generationLabel').textContent = 'Population · G' + generation.index
       get('generationCost').textContent = formatCost(generation.cost)
       get('cumulativeCost').textContent = formatCost(generation.spent)
+      this.energy.individual([{ label: '#' + m.id, spent: generation.spent, connections: m.connections }])
       get('energyFormula').textContent = 'À cette génération, les ' + generation.members.length + ' individus totalisent ' +
         links.toLocaleString('fr-FR') + ' liens. Chacun traite ' + m.outputs * PER_CLASS + ' images en sélection et ' +
         this.view.run.validation.images.length + ' en validation. Les copies repassent les deux examens.'
