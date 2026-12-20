@@ -2,6 +2,7 @@ import { courseSplit } from './lessons.mjs'
 import { reduceImage, resolutions } from './images.mjs'
 import { Exams, PER_CLASS } from './exams.mjs'
 import { DEFAULT_SELECTION, reproductionPlan, drawParents } from './selection.mjs'
+import { spatialFounder, spatialCross, packSpatial, unpackSpatial, spatialKernel, spatialDistance, spatialCost } from './spatial.mjs'
 
 // The first side² identifiers belong to the input pixels. A hidden neuron
 // keeps its birth ID across all descendants within this population.
@@ -197,6 +198,7 @@ function pack(g) {
 }
 
 export function genome(member) {
+  if (member.spatial) return unpackSpatial(member)
   const { genes, outputs } = member
   let k = member.inputs * outputs
   const direct = genes.subarray(0, k), bias = genes.subarray(k, k + outputs), nodes = []
@@ -219,17 +221,16 @@ export function genome(member) {
 
 // Compile sparse hidden inputs once per individual, then reuse the same
 // activation buffers across all fitness and validation images.
-function evaluator(g) {
+function classicKernel(g) {
   const outputs = g.bias.length
   const inputs = g.direct.length / outputs
-  const x = new Float64Array(inputs + g.nodes.length), p = new Float64Array(outputs)
+  const x = new Float64Array(inputs + g.nodes.length)
   const positions = new Map(g.nodes.map((n, i) => [n.id, inputs + i]))
   const nodes = g.nodes.map(n => ({
     ...n, indices: Array.from(n.inputs.keys(), s => s < inputs ? s : positions.get(s)),
     weights: Array.from(n.inputs.values())
   }))
-  const run = image => {
-    if (image.length !== inputs) throw new RangeError('Image incompatible avec le réseau')
+  const logits = (image, p) => {
     x.set(image)
     p.set(g.bias)
     for (let i = 0; i < inputs; i++) {
@@ -243,6 +244,17 @@ function evaluator(g) {
       x[inputs + i] = Math.max(0, value)
       if (value > 0) for (let j = 0; j < outputs; j++) p[j] += value * n.out[j]
     }
+  }
+  return { logits, x, positions }
+}
+
+function evaluator(g) {
+  const outputs = g.bias.length, p = new Float64Array(outputs)
+  const inputs = g.inputs ?? g.direct.length / outputs
+  const kernel = g.cycles ? spatialKernel(g) : classicKernel(g)
+  const run = (image, frames) => {
+    if (image.length !== inputs) throw new RangeError('Image incompatible avec le réseau')
+    kernel.logits(image, p, frames)
     let top = 0
     for (let i = 1; i < outputs; i++) if (p[i] > p[top]) top = i
     const max = p[top]
@@ -266,7 +278,14 @@ function evaluator(g) {
     const recall = Array.from(totals, (n, i) => n ? matrix[i * (outputs + 1)] / n : 0)
     return { accuracy: correct / dataset.images.length, loss: loss / dataset.images.length, matrix, recall }
   }
-  return { run, score, x, p, positions }
+  return { run, score, p, ...kernel }
+}
+
+export function spatialTrace(member, image) {
+  const graph = unpackSpatial(member), frames = []
+  const { run, p, wiring } = evaluator(graph)
+  const prediction = run(image, frames)
+  return { graph, wiring, image, frames, prediction, probabilities: p }
 }
 
 export function assess(member, dataset) {
@@ -290,7 +309,7 @@ export function selectionScore(accuracy, weakest) {
 // A cut link is encoded as zero, so two absent links agree.
 export function geneticDiversity(graphs) {
   const n = graphs.length, pairs = n * (n - 1) / 2
-  const loci = graphs[0].direct.length
+  const loci = graphs[0].direct?.length ?? 0
   const seen = new Map()
   let different = 0
   for (let k = 0; k < loci; k++) {
@@ -309,13 +328,17 @@ export function geneticDiversity(graphs) {
   let distance = 0
   for (let i = 1; i < n; i++) {
     for (let j = 0; j < i; j++) {
+      if (!loci) {
+        const pair = spatialDistance(graphs[i], graphs[j])
+        different += pair.different / pair.total
+      }
       let shared = 0
       for (const id of hidden[i]) if (hidden[j].has(id)) shared++
       const union = hidden[i].size + hidden[j].size - shared
       if (union) distance += (union - shared) / union
     }
   }
-  return { weights: different / (pairs * loci), neurons: distance / pairs }
+  return { weights: different / (pairs * (loci || 1)), neurons: distance / pairs }
 }
 
 // Convert the DAG into layout columns. Links can jump over any number of
@@ -358,7 +381,9 @@ export function inspectGenome(member, image, target) {
 }
 
 export class Evolution {
-  constructor(data, seed = 42, corrections = [], population = POPULATION, side = data.side ?? 8) {
+  constructor(data, seed = 42, corrections = [], population = POPULATION, side = data.side ?? 8, mode = 'classic') {
+    if (!['classic', 'spatial'].includes(mode)) throw new RangeError('Architecture inconnue')
+    this.mode = mode
     if (!Number.isInteger(population) || population < MIN_POPULATION || population > MAX_POPULATION) {
       throw new RangeError('Population attendue entre ' + MIN_POPULATION + ' et ' + MAX_POPULATION)
     }
@@ -383,7 +408,8 @@ export class Evolution {
     this.history = []
     // Keep at most ~96 MiB of direct weights plus recent generations. At
     // full MNIST resolution 64 × 1001 dense genomes would exceed 1.8 GiB.
-    this.checkpoint = Math.ceil(4 * this.inputs * this.outputs * population * (LAST_GENERATION + 1) / (96 * 1024 ** 2))
+    const weights = mode === 'spatial' ? 1 + this.outputs + 24 * (11 + this.outputs) : this.inputs * this.outputs
+    this.checkpoint = Math.ceil(4 * weights * population * (LAST_GENERATION + 1) / (96 * 1024 ** 2))
     this.advance()
   }
 
@@ -400,7 +426,8 @@ export class Evolution {
     member.recall = check.recall
     member.matrix = check.matrix
     member.hidden = g.nodes.length
-    member.depth = Math.max(0, ...g.nodes.map(n => n.depth))
+    if (member.spatial) member.cycles = g.cycles
+    else member.depth = Math.max(0, ...g.nodes.map(n => n.depth))
   }
 
   // Return one connected branch, resolving each fork by selection rank.
@@ -449,7 +476,7 @@ export class Evolution {
           return genes
         }
         prior = saved.members.map(m => ({ id: m.id, weakestClass: m.weakestClass, outputs: m.outputs,
-          inputs: m.inputs, genes: genes[(m.id - 1) % this.population] }))
+          inputs: m.inputs, spatial: m.spatial, genes: genes[(m.id - 1) % this.population] }))
       }
     } finally { this.state = state }
   }
@@ -462,17 +489,24 @@ export class Evolution {
     const state = this.state
     const members = this.breed(index, previous?.members, reproduction)
     const graphs = members.map(genome)
-    // Count one theoretical multiply-accumulate per connected weight and
-    // example, including copies and validation. Reject the entire generation
+    // Count theoretical multiply-accumulates, including recurrent reuse,
+    // copies and validation. Reject the entire generation
     // before scoring if it would exceed the common budget.
-    let links = 0
+    let macs = 0
     graphs.forEach((g, i) => {
+      if (members[i].spatial) {
+        const cost = spatialCost(this.inputs, this.outputs, g.nodes.length, g.cycles)
+        Object.assign(members[i], cost)
+        macs += cost.macs
+        return
+      }
       let count = g.direct.reduce((s, w) => s + !!w, 0)
       for (const n of g.nodes) count += n.inputs.size + n.out.reduce((s, w) => s + !!w, 0)
       members[i].connections = count
-      links += count
+      members[i].macs = count
+      macs += count
     })
-    const cost = links * (this.outputs * PER_CLASS + this.validation.images.length)
+    const cost = macs * (this.outputs * PER_CLASS + this.validation.images.length)
     const spent = (previous?.spent ?? 0) + cost
     if (spent > budget) {
       this.state = state
@@ -480,17 +514,20 @@ export class Evolution {
     }
     this.training = this.exams.draw(index)
     members.forEach((member, i) => this.measure(member, graphs[i]))
-    members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
+    // Keep the same exam score. In 3D only, prefer the cheaper tied network.
+    members.sort((a, b) => b.fitness - a.fitness || (a.spatial && a.macs - b.macs) || a.loss - b.loss || a.id - b.id)
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const diversity = geneticDiversity(graphs)
     return { index, members, mean, diversity, personal: this.training.personal, reproduction, state, cost, spent }
   }
 
   breed(index, prior, reproduction) {
+    const spatial = this.mode === 'spatial'
     const parents = prior?.map(genome)
     const random = this.random, members = []
     const birth = (id, graph, ancestors, events) => {
-      const member = { id, inputs: this.inputs, outputs: this.outputs, genes: pack(graph), parents: ancestors, events }
+      const genes = spatial ? packSpatial(graph) : pack(graph)
+      const member = { id, inputs: this.inputs, outputs: this.outputs, genes, parents: ancestors, events, spatial }
       members.push(member)
       return member
     }
@@ -500,7 +537,7 @@ export class Evolution {
     for (let slot = 0; slot < this.population; slot++) {
       const id = index * this.population + slot + 1
       if (!prior) {
-        birth(id, founder(this.inputs, this.outputs, random), [], [])
+        birth(id, spatial ? spatialFounder(this.outputs, random) : founder(this.inputs, this.outputs, random), [], [])
       } else if (slot < reproduction.copies.length) {
         // The genes survive intact. Everyone must sit the new exam.
         const rank = reproduction.copies[slot]
@@ -513,10 +550,14 @@ export class Evolution {
           const weakest = slot % 2 === 0 && (remaining > 1 || index % 2 === 1)
           remaining--
           const output = weakest ? prior[a].weakestClass : Math.floor(random() * this.outputs)
-          const child = focusCross(parents[a], parents[b], output, random)
+          const child = spatial ? spatialCross(parents[a], parents[b], id, random, [], output) :
+            focusCross(parents[a], parents[b], output, random)
           const event = 'variation sur « ' + this.classes[output] + ' »' + (weakest ? ' (point faible)' : ' (tirage au sort)')
           const member = birth(id, child, ids, [event])
           member.focus = { output, weakest }
+        } else if (spatial) {
+          const events = []
+          birth(id, spatialCross(parents[a], parents[b], id, random, events), ids, events)
         } else {
           const child = crossover(parents[a], parents[b], random)
           const events = mutate(child, this.inputs + id, random)
