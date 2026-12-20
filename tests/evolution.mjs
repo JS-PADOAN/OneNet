@@ -6,8 +6,66 @@ import { PER_CLASS, varyStroke } from '../src/exams.mjs'
 import { reproductionPlan, drawParents } from '../src/selection.mjs'
 import { best, normalize } from '../src/network.mjs'
 import { recordMilestones } from '../src/timeline.mjs'
+import { PopulationTrial } from '../src/trials.mjs'
 
 const datasets = JSON.parse(readFileSync(new URL('../data/models.json', import.meta.url)))
+
+test('paired trials use real champions, matched exams and settings, then release the genomes', () => {
+  const data = datasets[1]
+  const corrections = [{ image: normalize(data.train[0]), label: 0 }]
+  const settings = { sizes: [5, 11], seed: 4294967295, repeats: 3, limit: 6 }
+  const selection = { uniform: 70, preserve: false }
+  const trial = new PopulationTrial(data, settings, selection, corrections)
+  const actual = new Evolution(data, 0, corrections.slice(), 5)
+  actual.selection = { ...selection }
+  corrections.length = 0
+  selection.preserve = true
+  assert.deepEqual(trial.seeds, [4294967295, 0, 1])
+  for (let i = 0; i <= settings.limit; i++) {
+    for (let k = 0; k < 5; k++) trial.step()
+    assert.equal(trial.history.length, i, 'never publish partial results')
+    trial.step()
+    const g = i ? actual.advance() : actual.history[0]
+    const [mean, ...samples] = trial.history[i]
+    assert.deepEqual(samples[1][0], { validation: g.members[0].validation, recall: g.members[0].recall, ...g.diversity })
+    for (const side of [0, 1]) {
+      for (const field of ['validation', 'weights', 'neurons']) {
+        assert.equal(mean[side][field], samples.reduce((sum, s) => sum + s[side][field], 0) / 3)
+      }
+      assert.equal(mean[side].recall[1], samples.reduce((sum, s) => sum + s[side].recall[1], 0) / 3)
+    }
+    if (!trial.done) {
+      for (let k = 0; k < 6; k += 2) {
+        assert.deepEqual(trial.runs[k].run.training, trial.runs[k + 1].run.training)
+        assert.equal(trial.runs[k].run.history.length, 1)
+        assert.equal(trial.runs[k].last.personal, 1)
+      }
+    }
+  }
+  assert.equal(trial.done, true)
+  assert.equal(trial.runs.length, 0)
+  trial.step()
+  assert.equal(trial.history.length, 7)
+})
+
+test('equal budgets compare whole generations, including founders, without extrapolation', () => {
+  const config = { sizes: [12, 24], seed: 42, repeats: 1, limit: 10 }
+  for (const override of [{sizes:[12,12]}, {sizes:[4,65]}, {limit:0}, {limit:1001}, {seed:-1}, {repeats:4}]) {
+    assert.throws(() => new PopulationTrial(datasets[1], { ...config, ...override }, {}, []), RangeError)
+  }
+  for (const sizes of [[12, 24], [7, 5], [12, 8], [4, 17]]) {
+    const trial = new PopulationTrial(datasets[1], { ...config, sizes }, {}, [])
+    while (!trial.done) trial.step()
+    assert.deepEqual(trial.positions(false).at(-1), [10, 10])
+    const expected = []
+    for (let a = 0; a <= 10; a++) {
+      for (let b = 0; b <= 10; b++) {
+        if ((a + 1) * sizes[0] === (b + 1) * sizes[1]) expected.push([a, b])
+      }
+    }
+    assert.deepEqual(trial.positions(true), expected)
+  }
+})
 
 test('genetic diversity measures inherited weights and birth IDs independently', () => {
   const graph = (direct, ids) => ({ direct, nodes: ids.map(id => ({ id })) })

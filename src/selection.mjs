@@ -17,9 +17,11 @@ function rankWeights(members, key) {
   return weights.map(w => w / total)
 }
 
+export const DEFAULT_SELECTION = Object.freeze({ uniform: 20, preserve: true })
+
 // Members are in selection order. A copy takes a slot in the next population
 // but never reserves either parent position in a crossover.
-export function reproductionPlan(members, { uniform = 20, preserve = true } = {}) {
+export function reproductionPlan(members, { uniform = DEFAULT_SELECTION.uniform, preserve = DEFAULT_SELECTION.preserve } = {}) {
   if (!Number.isFinite(uniform) || uniform < 0 || uniform > 100) throw new RangeError('Part uniforme hors limites')
   const n = members.length
   const score = rankWeights(members, m => -m.fitness)

@@ -5,6 +5,7 @@ import { PER_CLASS } from './exams.mjs'
 import { PerformanceView, points, rateText, countText } from './performance.mjs'
 import { CorrectionBook } from './corrections.mjs'
 import { setupReproduction } from './reproduction.mjs'
+import { setupComparison } from './comparison.mjs'
 
 export function recordMilestones(view, generation) {
   const { members, index } = generation
@@ -47,6 +48,7 @@ export class Timeline {
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
     setupReproduction(this)
+    setupComparison(this)
     get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
     get('genBack').onclick = () => this.seek(this.view.index - 1)
     get('genNext').onclick = () => { this.stop(); this.move(); this.refresh() }
@@ -123,7 +125,8 @@ export class Timeline {
       this.stop()
       size.value = this.view.run.population
       get('evoSeed').value = this.view.run.seed
-      get('resetInfo').textContent = 'Cette action remplacera les générations 0 à ' + this.tip + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
+      const history = this.tip ? 'les générations 0 à ' + this.tip : 'la génération initiale'
+      get('resetInfo').textContent = 'Cette action remplacera ' + history + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
       get('resetEvo').showModal()
     }
     get('cancelReset').onclick = () => get('resetEvo').close()

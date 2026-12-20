@@ -1,6 +1,6 @@
 import { courseSplit } from './lessons.mjs'
 import { Exams } from './exams.mjs'
-import { reproductionPlan, drawParents } from './selection.mjs'
+import { DEFAULT_SELECTION, reproductionPlan, drawParents } from './selection.mjs'
 
 // Genes are identified by their endpoints. Inputs 0..63 are shared by all
 // genomes. A hidden neuron keeps its birth ID across all its descendants.
@@ -364,7 +364,7 @@ export class Evolution {
     const split = courseSplit(data)
     this.validation = { images: split.images, labels: split.labels }
     this.exams = new Exams(split.fit, this.seed, corrections)
-    this.selection = {}
+    this.selection = { ...DEFAULT_SELECTION }
     this.history = []
     this.advance()
   }
@@ -402,10 +402,19 @@ export class Evolution {
   }
 
   advance() {
-    const index = this.history.length
-    if (index > LAST_GENERATION) return this.history.at(-1)
+    const previous = this.history.at(-1)
+    if (previous?.index === LAST_GENERATION) return previous
+    const generation = this.nextGeneration(previous)
+    this.history.push(generation)
+    return generation
+  }
+
+  // The comparison lab only needs the latest genomes. It uses the same
+  // transition as the main timeline without archiving all the ancestors.
+  nextGeneration(previous) {
+    const index = previous ? previous.index + 1 : 0
     this.training = this.exams.draw(index)
-    const prior = this.history.at(-1)?.members
+    const prior = previous?.members
     const parents = prior?.map(genome)
     const reproduction = prior ? reproductionPlan(prior, this.selection) : null
     const random = this.random, members = [], graphs = []
@@ -448,9 +457,7 @@ export class Evolution {
     members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const diversity = geneticDiversity(graphs)
-    const generation = { index, members, mean, diversity, personal: this.training.personal, reproduction }
-    this.history.push(generation)
-    return generation
+    return { index, members, mean, diversity, personal: this.training.personal, reproduction }
   }
 }
 

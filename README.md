@@ -40,6 +40,18 @@ La ligne en pointillés de la **Chronologie** indique la proportion moyenne de *
 
 Les fondateurs ont des poids aléatoires très différents et aucune différence de neurones cachés. Quand une lignée se répand, la diversité des poids peut diminuer pendant que la validation du champion augmente. Ces mesures décrivent la population et n’interviennent jamais dans la sélection.
 
+### Comparer deux effectifs
+
+Dans **Chronologie → Comparer les populations**, essayez 12 et 24 individus jusqu’à G100 sur les chiffres, avec les graines 42, 43 et 44. Cliquez sur **Comparer**. Deux expériences partent de zéro pour chaque graine, sans changer l’expérience principale. Les fondateurs de la petite population se retrouvent aussi dans la grande avant le classement. À graine et génération égales, les deux populations passent les mêmes examens, même si leurs tirages génétiques divergent.
+
+1. **Même génération** compare les champions après autant de générations. Chaque champion est premier au score de sélection. Les courbes montrent sa réussite sur la validation fixe, globalement ou sur un chiffre au choix. Comparez-la à la diversité des poids ou des neurones cachés.
+2. **À budget égal** aligne le nombre de réseaux évalués par essai, y compris les fondateurs et les copies. Avec 1 200 évaluations, 12 individus atteignent G99 et 24 atteignent G49. Le curseur ne propose que les multiples communs exacts aux deux effectifs. L’axe horizontal indique alors le nombre d’évaluations. La durée réelle dépend aussi de la complexité des réseaux.
+3. **Moyenne des 3 essais** permet aussi de sélectionner chaque graine. Vérifiez si l’écart entre les deux populations se retrouve sur chaque essai. Déplacer le curseur ou cliquer sur un graphique met le calcul en pause. **Reprendre** continue l’essai.
+
+Avec les paramètres de reproduction initiaux et aucune correction, cet exemple donne 62,1 % et 71,2 % de validation moyenne à G100. À 1 200 évaluations, les mêmes essais donnent 60,7 % et 56,9 %. Le résultat dépend de la graine, du jeu de données et du budget.
+
+La comparaison reprend les réglages de reproduction et les dessins actuels dès G0 et continue jusqu’à la cible, entre G1 et G1000. Fermer la fenêtre suspend le calcul. Le dernier essai reste en mémoire pour chaque jeu tant que l’expérience, les réglages et les corrections restent inchangés. Le comparateur conserve les mesures de chaque génération et les génomes nécessaires au calcul en cours. Seule la chronologie principale permet d’inspecter chaque individu.
+
 ### Arrêt automatique et bilan
 
 L’**arrêt automatique**, activé par défaut, met l’évolution en pause la première fois que le champion d’une génération reconnaît toutes les images de sélection **et** de validation. Même **+100** s’arrête à cette génération. Le bilan évalue ensuite ce réseau sur les images du test indépendant. Ce dernier résultat n’influence ni le classement ni l’arrêt.
@@ -116,6 +128,7 @@ Les deux jeux synthétiques sont générés par [train.py](train.py) avec variat
 - [src/course.mjs](src/course.mjs) présente les activités, [src/lessons.mjs](src/lessons.mjs) gère les expériences numériques et [src/course.css](src/course.css) leur mise en page. [src/themes.mjs](src/themes.mjs) coordonne les palettes CSS et les couleurs des canevas.
 - [src/evolution.mjs](src/evolution.mjs) implémente la génétique et l’évaluation des graphes. [src/exams.mjs](src/exams.mjs) prépare les examens. [src/timeline.mjs](src/timeline.mjs) pilote le classement, la généalogie et la lecture. [src/performance.mjs](src/performance.mjs) affiche les courbes et la matrice.
 - [src/selection.mjs](src/selection.mjs) calcule les probabilités et tire les deux parents. [src/reproduction.mjs](src/reproduction.mjs) compare les probabilités aux enfants et aux copies enregistrés dans la chronologie.
+- [src/trials.mjs](src/trials.mjs) exécute les essais par paires et aligne les budgets. [src/comparison.mjs](src/comparison.mjs) pilote le comparateur.
 - [src/network.mjs](src/network.mjs) contient le calcul numérique, les gradients et Adam.
 - [src/diagram.mjs](src/diagram.mjs), [src/drawing.mjs](src/drawing.mjs) et [src/replay.mjs](src/replay.mjs) gèrent le réseau, le dessin et la relecture.
 - [src/app.mjs](src/app.mjs) coordonne les sessions, les contrôles et les mises à jour.
@@ -152,6 +165,7 @@ npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/tim
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/goal.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/reproduction.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/population.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/comparison.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/performance.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/corrections.js
 npx --yes --package @playwright/cli playwright-cli close

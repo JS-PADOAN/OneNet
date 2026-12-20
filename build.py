@@ -5,13 +5,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 MODULES = ("network", "themes", "diagram", "drawing", "replay", "lessons", "course", "exams",
-           "selection", "evolution", "performance", "corrections", "reproduction", "timeline", "app")
+           "selection", "evolution", "performance", "corrections", "reproduction", "trials",
+           "comparison", "timeline", "app")
 
 
 def build():
     template = (ROOT / "viewer.html").read_text(encoding="utf-8")
     css = "\n".join((ROOT / f"src/{name}.css").read_text(encoding="utf-8")
-                    for name in ("style", "course", "timeline", "performance", "reproduction"))
+                    for name in ("style", "course", "timeline", "performance", "reproduction", "comparison"))
     models = (ROOT / "data/models.json").read_text(encoding="utf-8")
     json.loads(models)
     modules = []

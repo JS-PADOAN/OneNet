@@ -1135,6 +1135,80 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #breeding { padding-block: 12px }
   #roundTools { margin: 2px 0 8px }
 }
+
+#timeChart > .line:first-child { flex-wrap: wrap }
+#comparePopulations, #compareFromReset { color: var(--accent); gap: 5px; font-size: 12px; font-weight: 580 }
+#comparePopulations { margin-left: auto; margin-right: 10px }
+#comparePopulations:hover, #compareFromReset:hover { text-decoration: underline }
+#compareFromReset { margin-top: 6px }
+#populationLab { width: min(96%, 940px); max-height: 94dvh; padding: clamp(14px, 2.4vw, 28px); font-size: 13px }
+#populationLab h2 svg { width: 23px; height: 23px }
+#populationLab .icon { flex: none }
+#populationLab p { text-wrap: pretty; line-height: 1.55 }
+#populationLab small { display: block; font-size: 12px }
+#trialForm {
+  display: grid; grid-template-columns: repeat(2, 1fr) 1.15fr 1.25fr 1.1fr auto;
+  align-items: end; gap: 10px; margin: 20px 0 9px;
+}
+#trialForm label { font-size: 12px; font-weight: 580; min-width: 0 }
+#trialForm input, #trialForm select { display: block; width: 100%; margin-top: 4px; font-size: 14px; height: 37px }
+#startTrial { min-width: 114px; min-height: 37px }
+#populationLab .armA { color: var(--accent) }
+#populationLab .armB { color: var(--secondary) }
+#trialProgress { display: flex; align-items: center; gap: 14px; font-size: 12px; margin: 12px 0; color: var(--soft) }
+#trialBar { flex: 1; min-width: 0; height: 6px; border: 0; border-radius: 6px; overflow: hidden; appearance: none }
+#trialBar::-webkit-progress-bar { background: var(--muted) }
+#trialBar::-webkit-progress-value { background: var(--secondary) }
+#trialTools { flex-wrap: wrap; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line) }
+#trialResults select { font-size: 12px; padding: 6px 7px; background: var(--panel); min-height: 32px }
+#trialPlots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+#trialPlots section { min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 12px }
+#trialPlots .line { flex-wrap: wrap; gap: 4px }
+#trialPlots h3 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 590; letter-spacing: -.025em }
+#trialPlots canvas { height: clamp(130px, 20vh, 185px); cursor: crosshair; touch-action: pan-y }
+.trialValues, #trialCosts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-weight: 580 }
+.trialValues { margin: 12px 0 5px; font-size: 14px }
+.trialValues span { display: flex; align-items: center; gap: 5px }
+.trialValues span::before { content: ''; width: 17px; border-top: 2px solid currentColor }
+.trialValues .armB::before { border-top-style: dashed }
+.trialValues b { margin-left: auto; font-size: 12px; font-weight: 520; color: var(--soft); white-space: pre }
+#trialSlider { width: 100%; display: block; margin: 13px 0 8px }
+#trialCosts { justify-content: space-between }
+#trialInsight { color: var(--soft); font-size: 13px }
+#populationLab details { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 11px }
+#populationLab summary { cursor: pointer; color: var(--secondary); font-weight: 550 }
+@media (max-width: 1050px) {
+  #comparePopulations { order: 1; margin: 0; min-height: 23px }
+}
+@media (max-width: 820px) {
+  #trialForm { grid-template-columns: repeat(3, 1fr) }
+  #trialPlots h3 { font-size: 14px }
+  .trialValues { font-size: 13px; gap: 4px 9px }
+}
+@media (max-width: 720px) {
+  #trialPlots { grid-template-columns: 1fr }
+  #trialPlots section { padding: 9px }
+  #trialPlots canvas { height: 130px }
+  #trialCosts { font-size: 12px }
+  #trialTools { padding-block: 9px }
+  #populationLab h2 { font-size: 18px }
+  #populationLab { padding-block: 10px }
+}
+@media (max-width: 500px) {
+  #timeChart > .line:first-child { gap: 3px }
+  #comparePopulations { width: 100%; justify-content: start }
+  #trialForm { grid-template-columns: 1fr 1fr; gap: 7px 10px; margin-top: 14px }
+  #trialForm input, #trialForm select { height: 33px; margin-top: 2px }
+  #startTrial { min-width: 0; min-height: 33px }
+  #trialResults select { font-size: 11px; padding: 4px; min-height: 27px }
+  #trialPlots h3 { font-size: 13px }
+  #trialTools select { width: 100% }
+  #trialPlots .line select { max-width: 46% }
+  .trialValues { margin-top: 7px; font-size: 12px }
+  .trialValues b { font-size: 11px }
+  .trialValues span::before { width: 12px }
+  #populationLab h2 svg { display: none }
+}
 </style>
 </head>
 <body>
@@ -1387,6 +1461,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
       </div>
       <div id="timeChart">
         <div class="line"><h2><svg><use href="#wave"/></svg>Chronologie</h2>
+          <button id="comparePopulations" class="quiet" aria-haspopup="dialog"><svg><use href="#people"/></svg>Comparer les populations<svg><use href="#arrow"/></svg></button>
           <select id="moments" aria-label="Moments clés"></select>
         </div>
         <div class="curve-key">
@@ -1510,6 +1585,57 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     </div>
     <small id="goalHint">Tu peux continuer sans nouvelle pause automatique pour cette expérience.</small>
   </dialog>
+  <dialog id="populationLab" aria-labelledby="labTitle">
+    <form method="dialog" class="line">
+      <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer deux populations</h2>
+      <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
+    </form>
+    <p>Les deux populations partent de zéro et passent les mêmes examens à chaque génération. Ta chronologie reste intacte.</p>
+    <form id="trialForm">
+      <label class="armA">Effectif A<input type="number" id="sizeA" required></label>
+      <label class="armB">Effectif B<input type="number" id="sizeB" required></label>
+      <label>Génération cible<input type="number" id="trialLimit" min="1" required></label>
+      <label>Graine initiale<input type="number" id="trialSeed" min="0" max="4294967295" required></label>
+      <label>Répétitions<select id="trialRepeats"><option value="1">1 graine</option><option value="3">3 graines</option><option value="5">5 graines</option></select></label>
+      <button class="btn primary" id="startTrial">Comparer</button>
+    </form>
+    <small id="trialConditions"></small>
+    <div id="trialProgress" hidden><label for="trialBar" id="trialStatus"></label><progress id="trialBar" value="0"></progress></div>
+    <div id="trialResults" hidden>
+      <div class="line" id="trialTools">
+        <div class="switch" role="group" aria-label="Base de comparaison">
+          <button id="byGeneration" aria-pressed="true">Même génération</button>
+          <button id="byBudget" aria-pressed="false">À budget égal</button>
+        </div>
+        <select id="trialSample" aria-label="Essai à afficher"></select>
+      </div>
+      <div id="trialPlots">
+        <section>
+          <div class="line"><h3>Validation du champion</h3><select id="trialClass" aria-label="Catégorie de validation"></select></div>
+          <div class="trialValues" id="trialScores"><span class="armA"></span><span class="armB"></span><b></b></div>
+          <canvas id="trialPerformance" aria-label="Réussite des champions de A et B en validation"></canvas>
+        </section>
+        <section>
+          <div class="line"><h3>Diversité génétique</h3>
+            <select id="trialMetric" aria-label="Mesure de diversité"><option value="weights">Poids directs</option><option value="neurons">Neurones cachés</option></select>
+          </div>
+          <div class="trialValues" id="trialDistances"><span class="armA"></span><span class="armB"></span><b></b></div>
+          <canvas id="trialDiversity" aria-label="Diversité des populations A et B"></canvas>
+        </section>
+      </div>
+      <input type="range" min="0" id="trialSlider" aria-label="Point de comparaison">
+      <div id="trialCosts"><span class="armA"></span><span class="armB"></span></div>
+      <p id="trialInsight"></p>
+    </div>
+    <details>
+      <summary>Comment interpréter les écarts ?</summary>
+      <p>Chaque effectif peut aller de 4 à 64. La graine détermine les tirages de départ. Avec trois répétitions, on essaie par exemple les graines 42, 43 et 44 des deux côtés. Observe les essais séparément avant de conclure.</p>
+      <p>À chaque génération, on mesure la réussite du premier au classement sur les images de validation. Le classement repose sur l’examen de sélection. Les écarts indiquent B moins A en points de pourcentage, calculés avant arrondi.</p>
+      <p>On compare toutes les paires d’individus d’une même population. Quelle part de leurs poids directs diffère ? Quelle part des neurones cachés appartient à un seul des deux réseaux ? Les neurones se reconnaissent à leur numéro de naissance.</p>
+      <p>La génération 0 compte dans le coût. À budget égal, seuls les points où le même nombre de réseaux a été évalué des deux côtés sont affichés. Deux réseaux de tailles différentes peuvent demander des temps de calcul différents.</p>
+      <p>Les deux essais utilisent les réglages de reproduction et les corrections en vigueur au lancement dès la génération 0. Si tu as changé ces réglages en cours de route, la chronologie principale peut donc différer. Les essais continuent jusqu’à la génération cible, même après un sans-faute.</p>
+    </details>
+  </dialog>
   <dialog id="diversityDetail" aria-labelledby="diversityTitle">
     <form method="dialog" class="line"><h2 id="diversityTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p id="geneticPairs"></p>
@@ -1540,6 +1666,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <form method="dialog" id="seedForm">
       <label>Individus par génération <input type="number" id="populationSize" step="1" required aria-describedby="sizeHint"></label>
       <small id="sizeHint">De 4 à 64, pour toute l’expérience. Doubler la population double le nombre de réseaux à évaluer et à garder en mémoire.</small>
+      <button id="compareFromReset" type="button" class="quiet" aria-haspopup="dialog">Comparer deux tailles sans redémarrer<svg><use href="#arrow"/></svg></button>
       <label>Graine aléatoire <input type="number" id="evoSeed" min="0" max="4294967295" required></label>
       <p>Garde la même graine pour retrouver les mêmes examens avec les mêmes corrections. Tes dessins seront utilisés dès la génération 0. La reproduction reviendra aux réglages par défaut.</p>
       <div class="actions"><button type="button" class="btn" id="cancelReset" autofocus>Annuler</button>
@@ -1565,6 +1692,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois. Sans copie ni enfant, un individu disparaît de la génération suivante.</p>
     <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>
     <p>La courbe « Diversité » compare les poids directs de toutes les paires d’individus. Ouvre sa légende pour voir aussi les neurones cachés qu’ils ont hérités et comparer un individu au champion. Une diversité élevée signifie que les réseaux diffèrent, même s’ils se trompent tous sur la même image.</p>
+    <p>Dans « Comparer les populations », essaie 12 et 24 individus. À la même génération, qui reconnaît le plus d’images en validation ? Passe à « À budget égal » pour voir ce qui change lorsque les deux populations ont évalué autant de réseaux. Sélectionne ensuite une graine pour vérifier si l’écart se répète.</p>
     <p>Une connexion peu utile dans un réseau peut devenir décisive dans un autre. Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Environ un tiers de la population explore une seule sortie par réseau. On alterne entre un point faible du premier parent et une sortie au hasard. Ils recombinent et modifient uniquement ses poids directs et son biais. Les autres descendants peuvent modifier tout le réseau.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
@@ -3071,9 +3199,11 @@ function rankWeights(members, key) {
   return weights.map(w => w / total)
 }
 
+const DEFAULT_SELECTION = Object.freeze({ uniform: 20, preserve: true })
+
 // Members are in selection order. A copy takes a slot in the next population
 // but never reserves either parent position in a crossover.
-function reproductionPlan(members, { uniform = 20, preserve = true } = {}) {
+function reproductionPlan(members, { uniform = DEFAULT_SELECTION.uniform, preserve = DEFAULT_SELECTION.preserve } = {}) {
   if (!Number.isFinite(uniform) || uniform < 0 || uniform > 100) throw new RangeError('Part uniforme hors limites')
   const n = members.length
   const score = rankWeights(members, m => -m.fitness)
@@ -3474,7 +3604,7 @@ class Evolution {
     const split = courseSplit(data)
     this.validation = { images: split.images, labels: split.labels }
     this.exams = new Exams(split.fit, this.seed, corrections)
-    this.selection = {}
+    this.selection = { ...DEFAULT_SELECTION }
     this.history = []
     this.advance()
   }
@@ -3512,10 +3642,19 @@ class Evolution {
   }
 
   advance() {
-    const index = this.history.length
-    if (index > LAST_GENERATION) return this.history.at(-1)
+    const previous = this.history.at(-1)
+    if (previous?.index === LAST_GENERATION) return previous
+    const generation = this.nextGeneration(previous)
+    this.history.push(generation)
+    return generation
+  }
+
+  // The comparison lab only needs the latest genomes. It uses the same
+  // transition as the main timeline without archiving all the ancestors.
+  nextGeneration(previous) {
+    const index = previous ? previous.index + 1 : 0
     this.training = this.exams.draw(index)
-    const prior = this.history.at(-1)?.members
+    const prior = previous?.members
     const parents = prior?.map(genome)
     const reproduction = prior ? reproductionPlan(prior, this.selection) : null
     const random = this.random, members = [], graphs = []
@@ -3558,9 +3697,7 @@ class Evolution {
     members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const diversity = geneticDiversity(graphs)
-    const generation = { index, members, mean, diversity, personal: this.training.personal, reproduction }
-    this.history.push(generation)
-    return generation
+    return { index, members, mean, diversity, personal: this.training.personal, reproduction }
   }
 }
 
@@ -3597,8 +3734,14 @@ const rateText = n => points(n) + ' %'
 const countText = (n, singular, plural) => n + ' ' + (n === 1 ? singular : plural)
 const classPercent = n => Math.round(n * 100) + ' %'
 
-// Every small chart has the same 0–100 % scale, even at generation zero.
-function validationCurve(canvas, history, index, label, colors, detail, selected) {
+function curveIndex(canvas, clientX, tip) {
+  const rect = canvas.getBoundingClientRect()
+  const fraction = (clientX - rect.left - chartLeft) / (rect.width - chartLeft - chartRight)
+  return Math.round(Math.max(0, Math.min(1, fraction)) * tip)
+}
+
+// All performance and comparison charts have the same 0–100 % scale.
+function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k => 'G' + k) {
   const width = canvas.clientWidth, height = canvas.clientHeight
   if (!width || !height) return
   const ratio = Math.min(2, devicePixelRatio || 1)
@@ -3609,7 +3752,6 @@ function validationCurve(canvas, history, index, label, colors, detail, selected
   const ctx = canvas.getContext('2d')
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
   ctx.clearRect(0, 0, width, height)
-  const tip = history.length - 1
   const left = detail ? chartLeft : 4, right = width - (detail ? chartRight : 4)
   const top = detail ? 12 : 4, bottom = height - (detail ? 24 : 4)
   const x = i => left + (right - left) * i / (tip || 1)
@@ -3634,17 +3776,17 @@ function validationCurve(canvas, history, index, label, colors, detail, selected
     for (let i = 0; i <= steps; i++) {
       const k = Math.round(i * tip / (steps || 1))
       ctx.textAlign = i === 0 ? 'left' : i === steps ? 'right' : 'center'
-      ctx.fillText('G' + k, x(k), height - 5)
+      ctx.fillText(tick(k), x(k), height - 5)
     }
   }
   if (tip) line(x(index), top, x(index), bottom, colors.dim)
-  const series = (value, color, dashed) => {
+  for (const [value, color, dashed] of series) {
     ctx.strokeStyle = ctx.fillStyle = color
     ctx.lineWidth = detail ? 2 : 1.5
     ctx.lineJoin = 'round'
     ctx.setLineDash(dashed ? [5, 3] : [])
     ctx.beginPath()
-    for (let i = 0; i <= tip; i++) ctx.lineTo(x(i), y(value(history[i].members[0])))
+    for (let i = 0; i <= tip; i++) ctx.lineTo(x(i), y(value(i)))
     ctx.stroke()
     ctx.setLineDash([])
     if (!detail && tip) {
@@ -3654,12 +3796,16 @@ function validationCurve(canvas, history, index, label, colors, detail, selected
       ctx.fill()
     }
     ctx.beginPath()
-    ctx.arc(x(index), y(value(history[index].members[0])), detail ? 4.5 : 3, 0, 2 * Math.PI)
+    ctx.arc(x(index), y(value(index)), detail ? 4.5 : 3, 0, 2 * Math.PI)
     ctx.fillStyle = color
     ctx.fill()
   }
-  if (detail) series(m => m.validation, colors.secondary, true)
-  series(m => m.recall[label], selected ? colors.accent : colors.secondary, false)
+}
+
+function validationCurve(canvas, history, index, label, colors, detail, selected) {
+  const series = [[i => history[i].members[0].recall[label], selected ? colors.accent : colors.secondary, false]]
+  if (detail) series.unshift([i => history[i].members[0].validation, colors.secondary, true])
+  drawHistory(canvas, history.length - 1, index, colors, series, detail)
 }
 
 class PerformanceView {
@@ -3672,11 +3818,7 @@ class PerformanceView {
     get('networkView').onclick = () => this.toggle(false)
     get('matrixMember').onchange = e => timeline.seek(timeline.view.index, +e.target.value)
     const chart = get('classCurve')
-    const scrub = e => {
-      const rect = chart.getBoundingClientRect()
-      const fraction = (e.clientX - rect.left - chartLeft) / (rect.width - chartLeft - chartRight)
-      timeline.seek(Math.round(timeline.tip * fraction), 0)
-    }
+    const scrub = e => timeline.seek(curveIndex(chart, e.clientX, timeline.tip), 0)
     chart.onpointerdown = e => {
       if (!e.isPrimary || e.button !== 0) return
       chart.setPointerCapture(e.pointerId)
@@ -4136,6 +4278,285 @@ function setupReproduction(timeline) {
   }
 }
 
+// trials.mjs
+function trialSnapshot(generation) {
+  const { validation, recall } = generation.members[0]
+  return { validation, recall, ...generation.diversity }
+}
+
+function trialMean(samples) {
+  if (samples.length === 1) return samples[0]
+  const mean = read => samples.reduce((sum, s) => sum + read(s), 0) / samples.length
+  return {
+    validation: mean(s => s.validation),
+    recall: samples[0].recall.map((_, i) => mean(s => s.recall[i])),
+    weights: mean(s => s.weights),
+    neurons: mean(s => s.neurons)
+  }
+}
+
+// Two independent populations per seed. The exam stream depends only on
+// dataset, corrections, seed and generation, never on a genetic draw.
+class PopulationTrial {
+  constructor(data, { sizes, seed, repeats, limit }, selection, corrections) {
+    if (sizes.length !== 2 || sizes[0] === sizes[1] ||
+        sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION)) {
+      throw new RangeError('Deux effectifs différents sont nécessaires')
+    }
+    if (!Number.isInteger(limit) || limit < 1 || limit > LAST_GENERATION ||
+        ![1, 3, 5].includes(repeats) || seed !== (seed >>> 0)) throw new RangeError('Essai hors limites')
+    this.data = data
+    this.sizes = sizes.slice()
+    this.limit = limit
+    this.seeds = Array.from({ length: repeats }, (_, i) => (seed + i) >>> 0)
+    this.selection = { ...selection }
+    this.corrections = corrections.slice()
+    this.history = []
+    this.runs = []
+    this.cursor = 0
+
+    // Whole generations only. At each multiple of the LCM, both populations
+    // have evaluated exactly the same number of networks, including founders.
+    const gcd = (a, b) => b ? gcd(b, a % b) : a
+    this.batch = sizes[0] * sizes[1] / gcd(...sizes)
+  }
+
+  get done() { return this.history.length > this.limit }
+
+  // At most one population per step so the browser can pause between draws.
+  // Publish a generation only once every seed and both sizes have reached it.
+  step() {
+    if (this.done) return
+    const slot = this.cursor++, side = slot % 2, seedIndex = Math.floor(slot / 2)
+    if (!this.runs[slot]) {
+      const run = new Evolution(this.data, this.seeds[seedIndex], this.corrections, this.sizes[side])
+      run.selection = this.selection
+      this.runs[slot] = { run, last: run.history[0] }
+    } else {
+      const state = this.runs[slot]
+      state.last = state.run.nextGeneration(state.last)
+    }
+    if (this.cursor < this.seeds.length * 2) return
+    const samples = this.seeds.map((_, i) => this.sizes.map((_, j) => trialSnapshot(this.runs[2 * i + j].last)))
+    const average = this.sizes.map((_, j) => trialMean(samples.map(pair => pair[j])))
+    this.history.push([average, ...samples])
+    this.cursor = 0
+    if (this.done) this.runs = []
+  }
+
+  // Each position gives the two generation indices that can be compared.
+  positions(equalBudget) {
+    const n = this.history.length
+    if (!equalBudget) return Array.from({ length: n }, (_, i) => [i, i])
+    const count = Math.floor(n * Math.min(...this.sizes) / this.batch)
+    return Array.from({ length: count }, (_, i) => this.sizes.map(size => (i + 1) * this.batch / size - 1))
+  }
+}
+
+// comparison.mjs
+function setupComparison(timeline) {
+  const { get } = timeline
+  const dialog = get('populationLab'), form = get('trialForm')
+  const a = get('sizeA'), b = get('sizeB'), seed = get('trialSeed'), limit = get('trialLimit')
+  const repeats = get('trialRepeats'), start = get('startTrial')
+  const grade = get('trialClass'), metric = get('trialMetric'), sample = get('trialSample')
+  const slider = get('trialSlider'), equal = get('byBudget')
+  const fields = [a, b, seed, limit, repeats]
+  const number = n => n.toLocaleString('fr-FR')
+  let trial, frame, lastPaint, budget, positions
+
+  for (const input of [a, b]) {
+    input.min = MIN_POPULATION
+    input.max = MAX_POPULATION
+  }
+  limit.max = LAST_GENERATION
+  function settings() {
+    return { sizes: [+a.value, +b.value], seed: +seed.value, limit: +limit.value, repeats: +repeats.value }
+  }
+
+  function sameSettings() {
+    return trial && trial.sizes[0] === +a.value && trial.sizes[1] === +b.value &&
+      trial.seeds[0] === +seed.value && trial.seeds.length === +repeats.value && trial.limit === +limit.value
+  }
+
+  function controls() {
+    const running = frame != null
+    for (const field of fields) field.disabled = running
+    b.setCustomValidity(a.value && +a.value === +b.value ? 'Choisis deux effectifs différents.' : '')
+    start.textContent = running ? 'Pause' : !sameSettings() ? 'Comparer' : trial.done ? 'Terminé' : 'Reprendre'
+    start.disabled = !running && sameSettings() && trial.done
+    get('trialProgress').hidden = !trial
+    if (!trial) return
+    const n = trial.history.length
+    get('trialBar').value = n / (trial.limit + 1)
+    get('trialStatus').textContent = (!sameSettings() ? 'Essai précédent' : running ? 'Calcul' : trial.done ? 'Terminé' : 'En pause') +
+      ' · ' + (n ? 'G' + (n - 1) : 'Départ') + ' / G' + trial.limit
+  }
+
+  function render() {
+    if (!dialog.open || !trial?.history.length) return
+    const tip = positions.length - 1, index = +slider.value
+    const times = positions[index], colors = palette()
+    const sampleIndex = +sample.value
+    const tick = i => budget ? number((i + 1) * trial.batch) : 'G' + i
+    const plot = (canvas, values, read) => {
+      const current = trial.sizes.map((_, side) => {
+        const value = i => read(trial.history[positions[i][side]][sampleIndex][side])
+        const v = value(index)
+        values.children[side].textContent = (side ? 'B · ' : 'A · ') + rateText(v)
+        return value
+      })
+      const delta = current[1](index) - current[0](index)
+      const sign = Math.abs(delta) < .0005 ? '' : delta < 0 ? '−' : '+'
+      values.lastElementChild.textContent = 'B − A = ' + sign + points(Math.abs(delta)) + (Math.abs(delta) >= .02 ? ' pts' : ' pt')
+      drawHistory(canvas, tip, index, colors, [[current[0], colors.accent, false], [current[1], colors.secondary, true]], true, tick)
+    }
+    plot(get('trialPerformance'), get('trialScores'), m => grade.value === 'all' ? m.validation : m.recall[+grade.value])
+    plot(get('trialDiversity'), get('trialDistances'), m => m[metric.value])
+    trial.sizes.forEach((size, side) => {
+      const count = (times[side] + 1) * size
+      get('trialCosts').children[side].textContent = (side ? 'B' : 'A') + ' · ' + size +
+        ' individus · G' + times[side] + ' · ' + number(count) + ' évaluations'
+    })
+    slider.setAttribute('aria-valuetext', budget ? tick(index) + ' réseaux évalués par population' : 'Génération ' + index)
+    const cost = budget ? 'Chaque point compare un même nombre de réseaux évalués, fondateurs compris.' :
+      'Une grande population teste plus de réseaux par génération.'
+    const hint = equal.disabled ? ' Atteins G' + (trial.batch / Math.min(...trial.sizes) - 1) + ' pour comparer à budget égal.' :
+      trial.seeds.length === 1 ? ' Répète l’essai sur plusieurs graines pour mesurer l’effet du hasard.' :
+      sampleIndex ? ' Compare avec les autres graines pour voir si le résultat se répète.' :
+      ' Les courbes montrent la moyenne des ' + trial.seeds.length + ' essais. Les coûts sont indiqués par essai.'
+    get('trialInsight').textContent = cost + hint
+  }
+
+  function updatePlots() {
+    controls()
+    get('trialResults').hidden = !trial?.history.length
+    if (!trial?.history.length) return
+    equal.disabled = trial.history.length * Math.min(...trial.sizes) < trial.batch
+    if (equal.disabled) budget = false
+    equal.setAttribute('aria-pressed', budget)
+    get('byGeneration').setAttribute('aria-pressed', !budget)
+    positions = trial.positions(budget)
+    // Set the new bound first, or a range input clamps to the previous frame.
+    slider.max = positions.length - 1
+    slider.value = slider.max
+    slider.disabled = positions.length < 2
+    render()
+  }
+
+  function pause() {
+    if (frame == null) return
+    cancelAnimationFrame(frame)
+    frame = null
+    updatePlots()
+  }
+
+  function tick() {
+    if (!dialog.open) return pause()
+    const began = performance.now()
+    do { trial.step() } while (!trial.done && performance.now() - began < 12)
+    if (trial.done) frame = null
+    else frame = requestAnimationFrame(tick)
+    if (trial.done || began - lastPaint > 100) {
+      lastPaint = began
+      updatePlots()
+    }
+  }
+
+  function prepareSeries() {
+    budget = false
+    metric.value = 'weights'
+    grade.value = 'all'
+    sample.replaceChildren()
+    if (trial) {
+      if (trial.seeds.length > 1) sample.add(new Option('Moyenne des ' + trial.seeds.length + ' essais', 0))
+      trial.seeds.forEach((s, i) => sample.add(new Option('Graine ' + s, i + 1)))
+    }
+    sample.disabled = sample.length < 2
+    updatePlots()
+  }
+
+  function open(suggested) {
+    timeline.stop()
+    const { view, dataset } = timeline
+    const { population, selection } = view.run
+    const { uniform, preserve } = selection
+    const corrections = view.book.items
+    // A changed protocol starts a fresh comparison. Never continue a paused
+    // trial with a different set of drawings or a different selection rule.
+    trial = view.trial
+    if (trial && (trial.selection.uniform !== uniform || trial.selection.preserve !== preserve ||
+        corrections.length !== trial.corrections.length || corrections.some((item, i) => item !== trial.corrections[i]))) {
+      view.trial = trial = null
+    }
+    a.value = trial?.sizes[0] ?? population
+    b.value = trial?.sizes[1] ?? (population <= MAX_POPULATION / 2 ? population * 2 : Math.floor(population / 2))
+    seed.value = trial?.seeds[0] ?? view.run.seed
+    limit.value = trial?.limit ?? 100
+    repeats.value = trial?.seeds.length ?? 3
+    if (suggested && suggested !== population) {
+      a.value = population
+      b.value = suggested
+    }
+    grade.replaceChildren(new Option('Ensemble', 'all'), ...dataset.classes.map((name, i) => new Option(name, i)))
+    get('trialConditions').textContent = dataset.name + ' · 4 à 64 individus · Part uniforme ' + uniform +
+      ' % · Copies ' + (preserve ? 'activées' : 'désactivées') + ' · ' +
+      (corrections.length ? countText(corrections.length, 'correction', 'corrections') : 'Aucune correction')
+    dialog.showModal()
+    prepareSeries()
+    dialog.scrollTop = 0
+  }
+
+  get('comparePopulations').onclick = () => open()
+  get('compareFromReset').onclick = () => {
+    const size = get('populationSize')
+    get('resetEvo').close()
+    open(size.validity.valid ? +size.value : null)
+  }
+  dialog.onclose = () => {
+    pause()
+    trial = positions = null
+  }
+  form.oninput = controls
+  form.onsubmit = e => {
+    e.preventDefault()
+    if (frame != null) return pause()
+    if (!sameSettings()) {
+      const { view, dataset } = timeline
+      view.trial = trial = new PopulationTrial(dataset, settings(), view.run.selection, view.book.items)
+      prepareSeries()
+    }
+    lastPaint = -Infinity
+    frame = requestAnimationFrame(tick)
+    controls()
+  }
+  get('byGeneration').onclick = () => { budget = false; updatePlots() }
+  equal.onclick = () => { budget = true; updatePlots() }
+  sample.onchange = metric.onchange = grade.onchange = render
+  slider.onpointerdown = pause
+  slider.oninput = () => {
+    const position = slider.value
+    pause()
+    slider.value = position
+    render()
+  }
+  const observer = new ResizeObserver(render)
+  for (const canvas of [get('trialPerformance'), get('trialDiversity')]) {
+    observer.observe(canvas)
+    const scrub = e => {
+      slider.value = curveIndex(canvas, e.clientX, +slider.max)
+      render()
+    }
+    canvas.onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return
+      pause()
+      canvas.setPointerCapture(e.pointerId)
+      scrub(e)
+    }
+    canvas.onpointermove = e => { if (canvas.hasPointerCapture(e.pointerId)) scrub(e) }
+  }
+}
+
 // timeline.mjs
 function recordMilestones(view, generation) {
   const { members, index } = generation
@@ -4178,6 +4599,7 @@ class Timeline {
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
     setupReproduction(this)
+    setupComparison(this)
     get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
     get('genBack').onclick = () => this.seek(this.view.index - 1)
     get('genNext').onclick = () => { this.stop(); this.move(); this.refresh() }
@@ -4254,7 +4676,8 @@ class Timeline {
       this.stop()
       size.value = this.view.run.population
       get('evoSeed').value = this.view.run.seed
-      get('resetInfo').textContent = 'Cette action remplacera les générations 0 à ' + this.tip + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
+      const history = this.tip ? 'les générations 0 à ' + this.tip : 'la génération initiale'
+      get('resetInfo').textContent = 'Cette action remplacera ' + history + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
       get('resetEvo').showModal()
     }
     get('cancelReset').onclick = () => get('resetEvo').close()

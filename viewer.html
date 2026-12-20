@@ -258,6 +258,7 @@
       </div>
       <div id="timeChart">
         <div class="line"><h2><svg><use href="#wave"/></svg>Chronologie</h2>
+          <button id="comparePopulations" class="quiet" aria-haspopup="dialog"><svg><use href="#people"/></svg>Comparer les populations<svg><use href="#arrow"/></svg></button>
           <select id="moments" aria-label="Moments clés"></select>
         </div>
         <div class="curve-key">
@@ -381,6 +382,57 @@
     </div>
     <small id="goalHint">Tu peux continuer sans nouvelle pause automatique pour cette expérience.</small>
   </dialog>
+  <dialog id="populationLab" aria-labelledby="labTitle">
+    <form method="dialog" class="line">
+      <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer deux populations</h2>
+      <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
+    </form>
+    <p>Les deux populations partent de zéro et passent les mêmes examens à chaque génération. Ta chronologie reste intacte.</p>
+    <form id="trialForm">
+      <label class="armA">Effectif A<input type="number" id="sizeA" required></label>
+      <label class="armB">Effectif B<input type="number" id="sizeB" required></label>
+      <label>Génération cible<input type="number" id="trialLimit" min="1" required></label>
+      <label>Graine initiale<input type="number" id="trialSeed" min="0" max="4294967295" required></label>
+      <label>Répétitions<select id="trialRepeats"><option value="1">1 graine</option><option value="3">3 graines</option><option value="5">5 graines</option></select></label>
+      <button class="btn primary" id="startTrial">Comparer</button>
+    </form>
+    <small id="trialConditions"></small>
+    <div id="trialProgress" hidden><label for="trialBar" id="trialStatus"></label><progress id="trialBar" value="0"></progress></div>
+    <div id="trialResults" hidden>
+      <div class="line" id="trialTools">
+        <div class="switch" role="group" aria-label="Base de comparaison">
+          <button id="byGeneration" aria-pressed="true">Même génération</button>
+          <button id="byBudget" aria-pressed="false">À budget égal</button>
+        </div>
+        <select id="trialSample" aria-label="Essai à afficher"></select>
+      </div>
+      <div id="trialPlots">
+        <section>
+          <div class="line"><h3>Validation du champion</h3><select id="trialClass" aria-label="Catégorie de validation"></select></div>
+          <div class="trialValues" id="trialScores"><span class="armA"></span><span class="armB"></span><b></b></div>
+          <canvas id="trialPerformance" aria-label="Réussite des champions de A et B en validation"></canvas>
+        </section>
+        <section>
+          <div class="line"><h3>Diversité génétique</h3>
+            <select id="trialMetric" aria-label="Mesure de diversité"><option value="weights">Poids directs</option><option value="neurons">Neurones cachés</option></select>
+          </div>
+          <div class="trialValues" id="trialDistances"><span class="armA"></span><span class="armB"></span><b></b></div>
+          <canvas id="trialDiversity" aria-label="Diversité des populations A et B"></canvas>
+        </section>
+      </div>
+      <input type="range" min="0" id="trialSlider" aria-label="Point de comparaison">
+      <div id="trialCosts"><span class="armA"></span><span class="armB"></span></div>
+      <p id="trialInsight"></p>
+    </div>
+    <details>
+      <summary>Comment interpréter les écarts ?</summary>
+      <p>Chaque effectif peut aller de 4 à 64. La graine détermine les tirages de départ. Avec trois répétitions, on essaie par exemple les graines 42, 43 et 44 des deux côtés. Observe les essais séparément avant de conclure.</p>
+      <p>À chaque génération, on mesure la réussite du premier au classement sur les images de validation. Le classement repose sur l’examen de sélection. Les écarts indiquent B moins A en points de pourcentage, calculés avant arrondi.</p>
+      <p>On compare toutes les paires d’individus d’une même population. Quelle part de leurs poids directs diffère ? Quelle part des neurones cachés appartient à un seul des deux réseaux ? Les neurones se reconnaissent à leur numéro de naissance.</p>
+      <p>La génération 0 compte dans le coût. À budget égal, seuls les points où le même nombre de réseaux a été évalué des deux côtés sont affichés. Deux réseaux de tailles différentes peuvent demander des temps de calcul différents.</p>
+      <p>Les deux essais utilisent les réglages de reproduction et les corrections en vigueur au lancement dès la génération 0. Si tu as changé ces réglages en cours de route, la chronologie principale peut donc différer. Les essais continuent jusqu’à la génération cible, même après un sans-faute.</p>
+    </details>
+  </dialog>
   <dialog id="diversityDetail" aria-labelledby="diversityTitle">
     <form method="dialog" class="line"><h2 id="diversityTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p id="geneticPairs"></p>
@@ -411,6 +463,7 @@
     <form method="dialog" id="seedForm">
       <label>Individus par génération <input type="number" id="populationSize" step="1" required aria-describedby="sizeHint"></label>
       <small id="sizeHint">De 4 à 64, pour toute l’expérience. Doubler la population double le nombre de réseaux à évaluer et à garder en mémoire.</small>
+      <button id="compareFromReset" type="button" class="quiet" aria-haspopup="dialog">Comparer deux tailles sans redémarrer<svg><use href="#arrow"/></svg></button>
       <label>Graine aléatoire <input type="number" id="evoSeed" min="0" max="4294967295" required></label>
       <p>Garde la même graine pour retrouver les mêmes examens avec les mêmes corrections. Tes dessins seront utilisés dès la génération 0. La reproduction reviendra aux réglages par défaut.</p>
       <div class="actions"><button type="button" class="btn" id="cancelReset" autofocus>Annuler</button>
@@ -436,6 +489,7 @@
     <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois. Sans copie ni enfant, un individu disparaît de la génération suivante.</p>
     <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>
     <p>La courbe « Diversité » compare les poids directs de toutes les paires d’individus. Ouvre sa légende pour voir aussi les neurones cachés qu’ils ont hérités et comparer un individu au champion. Une diversité élevée signifie que les réseaux diffèrent, même s’ils se trompent tous sur la même image.</p>
+    <p>Dans « Comparer les populations », essaie 12 et 24 individus. À la même génération, qui reconnaît le plus d’images en validation ? Passe à « À budget égal » pour voir ce qui change lorsque les deux populations ont évalué autant de réseaux. Sélectionne ensuite une graine pour vérifier si l’écart se répète.</p>
     <p>Une connexion peu utile dans un réseau peut devenir décisive dans un autre. Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Environ un tiers de la population explore une seule sortie par réseau. On alterne entre un point faible du premier parent et une sortie au hasard. Ils recombinent et modifient uniquement ses poids directs et son biais. Les autres descendants peuvent modifier tout le réseau.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>

@@ -8,8 +8,14 @@ export const rateText = n => points(n) + ' %'
 export const countText = (n, singular, plural) => n + ' ' + (n === 1 ? singular : plural)
 const classPercent = n => Math.round(n * 100) + ' %'
 
-// Every small chart has the same 0–100 % scale, even at generation zero.
-function validationCurve(canvas, history, index, label, colors, detail, selected) {
+export function curveIndex(canvas, clientX, tip) {
+  const rect = canvas.getBoundingClientRect()
+  const fraction = (clientX - rect.left - chartLeft) / (rect.width - chartLeft - chartRight)
+  return Math.round(Math.max(0, Math.min(1, fraction)) * tip)
+}
+
+// All performance and comparison charts have the same 0–100 % scale.
+export function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k => 'G' + k) {
   const width = canvas.clientWidth, height = canvas.clientHeight
   if (!width || !height) return
   const ratio = Math.min(2, devicePixelRatio || 1)
@@ -20,7 +26,6 @@ function validationCurve(canvas, history, index, label, colors, detail, selected
   const ctx = canvas.getContext('2d')
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
   ctx.clearRect(0, 0, width, height)
-  const tip = history.length - 1
   const left = detail ? chartLeft : 4, right = width - (detail ? chartRight : 4)
   const top = detail ? 12 : 4, bottom = height - (detail ? 24 : 4)
   const x = i => left + (right - left) * i / (tip || 1)
@@ -45,17 +50,17 @@ function validationCurve(canvas, history, index, label, colors, detail, selected
     for (let i = 0; i <= steps; i++) {
       const k = Math.round(i * tip / (steps || 1))
       ctx.textAlign = i === 0 ? 'left' : i === steps ? 'right' : 'center'
-      ctx.fillText('G' + k, x(k), height - 5)
+      ctx.fillText(tick(k), x(k), height - 5)
     }
   }
   if (tip) line(x(index), top, x(index), bottom, colors.dim)
-  const series = (value, color, dashed) => {
+  for (const [value, color, dashed] of series) {
     ctx.strokeStyle = ctx.fillStyle = color
     ctx.lineWidth = detail ? 2 : 1.5
     ctx.lineJoin = 'round'
     ctx.setLineDash(dashed ? [5, 3] : [])
     ctx.beginPath()
-    for (let i = 0; i <= tip; i++) ctx.lineTo(x(i), y(value(history[i].members[0])))
+    for (let i = 0; i <= tip; i++) ctx.lineTo(x(i), y(value(i)))
     ctx.stroke()
     ctx.setLineDash([])
     if (!detail && tip) {
@@ -65,12 +70,16 @@ function validationCurve(canvas, history, index, label, colors, detail, selected
       ctx.fill()
     }
     ctx.beginPath()
-    ctx.arc(x(index), y(value(history[index].members[0])), detail ? 4.5 : 3, 0, 2 * Math.PI)
+    ctx.arc(x(index), y(value(index)), detail ? 4.5 : 3, 0, 2 * Math.PI)
     ctx.fillStyle = color
     ctx.fill()
   }
-  if (detail) series(m => m.validation, colors.secondary, true)
-  series(m => m.recall[label], selected ? colors.accent : colors.secondary, false)
+}
+
+function validationCurve(canvas, history, index, label, colors, detail, selected) {
+  const series = [[i => history[i].members[0].recall[label], selected ? colors.accent : colors.secondary, false]]
+  if (detail) series.unshift([i => history[i].members[0].validation, colors.secondary, true])
+  drawHistory(canvas, history.length - 1, index, colors, series, detail)
 }
 
 export class PerformanceView {
@@ -83,11 +92,7 @@ export class PerformanceView {
     get('networkView').onclick = () => this.toggle(false)
     get('matrixMember').onchange = e => timeline.seek(timeline.view.index, +e.target.value)
     const chart = get('classCurve')
-    const scrub = e => {
-      const rect = chart.getBoundingClientRect()
-      const fraction = (e.clientX - rect.left - chartLeft) / (rect.width - chartLeft - chartRight)
-      timeline.seek(Math.round(timeline.tip * fraction), 0)
-    }
+    const scrub = e => timeline.seek(curveIndex(chart, e.clientX, timeline.tip), 0)
     chart.onpointerdown = e => {
       if (!e.isPrimary || e.button !== 0) return
       chart.setPointerCapture(e.pointerId)
