@@ -30,6 +30,16 @@ Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, ch
 - La **Matrice de confusion** porte sur l’individu sélectionné dans la liste. Les courbes à côté restent celles des champions. La ligne 8 et la colonne 1 indiquent combien de 8 ont été lus comme des 1. Choisissez une case, puis une vignette pour ouvrir l’image dans le réseau et examiner sa prédiction. La diagonale regroupe les bonnes réponses.
 - Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. La reproduction à l’identique suppose la même graine, les mêmes réglages de reproduction et les mêmes corrections aux mêmes générations.
 
+### Arrêt automatique et bilan
+
+L’**arrêt automatique**, activé par défaut, met l’évolution en pause la première fois que le champion d’une génération reconnaît toutes les images de sélection **et** de validation. Même **+100** s’arrête à cette génération. Le bilan évalue ensuite ce réseau sur les images du test indépendant. Ce dernier résultat n’influence ni le classement ni l’arrêt.
+
+Essayez **Formes géométriques** avec la graine 42, les réglages initiaux et aucune correction. Dans **Moments clés**, le premier 100 % en validation arrive en G16. Le champion reconnaît alors 75 images sur 75 en validation, mais seulement 186 sur 192 en sélection. En G24, le champion n° 291 réussit les deux épreuves. Avec la graine 43, le premier double sans-faute arrive en G98 et le réseau se trompe encore sur une des 120 images du test.
+
+**Explorer le champion** ouvre son réseau. **Continuer l’évolution** repart de la génération la plus récente, sans nouvelle pause automatique pour cette expérience. Le bouton **Bilan** et le repère **Objectif atteint** permettent de retrouver le premier champion qui a réussi les deux épreuves, même si ses descendants régressent. Le bilan reste disponible jusqu’au rechargement ou au remplacement de l’expérience.
+
+Décochez **Arrêt auto** sous les commandes de lecture pour poursuivre sans interruption. Le champion et son bilan restent accessibles. Le navigateur mémorise ce réglage pour tous les jeux si le stockage local est disponible.
+
 ### Corriger une prédiction
 
 Dans **Neuroévolution → Réseau → Dessiner**, tracez votre chiffre, choisissez **Indiquer la bonne réponse** et enregistrez la cible. Vous pouvez aussi confirmer une prédiction juste. Le bouton reste désactivé sur les exemples fournis. Le dessin entre dans le prochain examen à générer, même si vous êtes en train de revoir le passé. À la génération 1 000, démarrez une nouvelle expérience pour l’utiliser. Cette correction agit sur la sélection des descendants. Elle laisse les génomes déjà évalués, le modèle de référence, le cours et la validation intacts.
@@ -58,7 +68,7 @@ Quatre descendants par génération expérimentent un **croisement ciblé**. Deu
 
 Les mutations modifient les poids et les biais, coupent ou rétablissent des liens, ou changent le graphe. Un nouveau neurone peut scinder une connexion existante et acquérir d’autres entrées et sorties. Le cercle autour d’un neurone caché indique sa naissance. Les branches sans chemin entre l’entrée et la sortie sont retirées. Pour préserver la lisibilité, le graphe est limité à 24 neurones cachés sur 5 niveaux. Aucune largeur n’est imposée à un niveau.
 
-La validation utilise les 25 autres images par classe du découpage du cours. Elle n’intervient jamais dans la sélection. Les exemples du test final sont réservés à l’exploration manuelle. Une lignée peut améliorer son classement sans progresser en validation. Les scores ne sont pas directement comparables à ceux du modèle de référence, entraîné et évalué sur d’autres partitions.
+La validation utilise les 25 autres images par classe du découpage du cours. Elle n’intervient jamais dans la sélection. Les exemples du test final servent à l’exploration manuelle et au bilan du champion. Une lignée peut améliorer son classement sans progresser en validation. Les scores ne sont pas directement comparables à ceux du modèle de référence, entraîné et évalué sur d’autres partitions.
 
 ## Première expérience dans Exploration
 
@@ -129,6 +139,7 @@ npx --yes --package @playwright/cli playwright-cli open http://127.0.0.1:8726/Di
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/browser.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/course.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/timeline.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/goal.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/reproduction.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/performance.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/corrections.js

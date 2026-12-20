@@ -1,5 +1,6 @@
-import { Evolution, LAST_GENERATION, POPULATION, classifyInheritance } from './evolution.mjs'
-import { palette } from './themes.mjs'
+import { Evolution, LAST_GENERATION, POPULATION, assess, classifyInheritance } from './evolution.mjs'
+import { normalize } from './network.mjs'
+import { palette, recall, remember } from './themes.mjs'
 import { PER_CLASS } from './exams.mjs'
 import { PerformanceView, points, rateText, countText } from './performance.mjs'
 import { CorrectionBook } from './corrections.mjs'
@@ -59,6 +60,23 @@ export class Timeline {
     get('genNext').onclick = () => { this.stop(); this.move(); this.refresh() }
     get('genTen').onclick = () => this.play(10)
     get('genHundred').onclick = () => this.play(100)
+    const autoStop = get('autoStop')
+    autoStop.checked = recall('autoStop', true) !== false
+    autoStop.onchange = () => remember('autoStop', autoStop.checked)
+    get('reviewGoal').onclick = () => this.showGoal()
+    get('exploreGoal').onclick = () => {
+      get('goalDialog').close()
+      document.body.classList.remove('try-input')
+      this.seek(this.view.goal.index, 0)
+      this.performance.toggle(false)
+      get('networkView').focus()
+    }
+    get('continueGoal').onclick = () => {
+      get('goalDialog').close()
+      this.seek(this.tip, 0)
+      this.play()
+      get('genPlay').focus()
+    }
     get('rewind').onclick = () => this.seek(0)
     get('present').onclick = () => this.seek(this.tip)
     get('leader').onclick = () => this.seek(this.view.index, 0)
@@ -122,6 +140,28 @@ export class Timeline {
   get tip() { return this.view.run.history.length - 1 }
   get generation() { return this.view.run.history[this.view.index] }
   get member() { return this.generation.members[this.view.rank] }
+
+  showGoal() {
+    this.stop()
+    const { get, view, dataset } = this
+    const { index, members } = view.goal
+    const champion = members[0]
+    // Only consult the held-out test once the champion has already been saved.
+    view.testAccuracy ??= assess(champion, { images: dataset.samples.map(normalize), labels: dataset.labels }).accuracy
+    const result = (id, rate, count) => {
+      get(id).querySelector('strong').textContent = Math.round(rate * count) + ' / ' + count
+      get(id).querySelector('span').textContent = rate === 1 ? '100 %' : rateText(rate)
+    }
+    get('goalChampion').textContent = 'Champion #' + champion.id + ' · ' + dataset.name
+    get('goalGeneration').textContent = index
+    result('goalSelection', champion.accuracy, PER_CLASS * champion.outputs)
+    result('goalValidation', champion.validation, view.run.validation.images.length)
+    result('goalTest', view.testAccuracy, dataset.labels.length)
+    get('continueGoal').hidden = get('goalHint').hidden = this.tip === LAST_GENERATION
+    get('continueGoal').querySelector('span').textContent = index === this.tip ?
+      'Continuer l’évolution' : 'Continuer depuis G' + this.tip
+    get('goalDialog').showModal()
+  }
 
   load(dataset) {
     this.stop()
@@ -231,11 +271,22 @@ export class Timeline {
       select.replaceChildren(new Option('Moments clés', ''))
       select.options[0].disabled = true
       for (const [label, [at]] of this.view.moments) select.add(new Option('G' + at + ' · ' + label, label))
+      const { goal } = this.view
+      get('reviewGoal').hidden = !goal
+      if (goal) get('reviewGoal').querySelector('span').textContent = 'Bilan · G' + goal.index
     }
     select.selectedIndex = 0
     this.performance.refresh()
     this.plot()
     this.repaint()
+    // All ways of advancing, including a manual draw, pass here before the next frame.
+    if (this.view.goal && !this.view.goalHandled) {
+      this.view.goalHandled = true
+      if (get('autoStop').checked) {
+        get('breeding').close()
+        this.showGoal()
+      }
+    }
   }
 
   inheritance(graph) {

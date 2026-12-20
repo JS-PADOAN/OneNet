@@ -3,7 +3,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 .evolving .records { display: none !important }
 #evolution svg { width: 20px; height: 20px }
 #evolution { white-space: nowrap }
-.evolving .intro { padding: clamp(18px, 2.8vh, 30px) 0 }
+.evolving .intro { padding: clamp(14px, 2vh, 24px) 0 }
 #generationTitle {
   font: 520 clamp(31px, 2.7vw, 46px)/1.12 Georgia, 'Times New Roman', serif;
   letter-spacing: -.045em;
@@ -12,6 +12,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 .evolving .intro h1 { font-size: 14px; letter-spacing: 0; color: var(--dim); margin-top: 7px; font-weight: 500 }
 .evolving .intro h1 label { gap: 6px }
 .evolving .intro h1 svg { width: 15px; height: 15px }
+#evoControls { display: flex; flex-direction: column; gap: 5px }
 #timeControls { gap: 7px }
 #timeControls .btn { padding-inline: 13px }
 #timeControls .btn:not(.primary) { min-width: 39px }
@@ -19,6 +20,54 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 #genSpeed { height: 40px; font-weight: 550; font-size: 13px; padding: 5px 8px; background: var(--panel); border-color: var(--line) }
 #timeControls #newRun { background: transparent; color: var(--dim); margin-right: 7px; border: 0 }
 #timeControls #newRun:hover { background: var(--muted) }
+#goalSettings, #goalSettings label { display: flex; align-items: center }
+#goalSettings { justify-content: flex-end; gap: 16px; font-size: 12px; color: var(--dim) }
+#goalSettings label { gap: 7px; cursor: pointer; min-height: 26px; text-wrap: pretty }
+#goalSettings label:hover { color: var(--ink) }
+#autoStop { width: 15px; height: 15px; flex: none; cursor: pointer }
+#reviewGoal { flex: none; color: var(--secondary); min-height: 26px; font-weight: 600; gap: 5px }
+#reviewGoal svg { width: 16px; height: 16px }
+#reviewGoal:hover { text-decoration: underline }
+#goalDialog { width: min(94%, 548px); padding: clamp(16px, 3vw, 28px); padding-top: 16px }
+#goalDialog .line strong {
+  display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--secondary);
+}
+#goalTitle {
+  display: block; font: 520 clamp(24px, 4vw, 30px)/1.15 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.04em; margin: 8px 0 20px; text-wrap: balance;
+}
+#goalTitle em { color: var(--accent) }
+#goalScores {
+  grid-template-columns: repeat(3, 1fr); gap: 0; text-align: center;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+}
+#goalScores div { padding: 14px 6px }
+#goalScores div + div { border-left: 1px solid var(--line) }
+#goalScores dt { color: var(--soft); font-size: 13px; font-weight: 550 }
+#goalScores dd { display: grid; text-align: center; margin-top: 5px; gap: 3px }
+#goalScores strong { font-size: 21px; font-weight: 620; letter-spacing: -.035em }
+#goalScores span { font-size: 13px; font-weight: 600; color: var(--secondary) }
+#goalDialog p { margin: 16px 0 21px; text-wrap: pretty }
+#goalDialog .btn { flex: 1 }
+#goalHint { display: block; margin-top: 12px; font-size: 12px; text-align: center; text-wrap: balance }
+@media (max-width: 980px) {
+  #evoControls { width: 100% }
+}
+@media (max-width: 530px) {
+  #goalSettings { flex-direction: row-reverse; gap: 10px; justify-content: space-between }
+  #goalSettings label { font-size: 11px }
+  #goalDialog .actions { flex-direction: column; gap: 8px }
+  #goalDialog .btn { width: 100% }
+  #goalScores { display: block }
+  #goalScores div, #goalScores dd { display: flex; justify-content: space-between; align-items: baseline }
+  #goalScores div { padding: 11px 9px }
+  #goalScores div + div { border-left: none; border-top: 1px solid var(--line) }
+  #goalScores dd { margin: 0; flex: none; gap: 8px }
+  #goalScores strong { font-size: 14px }
+  #goalScores dt, #goalScores span { font-size: 12px }
+  #goalScores span { min-width: 46px; text-align: right }
+  #goalDialog p { font-size: 13px }
+}
 #population { min-width: 0 }
 #tryDrawing, #leader { color: var(--accent); min-height: 28px }
 #leader:disabled { display: none }
