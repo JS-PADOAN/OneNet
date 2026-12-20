@@ -1,8 +1,11 @@
 import { Evolution, LAST_GENERATION, MIN_POPULATION, MAX_POPULATION } from './evolution.mjs'
+import { resolutions } from './images.mjs'
+import { PER_CLASS } from './exams.mjs'
 
 function trialSnapshot(generation) {
-  const { validation, recall } = generation.members[0]
-  return { validation, recall, ...generation.diversity }
+  const { validation, recall, connections } = generation.members[0]
+  const { index, spent } = generation
+  return { validation, recall, connections, index, spent, ...generation.diversity }
 }
 
 function trialMean(samples) {
@@ -11,65 +14,135 @@ function trialMean(samples) {
   return {
     validation: mean(s => s.validation),
     recall: samples[0].recall.map((_, i) => mean(s => s.recall[i])),
-    weights: mean(s => s.weights),
-    neurons: mean(s => s.neurons)
+    weights: mean(s => s.weights), neurons: mean(s => s.neurons),
+    connections: mean(s => s.connections), spent: mean(s => s.spent),
+    index: Math.min(...samples.map(s => s.index)),
+    lastIndex: Math.max(...samples.map(s => s.index))
   }
 }
 
-// Two independent populations per seed. The exam stream depends only on
-// dataset, corrections, seed and generation, never on a genetic draw.
+export function founderCost(data, population, side) {
+  return population * side ** 2 * data.classes.length ** 2 * (PER_CLASS + 25)
+}
+
+// Same examples and distortions at a given seed and generation. Genetic
+// draws are local to each run. Trials never consult the independent test set.
 export class PopulationTrial {
-  constructor(data, { sizes, seed, repeats, limit }, selection, corrections) {
-    if (sizes.length !== 2 || sizes[0] === sizes[1] ||
-        sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION)) {
-      throw new RangeError('Deux effectifs différents sont nécessaires')
+  constructor(data, { sizes, sides = sizes.map(() => data.side ?? 8), seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
+    if (![2, 3].includes(sizes.length) || sides.length !== sizes.length ||
+        sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION) ||
+        sides.some(n => !resolutions(data).includes(n)) ||
+        new Set(sizes.map((n, i) => n + '/' + sides[i])).size !== sizes.length) {
+      throw new RangeError('Deux ou trois populations distinctes sont nécessaires')
+    }
+    const first = sizes.map((n, i) => founderCost(data, n, sides[i]))
+    if (budget !== null) {
+      if (!Number.isSafeInteger(budget) || budget < Math.max(...first)) throw new RangeError('Budget insuffisant pour les fondateurs')
+      limit = LAST_GENERATION
     }
     if (!Number.isInteger(limit) || limit < 1 || limit > LAST_GENERATION ||
         ![1, 3, 5].includes(repeats) || seed !== (seed >>> 0)) throw new RangeError('Essai hors limites')
     this.data = data
     this.sizes = sizes.slice()
+    this.sides = sides.slice()
     this.limit = limit
+    this.budget = budget
     this.seeds = Array.from({ length: repeats }, (_, i) => (seed + i) >>> 0)
     this.selection = { ...selection }
     this.corrections = corrections.slice()
     this.history = []
     this.runs = []
+    this.tracks = Array.from({ length: repeats * sizes.length }, () => [])
+    this.finished = new Set()
     this.cursor = 0
 
-    // Whole generations only. At each multiple of the LCM, both populations
-    // have evaluated exactly the same number of networks, including founders.
     const gcd = (a, b) => b ? gcd(b, a % b) : a
-    this.batch = sizes[0] * sizes[1] / gcd(...sizes)
+    this.batch = sizes.reduce((a, b) => a * b / gcd(a, b))
   }
 
-  get done() { return this.history.length > this.limit }
+  get done() { return this.finished.size === this.tracks.length }
 
-  // At most one population per step so the browser can pause between draws.
-  // Publish a generation only once every seed and both sizes have reached it.
+  get progress() {
+    if (!this.budget) return this.history.length / (this.limit + 1)
+    return this.tracks.reduce((sum, t, i) => sum + (this.finished.has(i) ? 1 :
+      (t.at(-1)?.spent ?? 0) / this.budget), 0) / this.tracks.length
+  }
+
+  // At most one population per step. Under a MAC cap, give priority to the
+  // least advanced run so the live curves share a growing cost interval.
   step() {
     if (this.done) return
-    const slot = this.cursor++, side = slot % 2, seedIndex = Math.floor(slot / 2)
+    const width = this.sizes.length
+    let slot = this.cursor
+    if (this.budget) {
+      let least = Infinity
+      this.tracks.forEach((track, i) => {
+        const spent = track.at(-1)?.spent ?? 0
+        if (!this.finished.has(i) && spent < least) {
+          least = spent
+          slot = i
+        }
+      })
+    } else this.cursor = (slot + 1) % this.tracks.length
+    const side = slot % width, seedIndex = Math.floor(slot / width)
     if (!this.runs[slot]) {
-      const run = new Evolution(this.data, this.seeds[seedIndex], this.corrections, this.sizes[side])
+      const run = new Evolution(this.data, this.seeds[seedIndex], this.corrections, this.sizes[side], this.sides[side])
       run.selection = this.selection
       this.runs[slot] = { run, last: run.history[0] }
     } else {
       const state = this.runs[slot]
-      state.last = state.run.nextGeneration(state.last)
+      state.last = state.run.nextGeneration(state.last, this.budget ?? Infinity)
     }
-    if (this.cursor < this.seeds.length * 2) return
-    const samples = this.seeds.map((_, i) => this.sizes.map((_, j) => trialSnapshot(this.runs[2 * i + j].last)))
-    const average = this.sizes.map((_, j) => trialMean(samples.map(pair => pair[j])))
-    this.history.push([average, ...samples])
-    this.cursor = 0
+    const { last } = this.runs[slot]
+    if (last) this.tracks[slot].push(trialSnapshot(last))
+    if (!last || last.index === this.limit || last.spent === this.budget) {
+      this.finished.add(slot)
+      this.runs[slot] = null
+    }
+    // Archive complete generations only, leaving longer tracks available
+    // for the cost and evaluation axes.
+    const index = this.history.length
+    if (this.tracks.every(t => t.length > index)) {
+      const samples = this.seeds.map((_, i) => this.sizes.map((_, j) => this.tracks[width * i + j][index]))
+      const average = this.sizes.map((_, j) => trialMean(samples.map(pair => pair[j])))
+      this.history.push([average, ...samples])
+    }
     if (this.done) this.runs = []
   }
 
-  // Each position gives the two generation indices that can be compared.
-  positions(equalBudget) {
-    const n = this.history.length
-    if (!equalBudget) return Array.from({ length: n }, (_, i) => [i, i])
-    const count = Math.floor(n * Math.min(...this.sizes) / this.batch)
-    return Array.from({ length: count }, (_, i) => this.sizes.map(size => (i + 1) * this.batch / size - 1))
+  positions(equalCount) {
+    if (!equalCount) return this.history.map((_, i) => this.sizes.map(() => i))
+    const end = Math.min(...this.tracks.map((t, i) => t.length * this.sizes[i % this.sizes.length]))
+    return Array.from({ length: Math.floor(end / this.batch) }, (_, i) => this.sizes.map(size => (i + 1) * this.batch / size - 1))
+  }
+
+  // At each common allowance take the most recent *completed* generation
+  // under the cap, separately per seed, before computing a mean. Never
+  // interpolate a score, pick a validation maximum or use a future champion.
+  series(axis, sample = 0) {
+    if (!this.history.length) return []
+    const width = this.sizes.length
+    const runs = this.sizes.map((_, side) => this.seeds.flatMap((_, i) =>
+      sample && sample !== i + 1 ? [] : [this.tracks[i * width + side]]))
+    if (axis === 'generation') return this.history.map((h, x) => ({ x, values: h[sample] }))
+    if (axis === 'count') return this.positions(true).map((pos, i) => ({
+      x: (i + 1) * this.batch, values: runs.map((group, j) => trialMean(group.map(t => t[pos[j]])))
+    }))
+    const start = Math.max(...this.tracks.map(t => t[0].spent))
+    const end = Math.min(...this.tracks.map((t, i) =>
+      this.budget && this.finished.has(i) ? this.budget : t.at(-1).spent))
+    if (start > end) return []
+    const steps = Math.min(200, end - start)
+    const readers = runs.map(group => group.map(t => {
+      let i = 0
+      return cap => {
+        while (i + 1 < t.length && t[i + 1].spent <= cap) i++
+        return t[i]
+      }
+    }))
+    return Array.from({ length: steps + 1 }, (_, step) => {
+      const x = start + Math.floor((end - start) * step / (steps || 1))
+      return { x, values: readers.map(group => trialMean(group.map(read => read(x)))) }
+    })
   }
 }

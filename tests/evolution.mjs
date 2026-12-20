@@ -27,7 +27,8 @@ test('paired trials use real champions, matched exams and settings, then release
     trial.step()
     const g = i ? actual.advance() : actual.history[0]
     const [mean, ...samples] = trial.history[i]
-    assert.deepEqual(samples[1][0], { validation: g.members[0].validation, recall: g.members[0].recall, ...g.diversity })
+    assert.deepEqual(samples[1][0], { validation: g.members[0].validation, recall: g.members[0].recall,
+      index: g.index, spent: g.spent, connections: g.members[0].connections, ...g.diversity })
     for (const side of [0, 1]) {
       for (const field of ['validation', 'weights', 'neurons']) {
         assert.equal(mean[side][field], samples.reduce((sum, s) => sum + s[side][field], 0) / 3)

@@ -4,10 +4,63 @@ import { readFileSync } from 'node:fs'
 import { decodeMnist, reduceImage, resolutions } from '../src/images.mjs'
 import { normalize, evaluate, Trainer } from '../src/network.mjs'
 import { Evolution, inspectGenome, classifyInheritance } from '../src/evolution.mjs'
+import { PopulationTrial, founderCost } from '../src/trials.mjs'
 
 const html = readFileSync(new URL('../Digits.html', import.meta.url), 'utf8')
 const field = id => html.split('id="' + id + '">')[1].split('</script>')[0]
 const mnist = await decodeMnist(field('mnistData'), JSON.parse(field('mnistModel')))
+
+test('three resolutions share the same MAC ceiling, with per-seed cutoffs and no future scores', () => {
+  const config = { sizes: [4, 4, 4], sides: [8, 12, 14], seed: 42, repeats: 3, budget: 17e6 }
+  const trial = new PopulationTrial(mnist, config)
+  let progress = 0
+  while (!trial.done) {
+    trial.step()
+    assert.ok(trial.progress >= progress && trial.progress <= 1)
+    progress = trial.progress
+  }
+  assert.equal(trial.progress, 1)
+  assert.equal(trial.tracks.length, 9)
+  assert.ok(trial.tracks[0].length > trial.tracks[1].length && trial.tracks[1].length > trial.tracks[2].length)
+  const points = trial.series('energy')
+  assert.equal(points.at(-1).x, config.budget)
+  for (const [slot, track] of trial.tracks.entries()) {
+    const side = slot % 3
+    const ref = new Evolution(mnist, 42 + Math.floor(slot / 3), [], 4, config.sides[side])
+    assert.equal(track[0].spent, founderCost(mnist, 4, config.sides[side]))
+    for (const snapshot of track) {
+      const g = snapshot.index ? ref.advance() : ref.history[0]
+      assert.equal(g.spent, snapshot.spent)
+      assert.equal(g.members[0].validation, snapshot.validation)
+      assert.ok(g.spent <= config.budget)
+    }
+    assert.ok(ref.advance().spent > config.budget, 'would exceed budget')
+    for (const point of trial.series('energy', 1 + Math.floor(slot / 3))) {
+      assert.deepEqual(point.values[side], track.findLast(g => g.spent <= point.x))
+    }
+  }
+  for (const { x, values } of points) {
+    values.forEach((v, j) => {
+      const chosen = [0, 3, 6].map(i => trial.tracks[i + j].findLast(g => g.spent <= x))
+      assert.equal(v.validation, chosen.reduce((s, g) => s + g.validation, 0) / 3)
+      assert.ok(v.spent <= x)
+    })
+  }
+  assert.throws(() => new PopulationTrial(mnist, { ...config, budget: 1 }), RangeError)
+  assert.throws(() => new PopulationTrial(mnist, { ...config, sides: [8, 8, 28] }), RangeError)
+  assert.throws(() => new PopulationTrial(mnist, { ...config, sides: [8, 12, 32] }), RangeError)
+})
+
+test('a budget exactly sufficient for the largest founders compares complete G0 scores', () => {
+  const budget = founderCost(mnist, 4, 28)
+  const trial = new PopulationTrial(mnist, { sizes: [4, 4], sides: [14, 28], seed: 42, repeats: 1, budget })
+  while (!trial.done) trial.step()
+  const curve = trial.series('energy')
+  assert.equal(curve.length, 1)
+  assert.equal(curve[0].values[1].index, 0)
+  assert.equal(curve[0].values[1].spent, budget)
+  assert.equal(trial.series('generation').length, 1)
+})
 
 test('offline MNIST has all original partitions, byte ranges and native reference predictions', () => {
   assert.deepEqual([mnist.train.length, mnist.samples.length], [60000, 10000])
