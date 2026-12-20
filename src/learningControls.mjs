@@ -19,7 +19,7 @@ export function gainText(before, after) {
   const d = after - before, abs = Math.abs(d)
   if (abs < 1e-12) return '0,0 pt'
   const value = abs < .0005 ? '< 0,1' : points(abs)
-  return (d < 0 ? '−' : '+') + value + (abs >= .02 ? ' pts' : ' pt')
+  return (d < 0 ? '−' : '+') + value + (Math.round(abs * 1000) >= 20 ? ' pts' : ' pt')
 }
 
 export function lessonControls(get, id) {

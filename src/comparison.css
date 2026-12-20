@@ -123,58 +123,75 @@
   color: var(--soft); background: var(--panel); font-size: 13px; font-weight: 560;
   border: 1px solid var(--line); padding: 6px 11px; gap: 6px; border-radius: 8px;
 }
-#trialPresets button:hover, #trialPresets #sixPreset { color: var(--accent); background: var(--tint) }
-#trialPresets #sixPreset[aria-pressed=true] { color: var(--on); background: var(--accent); border-color: var(--accent) }
+#trialPresets button:hover, #trialPresets button[aria-pressed] { color: var(--accent); background: var(--tint) }
+#trialPresets button[aria-pressed=true] { color: var(--on); background: var(--accent); border-color: var(--accent) }
 #trialPresets svg { width: 16px; height: 16px }
 #sixSetup {
   display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(132px, 17%)); align-items: center;
   gap: 5px 16px; padding: 10px 14px; margin: 10px 0; background: var(--bg);
   border: 1px solid var(--line); border-radius: 12px; color: var(--soft);
 }
+#sixSetup.withPolicy {
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(132px, 17%))
+}
 #sixSetup strong { font-size: 15px; color: var(--ink); font-weight: 600 }
 #sixSetup small { margin-top: 3px }
 #sixSetup #sixEstimate { color: var(--secondary); font-weight: 560 }
 #sixSetup input, #sixSetup select { background: var(--panel) }
-#sixSummary { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
-#sixSummary th, #sixSummary td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--line); font-weight: 580 }
-#sixSummary thead { color: var(--soft); background: var(--bg); font-size: 12px }
-#sixSummary tr > :last-child { text-align: right }
-#sixSummary small { display: inline; margin-left: 9px; font-weight: 450; color: var(--soft) }
-#sixSummary small span + span::before { content: ' · ' }
-#sixSummary strong { font-weight: 620 }
+#trialResults .trialSummary { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
+#trialResults .trialSummary :is(th, td) { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--line); font-weight: 580 }
+#trialResults .trialSummary thead { color: var(--soft); background: var(--bg); font-size: 12px }
+#trialResults .trialSummary tr > :last-child { text-align: right }
+#trialResults .trialSummary small { display: inline; margin-left: 9px; font-weight: 450; color: var(--soft) }
+#trialResults .trialSummary small span + span::before { content: ' · ' }
+#trialResults .trialSummary strong { font-weight: 620 }
 #sixProfiles #trialCosts { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; gap: 14px 10px }
 #populationLab #sixProfiles { border-top: 0; margin-top: 0 }
+#twelveSummary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+#twelveSummary .trialSummary small { display: block; margin: 2px 0 0; font-size: 11px }
+#twelveSummary .trialSummary :is(th, td) { padding: 4px 6px }
+.trialValues .fixedLine::before { border-top-style: solid }
+.trialValues .evolvingLine::before { border-top-style: dashed }
+@media (min-width: 721px) and (max-width: 960px) {
+  #twelveSummary table small span { display: block }
+  #twelveSummary table small span + span::before { content: none }
+}
+@media (max-width: 720px) {
+  #twelveSummary { grid-template-columns: minmax(0, 1fr) }
+}
 @media (max-width: 950px) {
   #trialPresets { gap: 4px }
   #trialPresets button { font-size: 12px; padding: 6px 7px }
-  #sixSummary small { display: block; margin: 2px 0 0 }
+  #trialResults .trialSummary small { display: block; margin: 2px 0 0 }
 }
 @media (max-width: 790px) {
   #sixProfiles #trialCosts { grid-template-columns: minmax(0, 1fr) }
-  #sixSetup { grid-template-columns: 1fr 1fr }
+  #sixSetup, #sixSetup.withPolicy { grid-template-columns: 1fr 1fr }
+  #sixSetup label:last-child { grid-column: 1/-1 }
   #sixSetup > div { grid-column: 1/-1 }
 }
 @media (max-width: 650px) {
-  #sixSummary small span { display: block }
-  #sixSummary small span + span::before { content: none }
-  #sixSummary thead span { display: none }
+  #trialResults .trialSummary small span { display: block }
+  #trialResults .trialSummary small span + span::before { content: none }
+  #trialResults .trialSummary thead span { display: none }
   #trialPresets { display: grid; grid-template-columns: 1fr 1fr }
-  #trialPresets #mutationPreset { grid-column: 1/-1 }
   #trialPresets button { font-size: 11px; padding: 6px 3px; gap: 3px }
-  #sixSummary { table-layout: fixed; font-size: 12px }
-  #sixSummary th, #sixSummary td { padding: 5px 3px }
-  #sixSummary thead, #sixSummary small { font-size: 11px }
-  #sixSummary tr > :first-child { width: 21% }
-  #sixSummary tr > :last-child { width: 22% }
+  #trialResults .trialSummary { table-layout: fixed; font-size: 12px }
+  #trialResults .trialSummary :is(th, td) { padding: 5px 3px }
+  #trialResults .trialSummary :is(thead, small) { font-size: 11px }
+  #trialResults .trialSummary tr > :first-child { width: 21% }
+  #trialResults .trialSummary tr > :last-child { width: 22% }
   #sixSetup { padding: 8px; gap: 6px 10px }
   #sixSetup label { font-size: 11px }
 }
 @media (max-width: 500px) {
-  #trialTools #sixPhase:not([hidden]) ~ #trialSample { grid-column: 1/-1 }
-  #sixSummary, #sixSummary thead { font-size: 11px }
-  #sixSummary small { font-size: 10px }
+  #trialTools #plotGroup[hidden] ~ #sixPhase:not([hidden]) ~ #trialSample { grid-column: 1/-1 }
+  #trialResults .trialSummary, #trialResults .trialSummary thead { font-size: 11px }
+  #trialResults .trialSummary small { font-size: 10px }
 }
 @media (max-width: 365px) {
   #trialPresets svg { display: none }
-  #sixSummary th, #sixSummary td { padding-inline: 1px }
+  #twelveSummary .trialSummary tr > :first-child { width: 23% }
+  #twelveSummary .trialSummary tr > :last-child { width: 20% }
+  #trialResults .trialSummary :is(th, td) { padding-inline: 1px }
 }

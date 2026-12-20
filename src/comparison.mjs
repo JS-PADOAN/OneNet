@@ -11,7 +11,7 @@ import { RATE_KEYS, SPATIAL_RATE_KEYS, MUTATION_MODES } from './mutations.mjs'
 import { mutationOptions, mutationPercent, rateLabels, spatialRateLabels, rateScale } from './mutationControls.mjs'
 
 const trialNumber = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
-const trialLetters = ['A', 'B', 'C', 'D', 'E', 'F']
+const trialLetters = [...'ABCDEFGHIJKL']
 const allStrategies = [...CLASSIC_STRATEGIES, ...SPATIAL_STRATEGIES]
 const trialAxes = { energy: 'byEnergy', generation: 'byGeneration', count: 'byBudget' }
 
@@ -22,7 +22,7 @@ function generationRange(value) {
 
 // Keep the order and colours of the three strategies identical on the two
 // plots. Signed differences use unrounded scores at the same cursor position.
-function setupSixSummary(table) {
+function setupTrialSummary(table, offsets) {
   const rows = CLASSIC_STRATEGIES.map((strategy, i) => {
     const row = table.tBodies[0].insertRow()
     const title = document.createElement('th')
@@ -30,13 +30,13 @@ function setupSixSummary(table) {
     title.className = 'arm' + trialLetters[i]
     title.textContent = STRATEGIES[strategy]
     row.append(title)
-    const pair = [i, i + 3].map(index => {
+    const pair = offsets.map(offset => {
       const cell = row.insertCell()
       const score = document.createElement('strong'), detail = document.createElement('small')
       const generation = document.createElement('span'), cost = document.createElement('span')
       detail.append(generation, cost)
       cell.append(score, detail)
-      return { index, score, generation, cost }
+      return { index: offset + i, score, generation, cost }
     })
     return { pair, delta: row.insertCell() }
   })
@@ -54,7 +54,7 @@ function setupSixSummary(table) {
   }
 }
 
-// Two three-column tables keep the costs legible on a phone.
+// Group the columns by architecture and mutation policy on narrow screens too.
 function makeLedger(panel, plans) {
   const rows = Object.entries({ evaluation: 'Examens finaux', baseline: 'Validation avant', forward: 'Propagation des lots',
     backward: 'Rétropropagation', update: 'Mise à jour des poids', spent: 'Total' })
@@ -64,7 +64,8 @@ function makeLedger(panel, plans) {
     const table = document.createElement('table')
     const header = table.createTHead().insertRow()
     const group = plans.slice(offset, offset + 3)
-    const name = plans.length < 6 ? 'Depuis G0' : offset ? 'Spatial 3D' : 'Classique'
+    const architecture = isSpatialStrategy(group[0].strategy) ? 'Spatial 3D' : 'Classique'
+    const name = plans.length < 6 ? 'Depuis G0' : architecture + ' · taux ' + MUTATION_MODES[group[0].mutation].toLowerCase()
     const titles = group.map((plan, i) => trialLetters[offset + i] + ' · ' + STRATEGIES[plan.strategy])
     for (const title of [name + ' (MMAC)', ...titles]) {
       const th = document.createElement('th')
@@ -92,7 +93,12 @@ export function setupComparison(timeline) {
   const preset = get('strategyPreset'), lesson = lessonControls(get, 'trialLesson'), viewMode = get('trialView')
   const spatialPreset = get('spatialPreset'), volumePreset = get('volumePreset'), sixPreset = get('sixPreset')
   const sixSize = get('sixSize'), sixSide = get('sixSide'), phase = get('sixPhase')
-  const summary = setupSixSummary(get('sixSummary'))
+  const twelvePreset = get('twelvePreset'), sixMutation = get('sixMutation'), plotGroup = get('plotGroup')
+  const summary = setupTrialSummary(get('sixSummary'), [0, 3])
+  const twelveSummary = get('twelveSummary')
+  const classicSummary = setupTrialSummary(twelveSummary.children[0], [0, 6])
+  const spatialSummary = setupTrialSummary(twelveSummary.children[1], [3, 9])
+  mutationOptions(sixMutation)
   sixSize.min = MIN_POPULATION
   sixSize.max = MAX_POPULATION
   const mutationPreset = get('mutationPreset'), rate = get('trialRate')
@@ -110,9 +116,12 @@ export function setupComparison(timeline) {
   limit.max = LAST_GENERATION
 
   function settings() {
-    const active = count === 6 ? allStrategies.map(strategy => ({
-      size: +sixSize.value, side: +sixSide.value, strategy, mutation: 'fixed'
-    })) : arms.slice(0, count).map(a => ({
+    // Each policy has a block of six, classic followed by spatial. Keep the
+    // strategy order identical for paired differences, legends and ledgers.
+    const policies = count === 12 ? ['fixed', 'evolving'] : [sixMutation.value]
+    const active = count >= 6 ? policies.flatMap(mutation => allStrategies.map(strategy => ({
+      size: +sixSize.value, side: +sixSide.value, strategy, mutation
+    }))) : arms.slice(0, count).map(a => ({
       size: +a.size.value, side: +a.side.value, strategy: a.strategy.value, mutation: a.mutation.value
     }))
     return {
@@ -136,16 +145,22 @@ export function setupComparison(timeline) {
   function preview() {
     const data = timeline.dataset
     const { sizes, sides, strategies, mutations, learning } = settings()
-    const six = count === 6
+    const grouped = count >= 6
     const costs = strategies.map((strategy, i) => founderCost(data,
       Math.max(MIN_POPULATION, Math.min(MAX_POPULATION, sizes[i])), sides[i], { ...learning, strategy }))
     const energy = mode.value === 'energy'
     get('budgetLabel').hidden = !energy
     get('limitLabel').hidden = energy
-    get('trialGroups').hidden = third.hidden = six
-    get('sixSetup').hidden = !six
-    sixPreset.setAttribute('aria-pressed', six)
-    if (six) {
+    get('trialGroups').hidden = third.hidden = grouped
+    get('sixSetup').hidden = !grouped
+    sixPreset.setAttribute('aria-pressed', count === 6)
+    twelvePreset.setAttribute('aria-pressed', count === 12)
+    get('sixSetup').classList.toggle('withPolicy', count === 6)
+    sixMutation.parentElement.hidden = count !== 6
+    if (grouped) {
+      get('groupDescription').textContent = count === 12 ?
+        'Classique et spatial 3D · Taux fixes et héréditaires · Mêmes graines' :
+        'En classique et en 3D, avec les mêmes graines.'
       get('sixEstimate').textContent = 'G0 par population · ' + trialNumber(Math.min(...costs) / 1e6) +
         ' à ' + trialNumber(Math.max(...costs) / 1e6) + ' MMAC'
     }
@@ -153,7 +168,7 @@ export function setupComparison(timeline) {
     third.textContent = count === 2 ? '+ Ajouter C' : '− Retirer C'
     third.setAttribute('aria-expanded', count === 3)
     arms.forEach(({ size, side, strategy, preview, estimate }, i) => {
-      if (six) return
+      if (grouped) return
       const duplicate = sizes.some((n, j) => j < i && n === sizes[i] && sides[j] === sides[i] &&
         strategies[j] === strategies[i] && mutations[j] === mutations[i])
       size.setCustomValidity(duplicate ? 'Change le mode de mutation, la stratégie, la résolution ou l’effectif.' : '')
@@ -167,7 +182,7 @@ export function setupComparison(timeline) {
     budget.max = Math.max(+budget.min, Math.floor(Math.min(...costs) * (LAST_GENERATION + 1) / 1e6))
     if (defaultBudget) budget.value = Math.max(+budget.min, Math.min(1000, +budget.max))
     get('budgetHint').textContent = energy ?
-      '1 MMAC = 1 million de multiplications avec addition. Budget par essai de ' + trialNumber(+budget.min) +
+      '1 MMAC = 1 million de multiplications avec addition. Budget par population et par graine de ' + trialNumber(+budget.min) +
       ' à ' + trialNumber(+budget.max) + ' MMAC' + (strategies.some(usesLesson) ? ', apprentissage compris.' : '.') :
       'Une génération peut coûter plus cher dans une population que dans une autre.'
     controls()
@@ -175,15 +190,16 @@ export function setupComparison(timeline) {
 
   function controls() {
     const running = frame != null, same = sameSettings()
-    for (const field of [seed, repeats, mode, third, preset, spatialPreset, volumePreset, sixPreset, mutationPreset]) field.disabled = running
-    sixSide.disabled = sixSize.disabled = running || count !== 6
+    for (const field of [seed, repeats, mode, third, preset, spatialPreset, volumePreset, sixPreset, twelvePreset, mutationPreset]) field.disabled = running
+    sixSide.disabled = sixSize.disabled = running || count < 6
+    sixMutation.disabled = running || count !== 6
     budget.disabled = running || mode.value !== 'energy'
     limit.disabled = running || mode.value === 'energy'
     arms.forEach(({ size, side, strategy, mutation }, i) => {
-      size.disabled = side.disabled = strategy.disabled = running || count === 6 || i >= count
+      size.disabled = side.disabled = strategy.disabled = running || count >= 6 || i >= count
       mutation.disabled = strategy.disabled
     })
-    lesson.show(count === 6 || arms.slice(0, count).some(a => usesLesson(a.strategy.value)), running)
+    lesson.show(count >= 6 || arms.slice(0, count).some(a => usesLesson(a.strategy.value)), running)
     start.textContent = running ? 'Pause' : !same ? 'Comparer' : trial.done ? 'Terminé' : 'Reprendre'
     start.disabled = !running && same && trial.done
     get('trialProgress').hidden = !trial
@@ -205,13 +221,23 @@ export function setupComparison(timeline) {
       const at = series[i].x
       return axis === 'energy' ? trialNumber(at / 1e6) : axis === 'count' ? trialNumber(at) : 'G' + at
     }
-    const six = values.length === 6
+    const grouped = values.length >= 6, twelve = values.length === 12
+    const strategyIndex = twelve ? CLASSIC_STRATEGIES.indexOf(plotGroup.value) : -1
+    const policy = twelve ? plotGroup.value : trial.plans[0].mutation
+    // Both charts use these same indices, shifted by three for the volume.
+    const paired = strategyIndex >= 0
+    const indices = paired ? [strategyIndex, strategyIndex + 6] :
+      twelve && policy === 'evolving' ? [6, 7, 8] : values.length === 2 ? [0, 1] : [0, 1, 2]
     const plot = (canvas, legend, read, rates = false, offset = 0) => {
-      const curves = values.slice(offset, offset + 3).map((value, i) => {
-        const label = six ? STRATEGIES[CLASSIC_STRATEGIES[i]] :
-          trialLetters[i] + (trial.spatial ? ' ' + STRATEGIES[trial.plans[i].strategy] : '')
-        legend.children[i].textContent = label + ' · ' + (rates ? mutationPercent : rateText)(read(value))
-        return [k => read(series[k].values[i + offset]), strokes[i], dashes[i]]
+      if (grouped) legend.children[2].hidden = paired
+      const curves = indices.map((local, i) => {
+        const n = local + offset, plan = trial.plans[n]
+        const label = paired ? MUTATION_MODES[plan.mutation] : grouped ? STRATEGIES[CLASSIC_STRATEGIES[i]] :
+          trialLetters[i] + (trial.spatial ? ' ' + STRATEGIES[plan.strategy] : '')
+        const color = paired ? strategyIndex : i
+        legend.children[i].className = 'arm' + trialLetters[color] + (paired ? ' ' + plan.mutation + 'Line' : '')
+        legend.children[i].textContent = label + ' · ' + (rates ? mutationPercent : rateText)(read(values[n]))
+        return [k => read(series[k].values[n]), strokes[color], dashes[i]]
       })
       legend.lastElementChild.hidden = values.length !== 2
       if (values.length === 2) legend.lastElementChild.textContent = 'B − A = ' + gainText(read(values[0]), read(values[1]))
@@ -220,22 +246,27 @@ export function setupComparison(timeline) {
     }
     const before = m => grade.value === 'all' ? m.beforeValidation : grade.value === 'mean' ? m.beforeMean : m.beforeRecall[+grade.value]
     const after = m => grade.value === 'all' ? m.validation : grade.value === 'mean' ? m.mean : m.recall[+grade.value]
-    const learning = !six && hybrid && viewMode.value === 'learning'
-    get('beforePlot').hidden = !learning && !six
-    get('distancePlot').hidden = learning || six
+    const learning = !grouped && hybrid && viewMode.value === 'learning'
+    get('beforePlot').hidden = !learning && !grouped
+    get('distancePlot').hidden = learning || grouped
     get('trialTarget').textContent = grade.value === 'mean' ? 'Population' : 'Champion'
-    if (six) {
+    if (grouped) {
       const read = phase.value === 'birth' ? before : after
+      const filter = strategyIndex >= 0 ? STRATEGIES[plotGroup.value] : 'Taux ' + MUTATION_MODES[policy].toLowerCase()
+      get('trialTarget').textContent += ' · ' + filter
       get('trialBeforeTarget').textContent = get('trialTarget').textContent
       plot(get('trialBeforeCurve'), get('trialBeforeScores'), read)
       plot(get('trialPerformance'), get('trialScores'), read, false, 3)
-      summary(values, read)
+      if (twelve) {
+        classicSummary(values, read)
+        spatialSummary(values, read)
+      } else summary(values, read)
     } else {
       if (learning) plot(get('trialBeforeCurve'), get('trialBeforeScores'), before)
       plot(get('trialPerformance'), get('trialScores'), after)
     }
     const comparingRates = viewMode.value === 'rates'
-    if (!learning && !six) {
+    if (!learning && !grouped) {
       metric.hidden = comparingRates
       rate.hidden = !comparingRates
       get('distanceTitle').textContent = comparingRates ? 'Taux de mutation moyen' : trial.spatial ? 'Population' : 'Diversité génétique'
@@ -243,14 +274,15 @@ export function setupComparison(timeline) {
       plot(get('trialDiversity'), get('trialDistances'), comparingRates ?
         m => m.meanRates[rate.value] : m => m[metric.value], comparingRates)
     }
+    const showPolicy = trial.plans.some(p => p.mutation === 'evolving')
+    const policyText = i => 'Taux ' + MUTATION_MODES[trial.plans[i].mutation].toLowerCase()
     values.forEach((value, i) => {
       const size = trial.sizes[i], box = get('trialCosts').children[i]
       const last = value.lastIndex ?? value.index
       const generation = generationRange(value)
       const attempts = last === value.index ? trialNumber((value.index + 1) * size) + ' évaluations' : 'selon la graine'
       const strategy = STRATEGIES[trial.plans[i].strategy]
-      const method = trial.plans.some(p => p.mutation === 'evolving') ?
-        'Taux ' + MUTATION_MODES[trial.plans[i].mutation].toLowerCase() + ' · ' : ''
+      const method = showPolicy ? policyText(i) + ' · ' : ''
       box.firstChild.textContent = trialLetters[i] + ' · ' + (hybrid || trial.spatial ? strategy + ' · ' : '') +
         method + size + ' individus · ' + generation + (hybrid ? '' : ' · ' + attempts)
       box.children[1].textContent = gridText(trial.sides[i]) + ' · ' + macText(value.spent)
@@ -286,9 +318,11 @@ export function setupComparison(timeline) {
       'Les deux mesures suivent le même champion, choisi après apprentissage.'
     const reference = comparingRates && rate.value === 'direct' && trial.plans.some(p => p.mutation === 'fixed') ?
       'Le taux fixe de 3,84 % est la moyenne théorique des régimes à 1,4 % et 7,5 %. ' : ''
-    get('trialInsight').textContent = reference + (learning ? matched + ' ' : '') + cost + hint
+    const difference = twelve ? 'Les écarts indiquent le gain des taux héréditaires sur les taux fixes, en points de pourcentage. ' : ''
+    get('trialInsight').textContent = difference + reference + (learning ? matched + ' ' : '') + cost + hint
     timeline.energy.trial(values.map((v, i) => ({
-      label: trialLetters[i] + ' (' + (hybrid || trial.spatial ? STRATEGIES[trial.plans[i].strategy] : gridText(trial.sides[i])) + ')',
+      label: trialLetters[i] + ' (' + (hybrid || trial.spatial ? STRATEGIES[trial.plans[i].strategy] : gridText(trial.sides[i])) +
+        (showPolicy ? ' · ' + policyText(i) : '') + ')',
       spent: v.spent, macs: v.macs ?? v.connections
     })), +sample.value === 0 && trial.seeds.length > 1)
   }
@@ -340,17 +374,21 @@ export function setupComparison(timeline) {
     axis = trial?.budget ? 'energy' : 'generation'
     // The form can be changed while an earlier result is still displayed.
     // Only the stored trial determines how many series to plot.
-    const six = trial?.sizes.length === 6
+    const grouped = trial?.sizes.length >= 6, twelve = trial?.sizes.length === 12
     const profiles = get('sixProfiles'), boxes = get('trialCosts')
-    get('sixSummary').hidden = phase.hidden = profiles.hidden = !six
+    get('sixSummary').hidden = trial?.sizes.length !== 6
+    phase.hidden = profiles.hidden = !grouped
+    twelveSummary.hidden = plotGroup.hidden = !twelve
+    plotGroup.value = 'evolving'
+    profiles.querySelector('summary').textContent = twelve ? 'Détail des douze configurations' : 'Détail des six populations'
     phase.value = 'after'
     profiles.open = false
-    if (six) profiles.append(boxes, get('profileNote'))
+    if (grouped) profiles.append(boxes, get('profileNote'))
     else get('trialInsight').before(boxes, get('profileNote'))
-    get('trialBeforeTitle').textContent = six ? 'Classique' : 'Avant apprentissage'
-    get('trialBeforeTarget').textContent = six ? 'Champion' : 'À la naissance'
-    get('trialBeforeCurve').setAttribute('aria-label', six ? 'Validation en classique' : 'Validation avant apprentissage')
-    get('trialPerformance').setAttribute('aria-label', six ? 'Validation en 3D' : 'Réussite des champions en validation')
+    get('trialBeforeTitle').textContent = grouped ? 'Classique' : 'Avant apprentissage'
+    get('trialBeforeTarget').textContent = grouped ? 'Champion' : 'À la naissance'
+    get('trialBeforeCurve').setAttribute('aria-label', grouped ? 'Validation en classique' : 'Validation avant apprentissage')
+    get('trialPerformance').setAttribute('aria-label', grouped ? 'Validation en 3D' : 'Réussite des champions en validation')
     // Direct pixel-to-output weights do not exist in spatial graphs.
     const spatial = !!trial?.spatial
     get('profileNote').hidden = !spatial
@@ -367,13 +405,13 @@ export function setupComparison(timeline) {
     evolvingRates = !!trial?.plans.some(p => p.mutation === 'evolving') &&
       trial.plans.every(p => isSpatialStrategy(p.strategy) === spatial)
     get('trialLedger').hidden = get('trialTarget').hidden = !hybrid
-    viewMode.hidden = six || (!hybrid && !evolvingRates)
+    viewMode.hidden = grouped || (!hybrid && !evolvingRates)
     viewMode.options[0].hidden = viewMode.options[0].disabled = !hybrid
     viewMode.options[1].textContent = spatial ? 'Après et population' : hybrid ? 'Après et diversité' : 'Validation et diversité'
     viewMode.options[2].hidden = viewMode.options[2].disabled = !evolvingRates
     const contrast = evolvingRates && trial.plans.some(p => p.mutation === 'fixed')
     viewMode.value = contrast || (!hybrid && evolvingRates) ? 'rates' : hybrid ? 'learning' : 'diversity'
-    get('trialPerformanceTitle').textContent = six ? 'Spatial 3D' : hybrid ? 'Après apprentissage' : 'Validation du champion'
+    get('trialPerformanceTitle').textContent = grouped ? 'Spatial 3D' : hybrid ? 'Après apprentissage' : 'Validation du champion'
     const classes = timeline.dataset.classes
     grade.replaceChildren(new Option(hybrid ? 'Champion · ensemble' : 'Ensemble', 'all'),
       ...classes.map((name, i) => new Option(name, i)))
@@ -448,8 +486,9 @@ export function setupComparison(timeline) {
       arm.mutation.value = custom ? (i === 1 ? suggestedPlan.mutation : plan.mutation) : trial?.plans[i]?.mutation ?? plan.mutation
       gridOptions(arm.side, dataset, custom ? grids[i] : trial?.sides[i] ?? grids[i])
     })
-    sixSize.value = count === 6 ? trial.sizes[0] : population
-    gridOptions(sixSide, dataset, count === 6 ? trial.sides[0] : side)
+    sixSize.value = count >= 6 ? trial.sizes[0] : population
+    gridOptions(sixSide, dataset, count >= 6 ? trial.sides[0] : side)
+    sixMutation.value = count === 6 ? trial.plans[0].mutation : plan.mutation
     lesson.set(suggestedPlan ?? trial?.plans[0] ?? plan)
     seed.value = trial?.seeds[0] ?? view.run.seed
     limit.value = trial && !trial.budget ? trial.limit : 100
@@ -494,11 +533,13 @@ export function setupComparison(timeline) {
   preset.onclick = () => applyPreset(CLASSIC_STRATEGIES)
   volumePreset.onclick = () => applyPreset(SPATIAL_STRATEGIES)
   spatialPreset.onclick = () => applyPreset()
-  sixPreset.onclick = () => {
-    count = 6
+  function groupPreset(n) {
+    count = n
     mode.value = 'energy'
     preview()
   }
+  sixPreset.onclick = () => groupPreset(6)
+  twelvePreset.onclick = () => groupPreset(12)
   mutationPreset.onclick = () => {
     count = 2
     mode.value = 'energy'
@@ -553,7 +594,7 @@ export function setupComparison(timeline) {
     slider.value = position
     render()
   }
-  phase.onchange = viewMode.onchange = metric.onchange = rate.onchange = grade.onchange = render
+  plotGroup.onchange = phase.onchange = viewMode.onchange = metric.onchange = rate.onchange = grade.onchange = render
   slider.onpointerdown = pause
   slider.oninput = () => {
     const position = slider.value
