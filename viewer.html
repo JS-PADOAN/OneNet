@@ -434,6 +434,8 @@
   <dialog id="populationLab" aria-labelledby="labTitle">
     <form method="dialog" class="line">
       <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer les populations</h2>
+      <button type="button" class="quiet" id="spatialPreset" title="Comparer Darwin et Darwin 3D à grille et effectif identiques"><svg><use href="#cube"/></svg>Classique / 3D</button>
+      <button type="button" class="quiet" id="strategyPreset" title="Même résolution et même effectif que ta chronologie">Comparer les 3 stratégies</button>
       <button type="button" class="quiet" id="toggleThird" aria-controls="groupC"></button>
       <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
     </form>
@@ -445,20 +447,24 @@
           <label>Effectif<input type="number" id="sizeA" aria-label="Effectif A" required></label>
           <label>Résolution<select id="sideA" aria-label="Résolution A"></select></label>
           <small id="estimateA"></small>
+          <label class="armStrategy">Stratégie<select id="strategyA" aria-label="Stratégie A"></select></label>
         </div>
         <div class="armB" id="groupB">
           <strong>B</strong><canvas id="previewB" aria-label="Grille B"></canvas>
           <label>Effectif<input type="number" id="sizeB" aria-label="Effectif B" required></label>
           <label>Résolution<select id="sideB" aria-label="Résolution B"></select></label>
           <small id="estimateB"></small>
+          <label class="armStrategy">Stratégie<select id="strategyB" aria-label="Stratégie B"></select></label>
         </div>
         <div class="armC" id="groupC">
           <strong>C</strong><canvas id="previewC" aria-label="Grille C"></canvas>
           <label>Effectif<input type="number" id="sizeC" aria-label="Effectif C" required></label>
           <label>Résolution<select id="sideC" aria-label="Résolution C"></select></label>
           <small id="estimateC"></small>
+          <label class="armStrategy">Stratégie<select id="strategyC" aria-label="Stratégie C"></select></label>
         </div>
       </div>
+      <details class="lessonSettings" id="trialLesson" hidden></details>
       <div id="trialSetup">
         <label>Limite par population<select id="trialMode"><option value="energy">Budget de calcul</option><option value="generation">Générations</option></select></label>
         <label id="budgetLabel">Budget en MMAC<input type="number" step="1" id="trialBudget" aria-describedby="budgetHint" required></label>
@@ -478,16 +484,28 @@
           <button id="byGeneration" aria-pressed="true">Génération</button>
           <button id="byBudget" aria-pressed="false" title="Même nombre de réseaux évalués">Évaluations</button>
         </div>
-        <select id="trialSample" aria-label="Essai à afficher"></select>
+        <div class="trialFilters">
+          <select id="trialView" aria-label="Courbes à comparer" hidden>
+            <option value="learning">Avant et après</option>
+            <option value="diversity">Après et diversité</option>
+          </select>
+          <select id="trialClass" aria-label="Catégorie de validation"></select>
+          <select id="trialSample" aria-label="Essai à afficher"></select>
+        </div>
       </div>
       <div id="trialPlots">
+        <section id="beforePlot" hidden>
+          <div class="line"><h3>Avant apprentissage</h3><small>À la naissance</small></div>
+          <div class="trialValues" id="trialBeforeScores"></div>
+          <canvas id="trialBeforeCurve" aria-label="Validation avant apprentissage"></canvas>
+        </section>
         <section>
-          <div class="line"><h3>Validation du champion</h3><select id="trialClass" aria-label="Catégorie de validation"></select></div>
+          <div class="line"><h3 id="trialPerformanceTitle">Validation du champion</h3><small id="trialTarget" hidden></small></div>
           <div class="trialValues" id="trialScores"><span class="armA"></span><span class="armB"></span><b></b></div>
           <canvas id="trialPerformance" aria-label="Réussite des champions en validation"></canvas>
         </section>
-        <section>
-          <div class="line"><h3>Diversité génétique</h3>
+        <section id="distancePlot">
+          <div class="line"><h3 id="distanceTitle">Diversité génétique</h3>
             <select id="trialMetric" aria-label="Mesure de diversité"><option value="weights">Poids directs</option><option value="neurons">Neurones cachés</option></select>
           </div>
           <div class="trialValues" id="trialDistances"><span class="armA"></span><span class="armB"></span><b></b></div>
@@ -496,15 +514,27 @@
       </div>
       <div id="trialCursor"><output id="trialPosition" for="trialSlider"></output><input type="range" min="0" id="trialSlider" aria-label="Point de comparaison"></div>
       <div id="trialCosts"></div>
+      <small id="profileNote" hidden>Le temps inclut la création et l’évaluation des générations terminées, hors pauses et affichage. Il varie selon la machine et sa charge. Les octets mesurent uniquement le génome du champion. En 3D, un lien peut transmettre plusieurs fois par image.</small>
       <p id="trialInsight"></p>
+      <details id="trialLedger" hidden>
+        <summary>Décomposer le budget de calcul</summary>
+        <table>
+          <thead><tr><th>Depuis G0</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p>Pour chaque élève, on mesure la validation à la naissance. Sur chaque image d’apprentissage, on compte une MAC par lien pour la propagation, puis une par lien pour calculer son gradient. Il faut aussi une MAC par lien issu d’un neurone caché pour lui renvoyer l’erreur. Les pixels restent fixes.</p>
+        <p>À la fin de chaque lot, on compte une MAC par poids avec SGD, trois avec Adam pour les deux moyennes et la correction. Tous les individus passent ensuite l’examen de sélection et la validation finale. Darwin utilise une seule mesure de validation pour les deux courbes.</p>
+      </details>
       <details class="energyModel" id="trialEnergy"></details>
     </div>
     <details>
       <summary>Comment interpréter les écarts ?</summary>
       <p>Chaque effectif peut aller de 4 à 64. Garde le même effectif pour isoler l’effet de la résolution. La graine détermine les tirages de départ. Avec trois répétitions, on essaie par exemple les graines 42, 43 et 44 pour chaque population. Observe les essais séparément avant de conclure.</p>
       <p>La validation mesure la réussite du premier au classement sur des images réservées. Le classement repose sur l’examen de sélection. Le coût par image correspond à une prédiction du champion. À deux populations, les écarts indiquent B moins A en points de pourcentage, calculés avant arrondi.</p>
-      <p>On compare toutes les paires d’individus d’une même population. Quelle part de leurs poids directs diffère ? Quelle part des neurones cachés appartient à un seul des deux réseaux ? Les neurones se reconnaissent à leur numéro de naissance.</p>
-      <p>Une MAC multiplie une valeur par un poids et l’ajoute à une somme. On compte une MAC par lien présent et par image de sélection ou de validation. On inclut les fondateurs et les copies. Le calcul exclut les autres opérations. C’est une estimation du travail des réseaux, sans mesure de la consommation en joules.</p>
+      <p>Les gains sont calculés avant arrondi. On compare toutes les paires d’individus d’une même population. Quelle part de leurs poids directs diffère ? Quelle part des neurones cachés appartient à un seul des deux réseaux ? Les neurones se reconnaissent à leur numéro de naissance.</p>
+      <p>Darwin transmet les poids de naissance sans apprentissage. Lamarck et Baldwin apprennent avant la sélection. Lamarck transmet les poids corrigés. Baldwin transmet les poids de naissance. La diversité est mesurée sur les poids transmissibles.</p>
+      <p>« Classique / 3D » compare Darwin et Darwin 3D avec les mêmes images, le même effectif et la même résolution. Leurs génomes initiaux diffèrent. La 3D utilise deux liens par pixel puis trois voisins et une mémoire par neurone. Chaque cycle supplémentaire coûte cinq MAC par neurone.</p>
+      <p>Une MAC multiplie une valeur par un poids et l’ajoute à une somme. On compte les liens présents, y compris ceux des fondateurs et des copies. Les examens, l’apprentissage et la validation avant et après entrent dans le budget. Ce modèle de calcul ne mesure pas la consommation en joules.</p>
       <p>« Calcul égal » donne le même plafond à chaque population et à chaque graine. On garde le dernier champion évalué sans dépasser ce plafond. Si la génération suivante coûte trop cher, le reliquat reste inutilisé. On compare ensuite les moyennes des essais. Un palier correspond à un champion inchangé tant que la génération suivante reste hors budget.</p>
       <p>« Génération » place les réseaux au même âge. « Évaluations » les compare aux multiples communs du nombre d’individus évalués. Plus la grille est grande, plus chaque évaluation coûte de calcul.</p>
       <p>Les essais utilisent les réglages de reproduction et les corrections en vigueur au lancement dès G0. Les générations passées de ta chronologie peuvent donc différer. Les essais s’arrêtent au plafond de calcul ou à la génération cible, au plus tard à G1000, même après un sans-faute.</p>
@@ -610,6 +640,10 @@
     <h3>Suivre le cours</h3>
     <p>Les sept leçons sont accessibles dans l’ordre de ton choix. Chaque leçon propose une expérience. Le bouton de fin de leçon marque ta progression. Le thème et le parcours sont enregistrés dans ce navigateur si le stockage local est disponible. Les activités du cours ne modifient pas tes modèles.</p>
     <h3 id="evoHelp">Suivre la neuroévolution</h3>
+    <p>Un individu peut-il transmettre ce qu’il apprend ? Clique sur « Darwin » près de la résolution pour choisir une stratégie. Darwin évolue par reproduction et mutation. Lamarck apprend avant la sélection et transmet ses poids corrigés. Baldwin apprend aussi, mais transmet ses poids de naissance.</p>
+    <p>Choisis Lamarck puis un individu. Alterne « Avant » et « Après » pour comparer ses prédictions sur le même dessin. Dans « Performances », compare sa matrice aux deux étapes. La courbe en pointillés bruns montre le champion à sa naissance, avant la leçon de cette génération.</p>
+    <p>Dans « Comparer les populations », clique sur « Comparer les 3 stratégies » puis sur « Comparer ». Les fondateurs partent avec les mêmes poids pour chaque graine. Lamarck et Baldwin apprennent sur les mêmes lots. À G0, leurs résultats coïncident. Passe à G1 pour voir l’effet de l’héritage.</p>
+    <p>Reviens à « Calcul égal ». Combien de générations chaque population peut-elle financer ? « Décomposer le budget de calcul » détaille le coût de la validation de naissance, de la propagation des lots, de la rétropropagation et des mises à jour. Pour voir le gain moyen de tous les individus, choisis « Population · moyenne ».</p>
     <p>Choisis « MNIST » pour explorer 70 000 chiffres de 28 × 28 pixels. La pastille de résolution ouvre un aperçu de la grille que reçoit le réseau. En passant de 28 × 28 à 14 × 14, tu divises le nombre de pixels et le coût des connexions initiales par quatre. Les petits jeux de 8 × 8 permettent de descendre à 6 × 6 ou 4 × 4.</p>
     <p>Dans la chronologie, clique sur l’éclair pour connaître le coût d’une prédiction et celui de la population. Un million de multiplications avec addition vaut 1 MMAC. Les courbes de validation restent indépendantes du coût.</p>
     <p>Clique sur l’effectif à côté de « Population » pour démarrer avec 4 à 64 individus. À la génération 0, chaque réseau relie les pixels de sa grille à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
@@ -622,10 +656,10 @@
     <p>Pour étudier l’effet de l’effectif, garde une résolution fixe et essaie 12 et 24 individus. « Génération » compare les champions au même âge. « Évaluations » compare les populations après autant de réseaux évalués.</p>
     <p>Une connexion peu utile dans un réseau peut devenir décisive dans un autre. Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Environ un tiers de la population explore une seule sortie par réseau. On alterne entre un point faible du premier parent et une sortie au hasard. Ils recombinent et modifient uniquement ses poids directs et son biais. Les autres descendants peuvent modifier tout le réseau.</p>
-    <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
+    <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. Le bouton « Rétropropagation » montre les gradients du dessin affiché. Seuls les lots d’apprentissage de Lamarck et Baldwin déclenchent des corrections des poids. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
     <p>Dans « Performances », suis les champions successifs catégorie par catégorie. Sélectionne une courbe et déplace le curseur pour remonter le temps. La matrice montre les résultats de l’individu choisi. Chaque ligne représente 25 images d’une même catégorie. La diagonale compte les bonnes réponses. Choisis une case puis une image pour inspecter les activations du réseau.</p>
     <p>Dans « Dessiner », trace ton symbole puis choisis « Indiquer la bonne réponse ». Les dessins enregistrés participent aux prochains examens. Chaque catégorie peut inclure jusqu’à quatre dessins personnels et une variante de chacun, toujours parmi les 64 images. « Corrections » permet de les consulter et de les retirer. Les générations passées et la validation restent intactes.</p>
-    <p>« Héritage » compare chaque poids actif au même lien chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
+    <p>« Héritage » compare chaque poids actif à la naissance au même lien transmissible chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
     <p>« Revoir la lignée » part d’un fondateur et suit une branche de l’arbre généalogique jusqu’à l’individu choisi. À chaque croisement, on suit le parent le mieux classé. Les deux parents sont accessibles par leur numéro. Sélectionner un individu quitte cette lecture.</p>
     <p>Chaque jeu conserve sa propre chronologie en mémoire, jusqu’à 1 000 générations. Le rechargement efface les expériences. Le bouton de retour au début conserve l’histoire. « Nouvelle expérience » la remplace pour le jeu courant.</p>
     <h3>Explorer</h3>

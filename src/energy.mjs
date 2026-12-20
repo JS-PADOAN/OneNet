@@ -22,18 +22,18 @@ export function setupEnergy(get) {
         return n.toLocaleString('fr-FR', { maximumSignificantDigits: 4, notation }) + ' J'
       }
       body.replaceChildren()
-      for (const { label, spent, connections } of rows) {
+      for (const { label, spent, macs } of rows) {
         const tr = body.insertRow()
         tr.insertCell().textContent = label
         tr.insertCell().textContent = joules(spent)
-        tr.insertCell().textContent = joules(connections * 1e6)
+        tr.insertCell().textContent = joules(macs * 1e6)
       }
       const notes = []
       if (mean) notes.push('Chaque ligne donne la moyenne par essai.')
-      const sorted = rows.slice().sort((a, b) => a.connections - b.connections)
+      const sorted = rows.slice().sort((a, b) => a.macs - b.macs)
       const low = sorted[0], high = sorted.at(-1)
-      if (low.connections && high.connections / low.connections >= 1.01) {
-        const ratio = (high.connections / low.connections).toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+      if (low.macs && high.macs / low.macs >= 1.01) {
+        const ratio = (high.macs / low.macs).toLocaleString('fr-FR', { maximumFractionDigits: 2 })
         notes.push('Pour le même nombre de prédictions, le champion ' + high.label + ' utilise ' + ratio +
           ' fois l’énergie du champion ' + low.label + ' dans cette simulation.')
       }

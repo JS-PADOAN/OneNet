@@ -3,9 +3,52 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Evolution, genome, assess, matchingInputs, spatialTrace, geneticDiversity } from '../src/evolution.mjs'
 import { packSpatial, spatialWiring, spatialCost } from '../src/spatial.mjs'
+import { PopulationTrial, founderCost } from '../src/trials.mjs'
 
 const [digits, shapes] = JSON.parse(readFileSync(new URL('../data/models.json', import.meta.url)))
 const spatial = (data = digits, seed = 42, n = 6, side = 8) => new Evolution(data, seed, [], n, side, { strategy: 'spatial' })
+
+test('paired trials use the same exams, include recurrent work and match the actual selected champions', () => {
+  const options = { sizes: [5, 5], strategies: ['darwin', 'spatial'], repeats: 3, seed: 42, budget: 14e6 }
+  const first = founderCost(digits, 5, 8, { strategy: 'spatial' })
+  assert.equal(first, 5 * 890 * 528)
+  assert.throws(() => new PopulationTrial(digits, { ...options, budget: first }), RangeError)
+  const corrections = [{ image: Array(64).fill(.3), label: 4 }]
+  const trial = new PopulationTrial(digits, options, { uniform: 30 }, corrections)
+  while (!trial.done) trial.step()
+  for (const [slot, track] of trial.tracks.entries()) {
+    const strategy = options.strategies[slot % 2]
+    const run = new Evolution(digits, 42 + (slot >> 1), corrections, 5, 8, { strategy })
+    run.selection = { uniform: 30 }
+    let ms = 0
+    for (const row of track) {
+      const gen = row.index === 0 ? run.history[0] : run.advance()
+      const m = gen.members[0]
+      assert.equal(gen.personal, 1)
+      assert.equal(row.validation, m.validation)
+      assert.equal(row.mean, gen.mean)
+      assert.equal(row.bytes, m.genes.byteLength)
+      assert.equal(row.connections, m.connections)
+      assert.equal(row.macs, m.macs)
+      assert.ok(row.elapsed >= ms)
+      ms = row.elapsed
+      assert.equal(row.spent, gen.spent)
+      assert.equal(row.spent, row.cumulative.evaluation)
+      assert.ok(row.spent <= options.budget)
+    }
+    assert.ok(run.advance().spent > options.budget)
+  }
+  for (const point of trial.series('energy')) {
+    point.values.forEach((value, i) => {
+      const rows = [0, 1, 2].map(seed => trial.tracks[seed * 2 + i].findLast(g => g.spent <= point.x))
+      for (const key of ['validation', 'macs', 'bytes', 'elapsed', 'mean']) {
+        assert.equal(value[key], rows.reduce((s, row) => s + row[key], 0) / rows.length)
+      }
+    })
+  }
+  assert.equal(trial.series('energy').at(-1).x, options.budget)
+  assert.deepEqual(trial.series('generation')[1].values, trial.series('count')[1].values)
+})
 
 test('a spatial founder pools local pixels, then uses synchronous feedback before reading the classes', () => {
   const run = spatial(), m = run.history[0].members[0], image = run.validation.images[1]

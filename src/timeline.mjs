@@ -181,7 +181,7 @@ export class Timeline {
       get('generationLabel').textContent = 'Population · G' + generation.index
       get('generationCost').textContent = formatCost(generation.cost)
       get('cumulativeCost').textContent = formatCost(generation.spent)
-      this.energy.individual([{ label: '#' + m.id, spent: generation.spent, connections: m.macs }])
+      this.energy.individual([{ label: '#' + m.id, spent: generation.spent, macs: m.macs }])
       if (m.spatial) {
         get('spaceCost').textContent = 'Pour cet individu, le premier cycle utilise ' + (2 * m.inputs) +
           ' MAC pour les pixels. Chacun des ' + (m.cycles - 1) + ' cycles suivants utilise ' + (5 * m.hidden) +

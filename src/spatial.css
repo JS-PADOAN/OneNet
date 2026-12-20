@@ -47,3 +47,21 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
   .spatial #plot { min-height: 224px }
   .spatial .prediction h2 .space-only { display: none }
 }
+#spatialPreset {
+  margin-left: auto; color: var(--accent); background: var(--tint);
+  padding: 7px 10px; font-size: 13px; font-weight: 580;
+}
+#spatialPreset:hover { text-decoration: underline }
+#spatialPreset svg { width: 16px; height: 16px }
+#populationLab #strategyPreset { margin-left: 0 }
+#profileNote { margin-top: 10px; line-height: 1.5 }
+@media (max-width: 875px) {
+  #populationLab #labTitle { flex: 1 1 80% }
+  #spatialPreset, #strategyPreset { order: 2; margin-left: 0; font-size: 12px }
+  #populationLab #toggleThird { order: 3; margin-left: auto; width: auto }
+}
+@media (max-width: 500px) {
+  #trialCosts .trialProfile, #trialCosts .trialElapsed { grid-column: 1/-1 }
+  #spatialPreset, #strategyPreset { padding: 6px; font-size: 11px }
+  #populationLab #toggleThird { margin-left: 0 }
+}

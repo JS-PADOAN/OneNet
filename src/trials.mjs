@@ -4,12 +4,13 @@ import { resolutions } from './images.mjs'
 import { PER_CLASS } from './exams.mjs'
 import { learnerCount, learningPlan, lessonCost } from './learning.mjs'
 
-function trialSnapshot(generation) {
+function trialSnapshot(generation, elapsed) {
   const champion = generation.members[0]
   const { validation, recall, connections } = champion
   const { index, spent, cumulative, beforeMean, mean } = generation
   const before = champion.before ?? champion
-  return { validation, recall, connections, index, spent, cumulative, beforeMean, mean,
+  const profile = elapsed == null ? {} : { elapsed, macs: champion.macs, bytes: champion.genes.byteLength }
+  return { validation, recall, connections, index, spent, cumulative, beforeMean, mean, ...profile,
     beforeValidation: before.validation, beforeRecall: before.recall, ...generation.diversity }
 }
 
@@ -17,6 +18,9 @@ function trialMean(samples) {
   if (samples.length === 1) return samples[0]
   const mean = read => samples.reduce((sum, s) => sum + read(s), 0) / samples.length
   return {
+    ...(samples[0].elapsed == null ? {} : {
+      elapsed: mean(s => s.elapsed), macs: mean(s => s.macs), bytes: mean(s => s.bytes)
+    }),
     validation: mean(s => s.validation),
     beforeValidation: mean(s => s.beforeValidation),
     beforeRecall: samples[0].beforeRecall.map((_, i) => mean(s => s.beforeRecall[i])),
@@ -49,6 +53,7 @@ export class PopulationTrial {
       throw new RangeError('Deux ou trois populations distinctes sont nécessaires')
     }
     this.plans = strategies.map(strategy => learningPlan({ ...learning, strategy }))
+    this.spatial = strategies.includes('spatial')
     const first = sizes.map((n, i) => founderCost(data, n, sides[i], this.plans[i]))
     if (budget !== null) {
       if (!Number.isSafeInteger(budget) || budget < Math.max(...first)) throw new RangeError('Budget insuffisant pour les fondateurs')
@@ -99,6 +104,9 @@ export class PopulationTrial {
       })
     } else this.cursor = (slot + 1) % this.tracks.length
     const side = slot % width, seedIndex = Math.floor(slot / width)
+    // Time only each arm's completed work. UI, waits and other arms are
+    // outside this interval. These observations never feed the selection.
+    const began = this.spatial ? performance.now() : null
     if (!this.runs[slot]) {
       const run = new Evolution(this.data, this.seeds[seedIndex], this.corrections, this.sizes[side], this.sides[side], this.plans[side])
       run.selection = this.selection
@@ -108,7 +116,11 @@ export class PopulationTrial {
       state.last = state.run.nextGeneration(state.last, this.budget ?? Infinity)
     }
     const { last } = this.runs[slot]
-    if (last) this.tracks[slot].push(trialSnapshot(last))
+    if (last) {
+      const track = this.tracks[slot]
+      const elapsed = this.spatial ? (track.at(-1)?.elapsed ?? 0) + (performance.now() - began) : null
+      track.push(trialSnapshot(last, elapsed))
+    }
     if (!last || last.index === this.limit || last.spent === this.budget) {
       this.finished.add(slot)
       this.runs[slot] = null
