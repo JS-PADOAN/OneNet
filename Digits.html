@@ -3762,11 +3762,12 @@ function rankWeights(members, key) {
   return weights.map(w => w / total)
 }
 
-const DEFAULT_SELECTION = Object.freeze({ uniform: 20, preserve: true })
+const DEFAULT_SELECTION = Object.freeze({ uniform: 20, preserve: true, memory: false })
 
 // Members are in selection order. A copy takes a slot in the next population
 // but never reserves either parent position in a crossover.
-function reproductionPlan(members, { uniform = DEFAULT_SELECTION.uniform, preserve = DEFAULT_SELECTION.preserve } = {}) {
+function reproductionPlan(members, { uniform = DEFAULT_SELECTION.uniform, preserve = DEFAULT_SELECTION.preserve,
+  memory = DEFAULT_SELECTION.memory } = {}, defenderId) {
   if (!Number.isFinite(uniform) || uniform < 0 || uniform > 100) throw new RangeError('Part uniforme hors limites')
   const n = members.length
   const score = rankWeights(members, m => -m.fitness)
@@ -3774,6 +3775,7 @@ function reproductionPlan(members, { uniform = DEFAULT_SELECTION.uniform, preser
   const bestLoss = loss.indexOf(Math.max(...loss))
   const copies = preserve ? (bestLoss === 0 ? [0] : [0, bestLoss]) : []
   const crosses = n - copies.length
+  const guest = memory ? defenderId : undefined
   const u = uniform / 100
   const weights = score.map((w, i) => u / n + (1 - u) * (w + loss[i]) / 2)
 
@@ -3781,14 +3783,16 @@ function reproductionPlan(members, { uniform = DEFAULT_SELECTION.uniform, preser
   // Across independent crosses, take the complement of never being picked.
   const chances = weights.map((p, i) => {
     const pair = weights.reduce((sum, q, j) => i === j ? sum : sum + q * p / (1 - q), p)
-    return 1 - (1 - pair) ** crosses
+    // A previous champion takes the second slot in just one cross. Only
+    // the first slot of that cross is available to today's candidates.
+    return guest ? 1 - (1 - pair) ** (crosses - 1) * (1 - p) : 1 - (1 - pair) ** crosses
   })
-  return { uniform, preserve, copies, crosses, weights, chances }
+  return { uniform, preserve, memory, guest, copies, crosses, weights, chances }
 }
 
 // Weighted sampling without replacement inside each pair, with replacement
-// between pairs. Consume exactly two numbers from the experiment's generator.
-function drawParents(weights, random) {
+// between pairs. The guest is already known, so only draw its partner.
+function drawParents(weights, random, withGuest = false) {
   function draw(exclude) {
     let position = random() * (exclude == null ? 1 : 1 - weights[exclude])
     let last
@@ -3801,7 +3805,7 @@ function drawParents(weights, random) {
     return last // rounding at the upper boundary
   }
   const first = draw()
-  return [first, draw(first)]
+  return [first, withGuest ? null : draw(first)]
 }
 
 // mutations.mjs
@@ -4240,13 +4244,14 @@ function evaluator(g) {
     for (let i = 0; i < outputs; i++) p[i] /= sum
     return top
   }
-  function score(dataset) {
+  function score(dataset, predictions) {
     const matrix = new Uint16Array(outputs * outputs)
     const totals = new Uint16Array(outputs)
     let correct = 0, loss = 0
     for (let i = 0; i < dataset.images.length; i++) {
       const target = dataset.labels[i]
       const prediction = run(dataset.images[i])
+      if (predictions) predictions[i] = prediction
       matrix[target * outputs + prediction]++
       totals[target]++
       if (prediction === target) correct++
@@ -4262,6 +4267,22 @@ function assess(member, dataset, phase) {
   return evaluator(genome(member, phase)).score(dataset)
 }
 
+// Inspection only. Compare the same images in order, even when two opposite
+// changes cancel each other in the aggregate accuracy or confusion matrix.
+function lessonChanges(member, validation) {
+  const predictions = [[], []]
+  const [before, after] = ['birth', 'after'].map((phase, i) =>
+    evaluator(genome(member, phase)).score(validation, predictions[i]))
+  const fixed = [], lost = [], changed = []
+  predictions[0].forEach((from, i) => {
+    const to = predictions[1][i], target = validation.labels[i]
+    if (from === to) return
+    const group = target === to ? fixed : target === from ? lost : changed
+    group.push({ i, target, from, to })
+  })
+  return { before, after, fixed, lost, changed }
+}
+
 // Retrieve the actual inputs behind one cell without archiving a prediction
 // vector for every member of every generation.
 function matchingInputs(member, dataset, target, prediction, phase) {
@@ -4272,6 +4293,26 @@ function matchingInputs(member, dataset, target, prediction, phase) {
 // On balanced exams the accuracy is also the average of all class recalls.
 function selectionScore(accuracy, weakest) {
   return (4 * accuracy + weakest) / 5
+}
+
+function selectionOrder(a, b) {
+  return b.fitness - a.fitness || a.loss - b.loss
+}
+
+// Challenge the incumbent on the *current* rotating selection exam. A tie
+// goes to the current champion. Neither validation nor old scores are read.
+function defendTitle(holder, champion, exam) {
+  const { accuracy, recall, loss } = assess(holder, exam)
+  const fitness = selectionScore(accuracy, Math.min(...recall))
+  const duel = { id: holder.id, accuracy, fitness, loss }
+  duel.retained = selectionOrder(duel, champion) < 0
+  if (!duel.retained) return { duel }
+  // Keep the original buffers independent of the history's lazy getters.
+  // Descendants use the birth weights in Baldwin and the final weights in
+  // Lamarck. The frozen adult is never trained again during a rematch.
+  const { id, inputs, outputs, connections, strategy, rates, trained, genes, birthGenes } = holder
+  const defender = { id, inputs, outputs, connections, strategy, rates, trained, genes, birthGenes }
+  return { duel, defender }
 }
 
 // Each pair has the same weight, regardless of fitness or population size.
@@ -4416,6 +4457,16 @@ class Evolution {
     return branch
   }
 
+  generationOf(id) { return Math.floor((id - 1) / this.population) }
+
+  parent(id) {
+    return this.history[this.generationOf(id)].members.find(m => m.id === id)
+  }
+
+  planFor(generation) {
+    return reproductionPlan(generation.members, this.selection, generation.defender?.id)
+  }
+
   advance() {
     const previous = this.history.at(-1)
     if (previous?.index === LAST_GENERATION) return previous
@@ -4447,7 +4498,7 @@ class Evolution {
       for (let i = start + 1; i <= index; i++) {
         const saved = this.history[i]
         this.state = saved.state
-        const members = this.breed(i, prior, saved.reproduction)
+        const members = this.breed(i, prior, saved.reproduction, this.history[i - 1].defender)
         if (this.practiceCount) {
           const { practice } = this.exams.draw(i, this.practiceCount)
           for (const member of members) {
@@ -4473,9 +4524,10 @@ class Evolution {
   // transition as the main timeline without archiving all the ancestors.
   nextGeneration(previous, budget = Infinity) {
     const index = previous ? previous.index + 1 : 0
-    const reproduction = previous ? reproductionPlan(previous.members, this.selection) : null
+    const reproduction = previous ? this.planFor(previous) : null
+    const holder = reproduction?.memory ? previous.defender ?? previous.members[0] : null
     const state = this.state
-    const members = this.breed(index, previous?.members, reproduction)
+    const members = this.breed(index, previous?.members, reproduction, previous?.defender)
     const graphs = members.map(m => genome(m))
     // Count one theoretical multiply-accumulate per connected weight and
     // example, including copies and validation. Reject the entire generation
@@ -4499,6 +4551,7 @@ class Evolution {
       evaluation: links * (this.outputs * PER_CLASS + this.validation.images.length),
       ...lessonCost(this.plan, learningLinks, fromHidden, this.validation.images.length)
     }
+    if (holder || previous?.cumulative.duel != null) costs.duel = (holder?.connections ?? 0) * this.outputs * PER_CLASS
     const cost = Object.values(costs).reduce((a, b) => a + b, 0)
     const spent = (previous?.spent ?? 0) + cost
     if (spent > budget) {
@@ -4509,16 +4562,21 @@ class Evolution {
     for (const key in costs) cumulative[key] = (previous?.cumulative[key] ?? 0) + costs[key]
     this.training = this.exams.draw(index, this.practiceCount)
     members.forEach((member, i) => this.measure(member, graphs[i]))
-    members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
+    members.sort((a, b) => selectionOrder(a, b) || a.id - b.id)
+    const champion = members[0]
+    const defense = holder ? defendTitle(holder, champion, this.training) : {}
+    // Read-only historical landmark, never an input to the genetic draw.
+    const record = previous && previous.record.validation >= champion.validation ? previous.record :
+      { index, id: champion.id, validation: champion.validation }
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const beforeMean = members.reduce((sum, m) => sum + (m.before ?? m).validation, 0) / this.population
     const diversity = geneticDiversity(this.plan.strategy === 'baldwin' ? members.map(m => genome(m, 'inherited')) : graphs)
     return { index, members, mean, beforeMean, diversity, meanRates: populationRates(members),
-      personal: this.training.personal, reproduction, state,
+      personal: this.training.personal, reproduction, state, ...defense, record,
       costs, cumulative, cost, spent }
   }
 
-  breed(index, prior, reproduction) {
+  breed(index, prior, reproduction, defender) {
     const parents = prior?.map(m => genome(m, 'inherited'))
     const learners = learnerSlots(this.plan, this.population, this.seed, index)
     const random = this.random, members = []
@@ -4535,6 +4593,7 @@ class Evolution {
     // Reserve room for up to two copies. Place targeted crosses in pairs
     // (slots 2, 3, 6, 7 at the original size) and leave room for graph mutations.
     let remaining = Math.round(this.population / 3)
+    let guest = reproduction?.guest ? defender : null
     for (let slot = 0; slot < this.population; slot++) {
       const id = index * this.population + slot + 1
       if (!prior) {
@@ -4544,14 +4603,16 @@ class Evolution {
         const rank = reproduction.copies[slot]
         birth(id, parents[rank], [prior[rank].id], [], ratesFor(id, prior[rank]))
       } else {
-        const [a, b] = drawParents(reproduction.weights, random)
-        const ids = [prior[a].id, prior[b].id]
+        const targeted = remaining && slot % 4 >= 2
+        const [a, b] = drawParents(reproduction.weights, random, guest && !targeted)
+        const other = b === null ? guest : prior[b]
+        const ids = [prior[a].id, other.id]
         // Recombine and mutate the rate genes first. The newborn's own
         // probabilities govern graph mutation, before any lifetime learning.
-        const profile = ratesFor(id, prior[a], prior[b])
+        const profile = ratesFor(id, prior[a], other)
         const rates = profile?.rates ?? FIXED_RATES
         const audit = { eligible: 0, changed: 0 }
-        if (remaining && slot % 4 >= 2) {
+        if (targeted) {
           // Alternate the odd remaining slot between weak and random targets.
           const weakest = slot % 2 === 0 && (remaining > 1 || index % 2 === 1)
           remaining--
@@ -4561,7 +4622,8 @@ class Evolution {
           const member = birth(id, child, ids, [event], profile, audit)
           member.focus = { output, weakest }
         } else {
-          const child = crossover(parents[a], parents[b], random)
+          const child = crossover(parents[a], b === null ? genome(guest, 'inherited') : parents[b], random)
+          guest = null
           const events = mutate(child, this.inputs + id, random, rates, audit)
           birth(id, child, ids, events, profile, audit)
         }
@@ -5196,7 +5258,8 @@ function trialMean(samples) {
     beforeMean: mean(s => s.beforeMean), mean: mean(s => s.mean),
     meanRates: samples[0].meanRates === FIXED_RATES ? FIXED_RATES :
       Object.fromEntries(RATE_KEYS.map(key => [key, mean(s => s.meanRates[key])])),
-    cumulative: Object.fromEntries(Object.keys(samples[0].cumulative).map(key => [key, mean(s => s.cumulative[key])])),
+    cumulative: Object.fromEntries([...new Set(samples.flatMap(s => Object.keys(s.cumulative)))]
+      .map(key => [key, mean(s => s.cumulative[key] ?? 0)])),
     recall: samples[0].recall.map((_, i) => mean(s => s.recall[i])),
     weights: mean(s => s.weights), neurons: mean(s => s.neurons),
     connections: mean(s => s.connections), spent: mean(s => s.spent),
@@ -5216,16 +5279,18 @@ function founderCost(data, population, side, options = {}) {
 // draws are local to each run. Trials never consult the independent test set.
 class PopulationTrial {
   constructor(data, { sizes, sides = sizes.map(() => data.side ?? 8), strategies = sizes.map(() => 'darwin'),
-    learning = {}, mutations = sizes.map(() => learning.mutation ?? 'fixed'),
+    learning = {}, mutations = sizes.map(() => learning.mutation ?? 'fixed'), memories,
     seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
+    memories ??= sizes.map(() => selection.memory ?? false)
     if (![2, 3].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
-        mutations.length !== sizes.length ||
+        mutations.length !== sizes.length || memories.length !== sizes.length || memories.some(v => typeof v !== 'boolean') ||
         sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION) ||
         sides.some(n => !resolutions(data).includes(n)) ||
-        new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i]].join('/'))).size !== sizes.length) {
+      new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i], memories[i]].join('/'))).size !== sizes.length) {
       throw new RangeError('Deux ou trois populations distinctes sont nécessaires')
     }
     this.plans = strategies.map((strategy, i) => learningPlan({ ...learning, strategy, mutation: mutations[i] }))
+    this.memories = memories.slice()
     const first = sizes.map((n, i) => founderCost(data, n, sides[i], this.plans[i]))
     if (budget !== null) {
       if (!Number.isSafeInteger(budget) || budget < Math.max(...first)) throw new RangeError('Budget insuffisant pour les fondateurs')
@@ -5278,7 +5343,7 @@ class PopulationTrial {
     const side = slot % width, seedIndex = Math.floor(slot / width)
     if (!this.runs[slot]) {
       const run = new Evolution(this.data, this.seeds[seedIndex], this.corrections, this.sizes[side], this.sides[side], this.plans[side])
-      run.selection = this.selection
+      run.selection = { ...this.selection, memory: this.memories[side] }
       this.runs[slot] = { run, last: run.history[0] }
     } else {
       const state = this.runs[slot]

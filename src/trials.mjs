@@ -23,7 +23,8 @@ function trialMean(samples) {
     beforeMean: mean(s => s.beforeMean), mean: mean(s => s.mean),
     meanRates: samples[0].meanRates === FIXED_RATES ? FIXED_RATES :
       Object.fromEntries(RATE_KEYS.map(key => [key, mean(s => s.meanRates[key])])),
-    cumulative: Object.fromEntries(Object.keys(samples[0].cumulative).map(key => [key, mean(s => s.cumulative[key])])),
+    cumulative: Object.fromEntries([...new Set(samples.flatMap(s => Object.keys(s.cumulative)))]
+      .map(key => [key, mean(s => s.cumulative[key] ?? 0)])),
     recall: samples[0].recall.map((_, i) => mean(s => s.recall[i])),
     weights: mean(s => s.weights), neurons: mean(s => s.neurons),
     connections: mean(s => s.connections), spent: mean(s => s.spent),
@@ -43,16 +44,18 @@ export function founderCost(data, population, side, options = {}) {
 // draws are local to each run. Trials never consult the independent test set.
 export class PopulationTrial {
   constructor(data, { sizes, sides = sizes.map(() => data.side ?? 8), strategies = sizes.map(() => 'darwin'),
-    learning = {}, mutations = sizes.map(() => learning.mutation ?? 'fixed'),
+    learning = {}, mutations = sizes.map(() => learning.mutation ?? 'fixed'), memories,
     seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
+    memories ??= sizes.map(() => selection.memory ?? false)
     if (![2, 3].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
-        mutations.length !== sizes.length ||
+        mutations.length !== sizes.length || memories.length !== sizes.length || memories.some(v => typeof v !== 'boolean') ||
         sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION) ||
         sides.some(n => !resolutions(data).includes(n)) ||
-        new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i]].join('/'))).size !== sizes.length) {
+      new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i], memories[i]].join('/'))).size !== sizes.length) {
       throw new RangeError('Deux ou trois populations distinctes sont nécessaires')
     }
     this.plans = strategies.map((strategy, i) => learningPlan({ ...learning, strategy, mutation: mutations[i] }))
+    this.memories = memories.slice()
     const first = sizes.map((n, i) => founderCost(data, n, sides[i], this.plans[i]))
     if (budget !== null) {
       if (!Number.isSafeInteger(budget) || budget < Math.max(...first)) throw new RangeError('Budget insuffisant pour les fondateurs')
@@ -105,7 +108,7 @@ export class PopulationTrial {
     const side = slot % width, seedIndex = Math.floor(slot / width)
     if (!this.runs[slot]) {
       const run = new Evolution(this.data, this.seeds[seedIndex], this.corrections, this.sizes[side], this.sides[side], this.plans[side])
-      run.selection = this.selection
+      run.selection = { ...this.selection, memory: this.memories[side] }
       this.runs[slot] = { run, last: run.history[0] }
     } else {
       const state = this.runs[slot]

@@ -267,13 +267,14 @@ function evaluator(g) {
     for (let i = 0; i < outputs; i++) p[i] /= sum
     return top
   }
-  function score(dataset) {
+  function score(dataset, predictions) {
     const matrix = new Uint16Array(outputs * outputs)
     const totals = new Uint16Array(outputs)
     let correct = 0, loss = 0
     for (let i = 0; i < dataset.images.length; i++) {
       const target = dataset.labels[i]
       const prediction = run(dataset.images[i])
+      if (predictions) predictions[i] = prediction
       matrix[target * outputs + prediction]++
       totals[target]++
       if (prediction === target) correct++
@@ -289,6 +290,22 @@ export function assess(member, dataset, phase) {
   return evaluator(genome(member, phase)).score(dataset)
 }
 
+// Inspection only. Compare the same images in order, even when two opposite
+// changes cancel each other in the aggregate accuracy or confusion matrix.
+export function lessonChanges(member, validation) {
+  const predictions = [[], []]
+  const [before, after] = ['birth', 'after'].map((phase, i) =>
+    evaluator(genome(member, phase)).score(validation, predictions[i]))
+  const fixed = [], lost = [], changed = []
+  predictions[0].forEach((from, i) => {
+    const to = predictions[1][i], target = validation.labels[i]
+    if (from === to) return
+    const group = target === to ? fixed : target === from ? lost : changed
+    group.push({ i, target, from, to })
+  })
+  return { before, after, fixed, lost, changed }
+}
+
 // Retrieve the actual inputs behind one cell without archiving a prediction
 // vector for every member of every generation.
 export function matchingInputs(member, dataset, target, prediction, phase) {
@@ -299,6 +316,26 @@ export function matchingInputs(member, dataset, target, prediction, phase) {
 // On balanced exams the accuracy is also the average of all class recalls.
 export function selectionScore(accuracy, weakest) {
   return (4 * accuracy + weakest) / 5
+}
+
+function selectionOrder(a, b) {
+  return b.fitness - a.fitness || a.loss - b.loss
+}
+
+// Challenge the incumbent on the *current* rotating selection exam. A tie
+// goes to the current champion. Neither validation nor old scores are read.
+function defendTitle(holder, champion, exam) {
+  const { accuracy, recall, loss } = assess(holder, exam)
+  const fitness = selectionScore(accuracy, Math.min(...recall))
+  const duel = { id: holder.id, accuracy, fitness, loss }
+  duel.retained = selectionOrder(duel, champion) < 0
+  if (!duel.retained) return { duel }
+  // Keep the original buffers independent of the history's lazy getters.
+  // Descendants use the birth weights in Baldwin and the final weights in
+  // Lamarck. The frozen adult is never trained again during a rematch.
+  const { id, inputs, outputs, connections, strategy, rates, trained, genes, birthGenes } = holder
+  const defender = { id, inputs, outputs, connections, strategy, rates, trained, genes, birthGenes }
+  return { duel, defender }
 }
 
 // Each pair has the same weight, regardless of fitness or population size.
@@ -443,6 +480,16 @@ export class Evolution {
     return branch
   }
 
+  generationOf(id) { return Math.floor((id - 1) / this.population) }
+
+  parent(id) {
+    return this.history[this.generationOf(id)].members.find(m => m.id === id)
+  }
+
+  planFor(generation) {
+    return reproductionPlan(generation.members, this.selection, generation.defender?.id)
+  }
+
   advance() {
     const previous = this.history.at(-1)
     if (previous?.index === LAST_GENERATION) return previous
@@ -474,7 +521,7 @@ export class Evolution {
       for (let i = start + 1; i <= index; i++) {
         const saved = this.history[i]
         this.state = saved.state
-        const members = this.breed(i, prior, saved.reproduction)
+        const members = this.breed(i, prior, saved.reproduction, this.history[i - 1].defender)
         if (this.practiceCount) {
           const { practice } = this.exams.draw(i, this.practiceCount)
           for (const member of members) {
@@ -500,9 +547,10 @@ export class Evolution {
   // transition as the main timeline without archiving all the ancestors.
   nextGeneration(previous, budget = Infinity) {
     const index = previous ? previous.index + 1 : 0
-    const reproduction = previous ? reproductionPlan(previous.members, this.selection) : null
+    const reproduction = previous ? this.planFor(previous) : null
+    const holder = reproduction?.memory ? previous.defender ?? previous.members[0] : null
     const state = this.state
-    const members = this.breed(index, previous?.members, reproduction)
+    const members = this.breed(index, previous?.members, reproduction, previous?.defender)
     const graphs = members.map(m => genome(m))
     // Count one theoretical multiply-accumulate per connected weight and
     // example, including copies and validation. Reject the entire generation
@@ -526,6 +574,7 @@ export class Evolution {
       evaluation: links * (this.outputs * PER_CLASS + this.validation.images.length),
       ...lessonCost(this.plan, learningLinks, fromHidden, this.validation.images.length)
     }
+    if (holder || previous?.cumulative.duel != null) costs.duel = (holder?.connections ?? 0) * this.outputs * PER_CLASS
     const cost = Object.values(costs).reduce((a, b) => a + b, 0)
     const spent = (previous?.spent ?? 0) + cost
     if (spent > budget) {
@@ -536,16 +585,21 @@ export class Evolution {
     for (const key in costs) cumulative[key] = (previous?.cumulative[key] ?? 0) + costs[key]
     this.training = this.exams.draw(index, this.practiceCount)
     members.forEach((member, i) => this.measure(member, graphs[i]))
-    members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
+    members.sort((a, b) => selectionOrder(a, b) || a.id - b.id)
+    const champion = members[0]
+    const defense = holder ? defendTitle(holder, champion, this.training) : {}
+    // Read-only historical landmark, never an input to the genetic draw.
+    const record = previous && previous.record.validation >= champion.validation ? previous.record :
+      { index, id: champion.id, validation: champion.validation }
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const beforeMean = members.reduce((sum, m) => sum + (m.before ?? m).validation, 0) / this.population
     const diversity = geneticDiversity(this.plan.strategy === 'baldwin' ? members.map(m => genome(m, 'inherited')) : graphs)
     return { index, members, mean, beforeMean, diversity, meanRates: populationRates(members),
-      personal: this.training.personal, reproduction, state,
+      personal: this.training.personal, reproduction, state, ...defense, record,
       costs, cumulative, cost, spent }
   }
 
-  breed(index, prior, reproduction) {
+  breed(index, prior, reproduction, defender) {
     const parents = prior?.map(m => genome(m, 'inherited'))
     const learners = learnerSlots(this.plan, this.population, this.seed, index)
     const random = this.random, members = []
@@ -562,6 +616,7 @@ export class Evolution {
     // Reserve room for up to two copies. Place targeted crosses in pairs
     // (slots 2, 3, 6, 7 at the original size) and leave room for graph mutations.
     let remaining = Math.round(this.population / 3)
+    let guest = reproduction?.guest ? defender : null
     for (let slot = 0; slot < this.population; slot++) {
       const id = index * this.population + slot + 1
       if (!prior) {
@@ -571,14 +626,16 @@ export class Evolution {
         const rank = reproduction.copies[slot]
         birth(id, parents[rank], [prior[rank].id], [], ratesFor(id, prior[rank]))
       } else {
-        const [a, b] = drawParents(reproduction.weights, random)
-        const ids = [prior[a].id, prior[b].id]
+        const targeted = remaining && slot % 4 >= 2
+        const [a, b] = drawParents(reproduction.weights, random, guest && !targeted)
+        const other = b === null ? guest : prior[b]
+        const ids = [prior[a].id, other.id]
         // Recombine and mutate the rate genes first. The newborn's own
         // probabilities govern graph mutation, before any lifetime learning.
-        const profile = ratesFor(id, prior[a], prior[b])
+        const profile = ratesFor(id, prior[a], other)
         const rates = profile?.rates ?? FIXED_RATES
         const audit = { eligible: 0, changed: 0 }
-        if (remaining && slot % 4 >= 2) {
+        if (targeted) {
           // Alternate the odd remaining slot between weak and random targets.
           const weakest = slot % 2 === 0 && (remaining > 1 || index % 2 === 1)
           remaining--
@@ -588,7 +645,8 @@ export class Evolution {
           const member = birth(id, child, ids, [event], profile, audit)
           member.focus = { output, weakest }
         } else {
-          const child = crossover(parents[a], parents[b], random)
+          const child = crossover(parents[a], b === null ? genome(guest, 'inherited') : parents[b], random)
+          guest = null
           const events = mutate(child, this.inputs + id, random, rates, audit)
           birth(id, child, ids, events, profile, audit)
         }
