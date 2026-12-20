@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+pred.json
+.playwright-cli/
+output/playwright/
+.DS_Store

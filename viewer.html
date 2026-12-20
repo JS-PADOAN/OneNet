@@ -1,229 +1,228 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Handwritten digits</title>
-<style>
-*{box-sizing:border-box}body{margin:0;color:#f4f2ed;background:#060606;color-scheme:dark;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif;--accent:#ffab62;--dim:#a3a29f;--rule:#2b2b2b;--mono:ui-monospace,Menlo,Consolas,monospace}
-main{width:min(92%,1650px);margin:auto}header,.line,footer,.controls,.result,#history,figure{display:flex;align-items:center}header,.line,footer,.result{justify-content:space-between}header{padding:clamp(24px,5vh,68px) 0 clamp(20px,3vh,40px);border-bottom:1px solid var(--rule)}
-h1{font-size:clamp(32px,3.4vw,62px);font-weight:510;letter-spacing:-.055em;margin:0;line-height:1.1}
-h1 i{font-family:Georgia,serif;font-weight:400;letter-spacing:-.035em}
-small,h2,footer,button,summary,#status,#history,.result aside{font:13px var(--mono);color:var(--dim)}
-small,h2{text-transform:uppercase;letter-spacing:.105em;font-size:11px;margin:0}
-header small{display:block;margin-bottom:12px;color:var(--accent)}.controls{gap:20px}button,summary{cursor:pointer;transition:color .15s}button{background:none;border:none;padding:8px 0;white-space:nowrap}
-button:hover,summary:hover{color:white}button:active{color:var(--accent)}button:focus-visible,summary:focus-visible{outline:1px solid var(--accent);outline-offset:4px}
-#next{color:#f5f3ed}#next:hover,#play:hover{color:var(--accent)}#play{width:106px;text-align:right}
-section{display:grid;grid-template-columns:23% 55% 18%;gap:2%;padding:clamp(18px,3vh,38px) 0;align-items:center}
-.line{height:32px}#clear{color:#e6e3db}#clear:hover{color:var(--accent)}
-canvas{display:block;width:100%}#pad{touch-action:none;cursor:crosshair;background:radial-gradient(#333 1px,transparent 1.2px) center/6.25% 6.25%,#0b0b0b;outline:1px solid #383838;border-radius:3px}
-.paper{position:relative;margin:16px auto;width:min(100%,43vh)}
-.paper:after,.paper:before{position:absolute;content:"";width:13px;height:13px;pointer-events:none}
-.paper:before{left:-1px;top:-1px;border-top:1px solid #aaa;border-left:1px solid #aaa}.paper:after{right:-1px;bottom:-1px;border-bottom:1px solid #aaa;border-right:1px solid #aaa}
-#status{font-size:12px;min-height:32px;line-height:1.4}
-#net{height:clamp(355px,56vh,700px);object-fit:contain}
-.result{align-items:baseline;margin:2px 0 16px;color:var(--accent)}#num{font-size:clamp(64px,7vw,124px);line-height:1.1;font-weight:450;letter-spacing:-.06em}.result aside{text-align:right;font-size:11px}#score{display:block;font-size:clamp(18px,1.8vw,32px);color:#faf7ee;letter-spacing:-.06em;margin-bottom:4px}
-#bars div{display:flex;align-items:center;gap:10px;height:clamp(20px,3.1vh,34px);font:13px var(--mono);color:#999}
-em{height:4px;background:#242424;flex:1}u{display:block;height:100%;background:#a7a198}strong{width:54px;text-align:right;font-weight:400}
-footer{border-block:1px solid var(--rule);height:78px;gap:16px}#history{gap:20px;flex:1;overflow:hidden}figure{margin:0;gap:6px;color:var(--accent);font-size:18px}figure canvas{width:39px;height:39px;background:#121212}figure span{color:#777;font-size:12px}#accuracy{font-size:12px}details{padding:20px 0 36px}summary{font-size:12px}p{max-width:770px;color:#bbb;line-height:1.6}#chart{max-width:740px}
-@media(max-width:980px){section{grid-template-columns:24% 50% 22%}#bars div{font-size:11px;gap:6px}strong{width:44px}.controls{gap:10px}button{font-size:12px}#history{gap:9px}}
-@media(max-width:780px){header{align-items:start;flex-direction:column;gap:10px;padding:22px 0 10px}.controls{justify-content:space-between;width:100%}#play{width:auto}section{grid-template-columns:46% 46%;gap:18px 8%}#net{grid-area:2/1/3/3;height:auto}#num{font-size:54px}#bars div{height:19px}.result{margin:0 0 9px}footer{flex-wrap:wrap;height:auto;padding:10px 0;gap:10px}#accuracy{width:100%}#history{font-size:11px}small,h2{font-size:10px}#status{font-size:11px}}
-</style>
-<style>
-main{width:96%;max-width:2100px}
-header{padding:1.6vh 0}
-header>div:first-child{display:flex;align-items:baseline;gap:24px;flex-direction:row-reverse}
-h1{font-size:clamp(24px,2.25vw,42px)}header small{margin:0}
-#full{border-left:1px solid #393939;padding-left:18px;display:flex;align-items:center;gap:8px}
-#full svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6}
-section{grid-template-columns:21.5% 60% 15.5%;gap:1.5%;padding:1vh 0}
-#net{height:clamp(345px,55vh,950px);object-fit:fill;cursor:crosshair}
-.result{margin:0 0 6px}#num{font-size:min(6vw,10vh)}#score{font-size:1.6vw}
-#bars div{height:clamp(18px,2.65vh,36px)}
-footer{height:7vh;min-height:48px}
-#history{font-size:12px}figure canvas{width:34px;height:34px}
-#history figure{font-size:15px}
-.studio{display:grid;grid-template-columns:21.5% 32% 20% 19%;gap:2.5%;align-items:center;border-top:1px solid var(--rule);padding:1.6vh 0;font:12px var(--mono);color:#aaa;min-height:21vh}
-.studio article{min-width:0}#epoch,.metric{color:#f4f3ec;font-size:clamp(18px,1.6vw,32px);letter-spacing:-.06em;margin:7px 0;display:block}
-.studio button{color:var(--accent);font:13px var(--mono)}input{width:100%;accent-color:var(--accent);cursor:ew-resize;margin:6px 0}
-#heat{height:clamp(68px,12vh,200px);cursor:crosshair}#loss,#trace{height:clamp(40px,7vh,100px)}
-.studio .line{height:24px}#pos{color:#ffb36d}#neg{color:#72cde9}
-#focus{color:#e4d6c5;font:12px var(--mono);text-align:center;min-height:16px}
-#examine{position:relative}#focus{position:absolute;top:1%;width:100%;pointer-events:none}
-#fullnote{color:#ffb36d}
-@media(max-width:1150px){header small{display:none}.controls{gap:14px}.studio h2,.studio small{font-size:10px}.studio{font-size:11px}#bars div{font-size:11px;gap:5px}#score{font-size:18px}#accuracy{font-size:11px}#history{gap:9px}}
-@media(max-width:850px){section{grid-template-columns:46% 46%;gap:12px 8%}#examine{grid-area:2/1/3/3}#net{height:auto}#num{font-size:60px}.studio{grid-template-columns:45% 49%;gap:18px 6%;padding:20px 0}header{align-items:start;flex-direction:column;gap:8px}.controls{flex-wrap:wrap;gap:12px}#play{width:auto}#full{padding-left:8px}footer{height:auto;min-height:64px}#focus{font-size:10px}#history{flex-basis:58%}}
-@media(max-height:680px) and (min-width:851px){header{padding:6px 0}.studio{padding:6px 0}#net{height:52vh;min-height:296px}#bars div{height:17px}.paper{margin:8px auto}#status{font-size:11px}#heat{height:65px}}
-</style>
-<main>
-<header><div><small>Neural network &nbsp;/&nbsp; 64 → 32 → 16 → 10</small><h1>Handwritten <i>digits</i></h1></div><div class=controls><button id=wrong>View a mistake</button><button id=next>Next sample →</button><button id=play>▷ Play demo</button><button id=full title="Full screen (F)"><svg viewBox="0 0 20 20"><path d="M2 8V2H8M12 2H18V8M18 12V18H12M8 18H2V12"/></svg><span id=fulltext>Full screen</span></button></div></header><div id=fullnote></div>
-<section>
-<div><div class=line><h2>Input</h2><button id=clear title="Clear drawing (C)">Clear ↺</button></div><div class=paper><canvas id=pad width=320 height=320 aria-label="Draw one digit from zero to nine"></canvas></div><div id=status></div></div>
-<div id=examine><div id=focus></div><canvas id=net width=1340 height=1000 aria-label="Pixel grid, two hidden layers and ten output neurons"></canvas></div>
-<div><h2>Prediction</h2><div class=result aria-live=polite><div id=num></div><aside><span id=score></span>confidence</aside></div><div id=bars></div></div>
-</section>
-<div class=studio>
-<article><div class=line><h2>Training replay</h2><button id=run>▷ Replay</button></div>
-<span id=epoch></span><input id=seek aria-label="Training epoch" type=range min=0 max=45 value=45><div>Recorded weights · Adam</div></article>
-<article><div class=line><h2>Output weights</h2><span><span id=neg>−</span> / <span id=pos>+</span></span></div><canvas id=heat width=900 height=200 aria-label="16 hidden units across, output digits 0 through 9 down. Select a weight to inspect."></canvas></article>
-<article><div class=line><h2 id=label></h2><span id=delta></span></div><span class=metric id=weight></span><canvas id=trace width=520 height=110 aria-label="Selected weight by epoch"></canvas></article>
-<article><div class=line><h2>Training loss</h2><span id=acc></span></div><span class=metric id=cost></span><canvas id=loss width=520 height=110 aria-label="Cross entropy by epoch"></canvas></article></div>
-<footer><small>My tests</small><div id=history>Draw a digit to begin</div><div id=accuracy></div></footer>
-<details><summary>Model details · 2,778 parameters</summary><p>Press F for full screen. Amber connections have positive weights and blue ones have negative weights. The replay shows saved output weights from training. Pick a cell to plot its history. Columns are the 16 hidden units and rows are digits 0–9. Δ compares the selected weight with the previous epoch. Predictions always use the final model.</p><p>Press C to clear the pad for a new test. Additional strokes update the current test. The most recent five drawings and predictions are kept until you reload. The test accuracy above measures the held-out dataset, not your drawings.</p><p id=stats></p><canvas id=chart width=1200 height=340></canvas><p>Each square is a pixel. Each circle is a neuron. Faint gray lines indicate example connections. Color intensity shows relative activation within a layer. Curves highlight the strongest contributions by magnitude, including negative ones. The moving dots illustrate the direction of computation. Scores are softmax outputs and can be overconfident.</p><p>Training used 1,437 examples from scikit-learn’s copy of the UCI Optical Recognition of Handwritten Digits dataset, plus shifted copies. The 360 test samples stayed separate. Mouse and touchscreen drawings may differ from the training data. The model runs entirely on your device.</p></details></main>
-<script>
-const model=MODEL_DATA;
-const $=id=>document.getElementById(id),[W,b,V,c,U,d]=model.weights;
-function dense(x,w,b){return b.map((a,j)=>x.reduce((sum,val,i)=>sum+val*w[i][j],a))}
-function infer(x){
- const relu=v=>Math.max(0,v),h=dense(x,W,b).map(relu),k=dense(h,V,c).map(relu),z=dense(k,U,d),p=z.map(v=>Math.exp(v-Math.max(...z))),s=p.reduce((a,b)=>a+b)
- return [x,h,k,p.map(v=>v/s)]
-}
-function sample(i){return model.samples[i].map(x=>x/16)}
-const best=p=>p.indexOf(Math.max(...p)),errors=model.labels.map((l,i)=>best(infer(sample(i))[3])===l?-1:i).filter(i=>i>=0);
-const pad=$('pad'),pen=pad.getContext('2d'),net=$('net'),ctx=net.getContext('2d'),base=document.createElement('canvas');base.width=1340;base.height=1000;
-const g=base.getContext('2d'),colors=['#f5f3ec','#ffe2bd','#ffb36d','#ff9648'],tau=2*Math.PI;
-let inspect=[];let current=null, prediction=null;let sparks=[],example=true,index=45,mistake=0,down=false;
-let latest
-function render(x){
- latest=x
- const aspect=net.clientWidth&&net.clientHeight?Math.min(2.4,net.clientWidth/net.clientHeight/1.34):1
- const label=(t,a,b)=>{g.save();g.translate(a,b);g.scale(1/aspect,1);g.fillText(t,0,0);g.restore()}
- const blank=!x.some(Boolean),layers=blank?[x,...[32,16,10].map(n=>Array(n).fill(0))]:infer(x),p=layers[3],top=blank?-1:best(p)
- prediction=top;$('num').textContent=blank?'–':top;$('score').textContent=blank?'—':(100*p[top]).toFixed(1)+'%'
- $('bars').innerHTML=p.map((a,i)=>'<div style="'+(i===top?'color:#ffab62;font-weight:700':'')+'">'+i+'<em><u style="width:'+a*100+'%;'+(i===top?'background:#ffab62':'')+'"></u></em><strong>'+(blank?'—':a>0&&a<.001?'&lt;0.1%':(100*a).toFixed(1)+'%')+'</strong></div>').join('')
- g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,670,500);sparks=[]
- const points=layers.map((a,l)=>a.map((v,i)=>[l?[0,269,439,601][l]:75+((i%8)-3.5)*17/aspect,l?250+(i-(a.length-1)/2)*[0,13.2,24,36][l]:190+17*Math.floor(i/8),v/(Math.max(...a)||1)]))
- inspect=points.flatMap((layer,l)=>layer.map(([x,y],i)=>({x,y,l,i,value:layers[l][i]})))
- $('focus').textContent=blank?'Hover over a neuron to inspect it':layers[1].filter(v=>v>0).length+' / 32 active     ·     '+layers[2].filter(v=>v>0).length+' / 16 active'
- net.onpointermove=e=>{
- const r=net.getBoundingClientRect(),x=670*(e.clientX-r.left)/r.width,y=500*(e.clientY-r.top)/r.height
- const a=inspect.find(p=>Math.hypot(p.x-x,p.y-y)<[7,6,10,14][p.l])
- if(!a)return net.onpointerleave()
- $('focus').textContent=['Pixel','Hidden 1','Hidden 2','Digit'][a.l]+' ['+(a.l===3?a.i:a.i+1)+']  ·  '+(blank?'waiting for input':a.value.toFixed(5))
- }
- const summary=$('focus').textContent;net.onpointerleave=()=>{$('focus').textContent=summary}
- g.font='15px Menlo, monospace';g.textAlign='center';g.fillStyle='#99a6c4';
- ;['8 × 8 pixels','32 ReLU','16 ReLU','Softmax'].forEach((t,i)=>{g.fillStyle="#aaa9a5";label(t,[75,269,439,601][i],482)})
- ;[W,V,U].forEach((w,l)=>{
- g.strokeStyle='#9c9b96';g.lineWidth=.72;g.globalAlpha=blank?.14:.072
- for(let offset=0;offset<5;offset++)for(let j=0;j<points[l+1].length;j++){
- let [a,b]=points[l][l===0?7+8*((j+offset*3)%8):(Math.floor(j*points[l].length/points[l+1].length)+offset*5)%points[l].length],[c,d]=points[l+1][j],m=(a+c)/2
- g.beginPath();g.moveTo(a,b);g.bezierCurveTo(m,b,m,d,c,d);g.stroke()
- }
- const edges=w.flatMap((row,i)=>row.map((v,j)=>[i,j,Math.abs(v*layers[l][i])*points[l+1][j][2]])).filter(e=>e[2]>0).sort((a,b)=>b[2]-a[2]).slice(0,[176,96,32][l])
- edges.forEach(([i,j,v],rank)=>{
- let [a,b]=points[l][i],[c,d]=points[l+1][j],m=(a+c)/2
- let color=w[i][j]<0?"#72cde9":"#ffab62";let grad=g.createLinearGradient(a,0,c,0);grad.addColorStop(0,color);grad.addColorStop(1,color);g.strokeStyle=grad;g.globalAlpha=.095+.80*v/edges[0][2];g.lineWidth=1+v/edges[0][2];g.beginPath();g.moveTo(a,b);g.bezierCurveTo(m,b,m,d,c,d);g.stroke()
- if(rank<15)sparks.push([a,b,m,c,d,l,rank,color])
- })})
- g.globalAlpha=1;points.forEach((layer,l)=>layer.forEach(([x,y,v],i)=>{
- if(l===3&&i===top){g.fillStyle='#563219';g.beginPath();g.ellipse(x,y,15/aspect,15,0,0,tau);g.fill()}
- g.fillStyle='#3c3c3d';g.beginPath();if(l)g.ellipse(x,y,[0,4.9,7.2,10][l]/aspect,[0,4.9,7.2,10][l],0,0,tau);else g.rect(x-6.5/aspect,y-6.5,13/aspect,13);g.fill()
- g.shadowColor=g.fillStyle=colors[l];g.shadowBlur=v*17;g.globalAlpha=Math.sqrt(v);g.fill();g.shadowBlur=0;g.globalAlpha=1
- if(l===3){g.fillStyle=i===top?colors[3]:'#a4a39e';label(i,x+24,y+4)}
- }));ctx.drawImageAfterClear()
-}
-ctx.drawImageAfterClear=()=>{ctx.clearRect(0,0,1340,1000);ctx.drawImage(base,0,0)}
-let last=0
-function frame(t){if(t-last>16&&sparks.length){last=t;ctx.drawImageAfterClear();for(let [a,b,m,c,d,l,r,color] of sparks){let u=(t/2200+r*.273+l*.37)%1,h=1-u;ctx.fillStyle=color;ctx.beginPath();ctx.arc(2*(a*h**3+3*m*h*u+c*u**3),2*(b+(d-b)*u*u*(3-2*u)),4.7,0,tau);ctx.fill()}}requestAnimationFrame(frame)}
-function show(i){current=null;example=true;pen.clearRect(0,0,320,320);let x=sample(i);x.forEach((a,j)=>{pen.fillStyle='rgba(246,245,237,'+a+')';pen.fillRect(j%8*40+1,Math.floor(j/8)*40+1,38,38)});$('status').textContent='Sample '+(i+1)+' · label '+model.labels[i]+' ';render(x)}
-$('next').onclick=()=>{stopDemo();advance()};$('wrong').onclick=()=>{stopDemo();show(errors[mistake++%errors.length])}
-function reset(){current=null;pen.clearRect(0,0,320,320);example=false;render(Array(64).fill(0));$('status').textContent='Draw a digit from 0 to 9'}
-let timer=null
-const play=$('play'),playLabel=play.innerHTML
-function stopDemo(){clearInterval(timer);timer=null;play.innerHTML=playLabel}
-function advance(){let previous=model.labels[index];do{index=(index+1)%model.labels.length}while(model.labels[index]===previous);show(index)}
-play.onclick=()=>{
- if(timer!==null)return stopDemo()
- play.innerHTML='Ⅱ Pause demo'
- advance();timer=setInterval(advance,2600)
-}
-$('clear').onclick=()=>{stopDemo();reset()}
-function read(){
- let buf=pen.getImageData(0,0,320,320).data,L=320,T=320,R=0,B=0
- for(let i=0;i<102400;i++)if(buf[4*i+3]>30){let x=i%320,y=i/320|0;L=Math.min(L,x);R=Math.max(R,x);T=Math.min(T,y);B=Math.max(B,y)}
- let w=R-L+1,h=B-T+1;if(w<=0)return reset()
- let s=Math.min(6.3/w,7.7/h),values=Array(64).fill(0)
- for(let y=T;y<=B;y++)for(let x=L;x<=R;x++){let j=Math.floor(4+(x-(L+R)/2)*s)+8*Math.floor(4+(y-(T+B)/2)*s);values[j]+=buf[(y*320+x)*4+3]/255*s*s}
- render(values.map(a=>Math.min(1,a*1.32)));$('status').textContent='Press C for a new digit'
-}
-let prev
-function draw(e){let rect=pad.getBoundingClientRect(),x=(e.clientX-rect.left)*320/rect.width,y=(e.clientY-rect.top)*320/rect.height;pen.lineWidth=32;pen.lineCap='round';pen.strokeStyle='#f6f5ed';pen.beginPath();pen.moveTo(...(prev||[x+.1,y]));pen.lineTo(x,y);pen.stroke();prev=[x,y];read()}
-pad.onpointerdown=e=>{if(e.isPrimary===false||e.button!==0)return;stopDemo();if(example)reset();pad.setPointerCapture(e.pointerId);down=true;prev=null;draw(e)}
-pad.onpointermove=e=>{if(down&&e.isPrimary!==false)draw(e)}
-function finishStroke(){
- if(!down)return
- down=false
- if(prediction<0||example)return
- const row=$('history')
- if(!current){
-  if(!row.childElementCount)row.textContent=''
-  current=document.createElement('figure')
-  const thumb=document.createElement('canvas')
-  thumb.width=thumb.height=96
-  current.append(thumb,document.createElement('span'),document.createElement('output'))
-  current.children[1].textContent='→'
-  row.prepend(current)
-  if(row.childElementCount>5)row.lastElementChild.remove()
- }
- const thumb=current.firstElementChild.getContext('2d')
- thumb.clearRect(0,0,96,96);thumb.drawImage(pad,0,0,96,96)
- current.lastElementChild.textContent=prediction
-}
-pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=finishStroke
-document.onkeydown=e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!down&&e.key.toLowerCase()==='c')$('clear').onclick()}
-$('accuracy').textContent=(model.correct/3.6).toFixed(1)+"% on 360 held-out digits"
-const q=$('chart').getContext('2d'),hist=model.history
-q.font='22px monospace';['Training loss','Training accuracy'].forEach((name,j)=>{q.fillStyle=q.strokeStyle=colors[j];q.fillText(name,25+j*600,40);q.beginPath();hist.forEach((v,i)=>q.lineTo(25+j*600+i*12,265-200*(j?(v[j]-.8)*5:v[j]/.6)));q.lineWidth=4;q.stroke();q.fillText('Epoch 1                     45',25+j*600,312)})
-$('stats').textContent='Over 45 epochs, training loss fell from '+hist[0][0].toFixed(3)+' to '+hist.at(-1)[0].toFixed(3)+'. The model missed '+errors.length+' of 360 held-out digits. Select “View a mistake” to cycle through them.'
-let epoch=45,unit=0,digit=0,interval=null
-const checkpoints=model.checkpoints
-for(let i=0;i<16;i++)for(let j=0;j<10;j++)if(Math.abs(U[i][j]-checkpoints[0][i][j])>Math.abs(U[unit][digit]-checkpoints[0][unit][digit])){unit=i;digit=j}
-function curve(id,values,at,col){
- const q=$(id).getContext('2d'),lo=Math.min(...values),hi=Math.max(...values)
- const x=i=>9+502*i/(values.length-1),y=v=>98-86*(v-lo)/(hi-lo||1)
- q.clearRect(0,0,520,110)
- for(let end of [values.length-1,at]){
- q.beginPath();q.strokeStyle=end===at?col:'#464646';q.lineWidth=4
- values.forEach((v,i)=>{if(i<=end)q.lineTo(x(i),y(v))});q.stroke()
- }
- if(at>=0){q.fillStyle=col;q.beginPath();q.arc(x(at),y(values[at]),7,0,tau);q.fill()}
-}
-function timeline(){
- const q=$('heat').getContext('2d'),now=checkpoints[epoch],val=now[unit][digit],diff=val-checkpoints[Math.max(0,epoch-1)][unit][digit]
- q.clearRect(0,0,900,200)
- now.forEach((row,i)=>row.forEach((v,j)=>{
- q.fillStyle=v>=0?'#ffaa60':'#72cde9';q.globalAlpha=.07+.93*Math.min(1,Math.abs(v)/1.15)
- q.fillRect(i*56+3,j*20+2,51,16)
- }))
- q.globalAlpha=1;q.strokeStyle='white';q.lineWidth=3;q.strokeRect(unit*56+2,digit*20+1,53,18)
- $('seek').value=epoch;$('epoch').textContent='Epoch '+String(epoch).padStart(2,'0')+' / 45'
- $('label').textContent='H₂['+(unit+1)+'] → '+digit
- $('delta').textContent=epoch?'Δ '+(diff>=0?'+':'')+diff.toFixed(4):'initial'
- $('weight').textContent=(val>=0?'+':'')+val.toFixed(5)
- $('cost').textContent=epoch?model.history[epoch-1][0].toFixed(5):'—'
- $('acc').textContent=epoch?(model.history[epoch-1][1]*100).toFixed(1)+'% acc.':''
- curve('trace',checkpoints.map(w=>w[unit][digit]),epoch,val>=0?'#ffaf68':'#72cde9')
- curve('loss',model.history.map(v=>v[0]),epoch-1,'#ffbc80')
-}
-function stopReplay(){clearInterval(interval);interval=null;$('run').textContent=epoch===45?'▷ Replay':'▷ Play'}
-$('run').onclick=()=>{
- if(interval!==null)return stopReplay()
- if(epoch===45)epoch=0
- timeline();$('run').textContent='Ⅱ Pause'
- interval=setInterval(()=>{epoch++;timeline();if(epoch===45)stopReplay()},300)
-}
-$('seek').oninput=e=>{epoch=+e.target.value;stopReplay();timeline()}
-$('heat').onpointerdown=e=>{
- const r=$('heat').getBoundingClientRect()
- unit=Math.max(0,Math.min(15,Math.floor((e.clientX-r.left)/r.width*900/56)))
- digit=Math.max(0,Math.min(9,Math.floor((e.clientY-r.top)/r.height*10)));timeline()
-}
-timeline()
-$('full').onclick=async()=>{
- try{if(document.fullscreenElement)await document.exitFullscreen()
- else await document.documentElement.requestFullscreen()}
- catch{$('fullnote').textContent='Use the browser’s full screen command.'}
-}
-document.onfullscreenchange=()=>{$('fulltext').textContent=document.fullscreenElement?'Exit full screen':'Full screen'}
-const oldKeys=document.onkeydown
-document.onkeydown=e=>{if(!e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.repeat&&e.key.toLowerCase()==='f')$('full').onclick();else oldKeys(e)}
-reset()
-if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>render(latest)).observe(net)
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(frame)
-</script></html>
+<!doctype html>
+<html lang="fr" data-theme="terre">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbf8f2">
+  <title>OneNet · Comprendre les réseaux de neurones</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23db501e%27/%3E%3Cpath d=%27M8 24V8l16 16V8%27 stroke=%27%23fffaf2%27 stroke-width=%274%27 fill=%27none%27/%3E%3C/svg%3E">
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 13 4 4 10-10"/></symbol>
+    <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18c0-5-4-4-4-9a7 7 0 1 1 14 0c0 5-4 4-4 9ZM10 22h4M10 10l2 2 2-2m-2 2v6"/></symbol>
+    <symbol id="explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.6 5.4L8 16l2.6-5.4Z"/></symbol>
+    <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4.1 2.4c-1.1.6-1.4 1-1.4 2M12 16.8v.1"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3.5v.1"/></symbol>
+    <symbol id="start" viewBox="0 0 24 24"><path d="M6 4.5q0-2 2-1l12 7.4q1.6 1.1 0 2.2L8 20.5q-2 1-2-1Z" stroke="none" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.4 7"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1Zm10-10 5 5M4 15l5 5"/></symbol>
+    <symbol id="eraser" viewBox="0 0 24 24"><path d="M7 20h14M3 16a2 2 0 0 1 0-3L13 3a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H7Zm4.5-7.5 8 8"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="network" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="4" cy="7" r="2.4"/><circle cx="4" cy="17" r="2.4"/><circle cx="12" cy="4" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="12" cy="20" r="2.4"/><circle cx="20" cy="7" r="2.4"/><circle cx="20" cy="17" r="2.4"/></g><path stroke-width="1.3" d="m4 7 8-3 8 3-8 5-8-5m0 10 8-5 8 5-8 3-8-3"/></symbol>
+    <symbol id="targetIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.4 7M12 7v5l3 2"/></symbol>
+    <symbol id="weightIcon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/></symbol>
+    <symbol id="wave" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="lossIcon" viewBox="0 0 24 24"><path d="M3 3v18h18M7 5c1 10 5 11 13 11"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap top">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M4 25V11a5 5 0 0 1 9-3l11 18a4.5 4.5 0 0 0 8-3V10M4 25a4.5 4.5 0 0 0 8 2L23 8a5 5 0 0 1 9 3" stroke-width="3.7"/>
+          <circle cx="4" cy="25" r="3.4"/><circle cx="32" cy="11" r="3.4"/>
+        </svg>OneNet
+      </div>
+      <nav aria-label="Modes du laboratoire">
+        <button id="learn" aria-pressed="true"><svg><use href="#book"/></svg>Cours</button>
+        <button id="explorer" aria-pressed="false"><svg><use href="#explore"/></svg>Exploration</button>
+        <button id="training" aria-pressed="false"><svg><use href="#tune"/></svg>Entraînement</button>
+      </nav>
+      <div class="actions">
+        <span class="state" id="state" role="status">Modèle de référence</span>
+        <div class="picker">
+          <button id="themeToggle" aria-expanded="false" aria-controls="themeList"><i></i>Thèmes<svg><use href="#down"/></svg></button>
+          <div id="themeList" aria-label="Thème de couleurs" role="group" hidden></div>
+        </div>
+        <button class="icon" id="guide" title="Guide du laboratoire" aria-label="Guide du laboratoire"><svg><use href="#help"/></svg></button>
+        <button class="icon" id="full" title="Plein écran (F)" aria-label="Plein écran"><svg><use href="#expand"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main id="course" class="wrap">
+    <aside id="syllabus">
+      <div class="path-head">
+        <span class="overline">Ton parcours</span>
+        <span id="completed"></span>
+      </div>
+      <div id="progressBar"><div></div></div>
+      <div id="chapters" role="group" aria-label="Choisir une leçon"></div>
+      <select id="jump" aria-label="Choisir une leçon"></select>
+      <button id="courseReset"><svg><use href="#reset"/></svg>Recommencer le cours</button>
+    </aside>
+    <section id="lesson">
+      <span id="position" class="overline"></span>
+      <h1 id="headline" tabindex="-1"></h1>
+      <p id="lead"></p>
+      <div id="activity"></div>
+      <div id="insight"><svg><use href="#bulb"/></svg><p></p></div>
+      <div class="lesson-nav">
+        <button id="previous"><svg class="flip"><use href="#arrow"/></svg>Précédent</button>
+        <button class="btn primary" id="continue"><span></span><svg><use href="#arrow"/></svg></button>
+      </div>
+    </section>
+  </main>
+  <main class="wrap" id="lab" hidden>
+    <div class="intro">
+      <div>
+        <h1><label><span aria-hidden="true" id="datasetTitle"></span><svg><use href="#down"/></svg>
+          <select id="dataset" aria-label="Jeu de données"></select>
+        </label></h1>
+        <div class="metadata"><span id="accuracy"></span><span id="params"></span><span id="structure"></span></div>
+      </div>
+      <div class="actions explore-only">
+        <button class="btn" id="wrong"><svg><use href="#alert"/></svg>Voir une erreur</button>
+        <button class="btn primary" id="play"><svg><use href="#start"/></svg><span>Lancer la démo</span></button>
+      </div>
+      <div class="actions train-only">
+        <button class="btn" id="restore"><svg><use href="#reset"/></svg>Modèle de référence</button>
+        <button class="btn primary" id="train"><svg><use href="#start"/></svg><span>Entraîner</span></button>
+      </div>
+    </div>
+    <div class="board">
+      <section class="input panel explore-only">
+        <div class="line"><h2><svg><use href="#edit"/></svg>Entrée</h2>
+          <button id="clear" class="quiet" title="Effacer (C)"><svg><use href="#eraser"/></svg>Effacer</button>
+        </div>
+        <div class="paper"><canvas id="pad" width="320" height="320" aria-label="Zone de dessin"></canvas></div>
+        <div id="status"></div>
+        <div class="samples">
+          <button id="prev" class="btn" title="Exemple précédent" aria-label="Exemple précédent"><svg class="flip"><use href="#arrow"/></svg></button>
+          <button id="next" class="btn">Exemple suivant<svg><use href="#arrow"/></svg></button>
+        </div>
+      </section>
+      <section class="config panel train-only">
+        <h2><svg><use href="#tune"/></svg>Configuration</h2>
+        <fieldset id="settings">
+          <label>Couches cachées<select id="depth"><option>1</option><option selected>2</option><option>3</option></select></label>
+          <div id="widths"></div>
+          <label>Taux d’apprentissage<select id="rate"><option value=".001">0,001</option><option selected value=".003">0,003</option><option value=".01">0,01</option></select></label>
+          <label>Époques<input id="epochs" type="number" min="1" max="60" required value="20"></label>
+        </fieldset>
+        <small id="configText"></small>
+        <div class="samples"><button id="step" class="btn">Un lot</button><button id="finish" class="btn">Terminer</button></div>
+      </section>
+      <section class="graph panel">
+        <div class="line">
+          <h2><svg><use href="#network"/></svg>Réseau neuronal</h2>
+          <div class="switch">
+            <button id="forward" aria-pressed="true">Propagation<svg><use href="#arrow"/></svg></button>
+            <button id="backward" aria-pressed="false"><svg class="flip"><use href="#arrow"/></svg>Rétropropagation</button>
+          </div>
+        </div>
+        <div id="plot">
+          <canvas id="net" tabindex="0" aria-label="Réseau neuronal. Utilisez les flèches pour inspecter les neurones."></canvas>
+          <output id="focus" hidden></output>
+        </div>
+        <div class="legend">
+          <span id="positive"></span><span id="negative"></span>
+          <label id="targetLabel" hidden>Cible <select id="target"></select></label>
+          <span id="summary"></span>
+        </div>
+      </section>
+      <section class="prediction panel explore-only">
+        <h2><svg><use href="#targetIcon"/></svg>Prédiction</h2>
+        <div class="result" aria-live="polite">
+          <strong id="num"></strong><div><span id="score"></span>Confiance</div>
+        </div>
+        <div id="bars"></div>
+      </section>
+      <section class="progress panel train-only">
+        <h2><svg><use href="#wave"/></svg>Suivi</h2>
+        <div>
+          <div class="line"><span id="progressTitle"></span><span id="completion"></span></div>
+          <progress id="progress" max="1" value="0"></progress>
+        </div>
+        <dl>
+          <dt>Lot</dt><dd id="batch"></dd>
+          <dt>Cible</dt><dd id="expected"></dd>
+          <dt>Prédiction</dt><dd id="guess"></dd>
+          <dt>Précision (entraînement)</dt><dd id="trainScore"></dd>
+          <dt>Précision (test)</dt><dd id="testScore"></dd>
+        </dl>
+        <small id="message" role="status"></small>
+      </section>
+    </div>
+    <section class="studio panel" aria-label="Historique d’apprentissage">
+      <article>
+        <h2><svg><use href="#clock"/></svg>Apprentissage</h2>
+        <div class="timeline">
+          <button id="run" class="icon" title="Rejouer les époques" aria-label="Rejouer les époques"><svg><use href="#start"/></svg></button>
+          <div><label for="seek"><span id="unit">Époque</span> <strong id="epoch"></strong></label>
+            <input id="seek" type="range" min="0" max="45" value="45">
+          </div>
+        </div>
+        <small id="source"></small>
+      </article>
+      <article>
+        <div class="line"><h2><svg><use href="#weightIcon"/></svg>Poids de sortie</h2><span class="scale">−<i></i>+</span></div>
+        <canvas id="heat" tabindex="0" aria-label="Poids de sortie. Sélectionnez une case au toucher ou avec les flèches."></canvas>
+      </article>
+      <article>
+        <div class="line"><h2><svg><use href="#wave"/></svg>Poids sélectionné</h2><span id="label"></span></div>
+        <div class="metric"><strong id="weight"></strong><span id="delta"></span></div>
+        <canvas id="trace" aria-label="Évolution du poids"></canvas>
+      </article>
+      <article>
+        <h2><svg><use href="#lossIcon"/></svg>Perte</h2>
+        <div class="metric"><strong id="cost"></strong><span id="acc"></span></div>
+        <canvas id="loss" aria-label="Entropie croisée par époque"></canvas>
+      </article>
+    </section>
+    <footer>
+      <div class="explore-only records"><svg><use href="#clock"/></svg>Mes dessins<div id="history"></div></div>
+      <div class="train-only" id="split"></div>
+      <span class="offline">Calcul local · Hors ligne</span>
+    </footer>
+  </main>
+  <dialog id="confirmReset" aria-labelledby="resetTitle">
+    <h2 id="resetTitle">Recommencer le cours ?</h2>
+    <p>La progression des sept leçons et du quiz sera effacée. Tes modèles resteront disponibles.</p>
+    <form method="dialog" class="actions">
+      <button class="btn" autofocus>Annuler</button>
+      <button class="btn primary" id="startOver" type="button">Recommencer</button>
+    </form>
+  </dialog>
+  <dialog id="manual" aria-labelledby="guideTitle">
+    <div class="line"><h2 id="guideTitle">Guide du laboratoire</h2><button class="icon" aria-label="Fermer" id="dismiss"><svg><use href="#close"/></svg></button></div>
+    <h3>Suivre le cours</h3>
+    <p>Les sept leçons sont accessibles dans l’ordre de ton choix. Chaque leçon propose une expérience. Le bouton de fin de leçon marque ta progression. Le thème et le parcours sont enregistrés dans ce navigateur si le stockage local est disponible. Les activités du cours ne modifient pas tes modèles.</p>
+    <h3>Explorer</h3>
+    <p>Choisissez un jeu en cliquant sur son titre. Dessinez sur la grille ou parcourez les exemples de test. Le premier trait remplace l’exemple. La touche C efface le dessin et F bascule en plein écran. Vos cinq derniers dessins restent en mémoire pendant la session.</p>
+    <p>L’image est centrée et réduite à 8 × 8 pixels. Les couches cachées utilisent ReLU. La sortie softmax donne un score par classe. Un score élevé ne garantit pas une bonne réponse. La précision en haut de page concerne uniquement les exemples de test.</p>
+    <h3>Lire le réseau</h3>
+    <p>Survolez ou touchez un neurone, ou utilisez les flèches au clavier. L’intensité indique son activation relative. Les courbes colorées montrent une sélection des contributions les plus fortes. Le signe indique celui du poids.</p>
+    <p>En rétropropagation, choisissez la cible attendue. Les points repartent des sorties. Les nœuds indiquent les dérivées de la perte par rapport aux entrées des neurones avant activation. Les liens montrent le signe et l’intensité des gradients des poids. Ce calcul seul ne modifie aucun poids.</p>
+    <h3>Entraîner</h3>
+    <p>Réglez les couches et les époques. « Entraîner » initialise un nouveau réseau et « Un lot » permet d’avancer pas à pas. Adam ajuste les paramètres par lots de 32. Le schéma montre le dernier exemple du lot après la mise à jour. La précision d’entraînement est mesurée par époque et le test à la fin.</p>
+    <p>Une pause permet d’inspecter le modèle. « Terminer » garde les poids actuels. « Modèle de référence » rétablit le modèle Python. Les modèles personnels restent en mémoire jusqu’au rechargement de la page.</p>
+    <h3>Relire l’apprentissage</h3>
+    <p>Chaque colonne de la grille représente un neurone de la dernière couche cachée, chaque ligne une classe. Choisissez une case et faites défiler les époques pour suivre son poids et sa variation Δ. L’époque 0 représente l’initialisation. Si vous faites une pause avant la fin d’une époque, la dernière position du curseur affiche les poids du dernier lot. La relecture ne change pas les prédictions.</p>
+    <h3>Données du jeu sélectionné</h3>
+    <p id="provenance"></p>
+    <canvas id="chart" aria-label="Précision d’entraînement par époque"></canvas>
+  </dialog>
+  <script type="application/json" id="models">MODEL_DATA</script>
+  <script type="module">
+    /* MODULES */
+  </script>
+</body>
+</html>

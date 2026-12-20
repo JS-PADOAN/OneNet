@@ -1,0 +1,390 @@
+import { architecture, parameterCount, normalize, best, forward, backward, evaluate, Trainer } from './network.mjs'
+import { Diagram } from './diagram.mjs'
+import { palette, setupThemes } from './themes.mjs'
+import { setupCourse } from './course.mjs'
+import { Drawing } from './drawing.mjs'
+import { Replay, curve } from './replay.mjs'
+
+const $ = id => document.getElementById(id)
+const format = value => value.toLocaleString('fr-FR')
+const percent = (value, digits = 1) => (value * 100).toFixed(digits).replace('.', ',') + ' %'
+const sessions = JSON.parse($('models').textContent).map((data, i) => {
+  $('dataset').add(new Option(data.name, i))
+  const tests = data.samples.map(normalize)
+  return { data, tests, model: data, test: evaluate(data.weights, tests, data.labels) }
+})
+
+const diagram = new Diagram($('net'), $('focus'))
+const replay = new Replay($)
+let session, data, demo, frame, lastPaint
+let training = false, running = false, reverse = false
+let input, sample, mistake, prediction
+const pad = new Drawing($('pad'), $('history'), image => {
+  input = image
+  $('status').textContent = 'Effacez pour recommencer'
+  render()
+  return data.classes[prediction] || '—'
+}, stopDemo)
+
+function playButton(id, playing, text) {
+  $(id).querySelector('use').setAttribute('href', playing ? '#pause' : '#start')
+  $(id).querySelector('span').textContent = text
+}
+
+function stopDemo() {
+  clearInterval(demo)
+  demo = null
+  playButton('play', false, 'Lancer la démo')
+}
+
+function showSample(index) {
+  sample = index
+  input = session.tests[index]
+  pad.show(input)
+  $('target').value = data.labels[index]
+  $('status').textContent = 'Exemple ' + (index + 1) + ' / ' + session.tests.length + ' · Cible ' + data.classes[data.labels[index]]
+  render()
+}
+
+function advance(step) {
+  const count = session.tests.length
+  showSample(sample === -1 && step === -1 ? count - 1 : (sample + step + count) % count)
+}
+
+$('prev').onclick = () => { stopDemo(); advance(-1) }
+$('next').onclick = () => { stopDemo(); advance(1) }
+$('wrong').onclick = () => {
+  stopDemo()
+  const errors = session.test.errors
+  if (errors.length) showSample(errors[mistake++ % errors.length])
+}
+$('play').onclick = () => {
+  if (demo) return stopDemo()
+  playButton('play', true, 'Pause')
+  advance(1)
+  demo = setInterval(() => advance(1), 2600)
+}
+
+function promptDrawing() {
+  $('status').textContent = [
+    'Dessinez un chiffre de 0 à 9',
+    'Dessinez un cercle, carré ou triangle',
+    'Dessinez un signe +, −, × ou ='
+  ][sessions.indexOf(session)]
+}
+
+$('clear').onclick = () => {
+  stopDemo()
+  pad.clear()
+  input = new Float64Array(64)
+  promptDrawing()
+  render()
+}
+
+function showPrediction(probabilities) {
+  const blank = prediction === -1
+  $('num').textContent = blank ? '—' : data.classes[prediction]
+  $('num').classList.toggle('word', $('num').textContent.length > 1)
+  $('score').textContent = blank ? '—' : percent(probabilities[prediction])
+  probabilities.forEach((v, i) => {
+    const row = $('bars').children[i]
+    row.classList.toggle('winner', i === prediction)
+    row.querySelector('b').style.width = v * 100 + '%'
+    row.lastChild.textContent = blank ? '—' : v > 0 && v < .001 ? '< 0,1 %' : percent(v)
+  })
+}
+
+function render() {
+  const { model } = session
+  const idx = model.sample ?? 0
+  const x = training ? model.images?.[idx] ?? normalize(data.train[idx]) : input
+  const target = training ? data.targets[idx] : +$('target').value
+  const blank = !x.some(Boolean)
+  const values = blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x)
+  const scores = values.at(-1)
+  prediction = blank ? -1 : best(scores)
+  const gradients = reverse && !blank ? backward(model.weights, values, target) : null
+  diagram.render(model.weights, values, gradients, data.classes)
+  $('targetLabel').hidden = !reverse || training || blank
+  $('summary').textContent = blank ? 'En attente' : reverse
+    ? 'Perte ' + (-Math.log(Math.max(scores[target], Number.MIN_VALUE))).toFixed(4).replace('.', ',')
+    : values.slice(1, -1).reduce((sum, h) => sum + h.filter(v => v > 0).length, 0) + ' neurones actifs'
+  if (training) {
+    $('expected').textContent = data.classes[target]
+    $('guess').textContent = data.classes[prediction]
+    progress()
+  } else showPrediction(scores)
+}
+
+function direction(back) {
+  reverse = back
+  $('forward').setAttribute('aria-pressed', !back)
+  $('backward').setAttribute('aria-pressed', back)
+  $('positive').textContent = back ? 'Gradient positif' : 'Poids positif'
+  $('negative').textContent = back ? 'Gradient négatif' : 'Poids négatif'
+  render()
+}
+
+$('forward').onclick = () => direction(false)
+$('backward').onclick = () => direction(true)
+$('target').onchange = () => { stopDemo(); render() }
+$('target').onpointerdown = stopDemo
+
+function metadata() {
+  const { model, test, trainer } = session
+  const sizes = architecture(model.weights)
+  $('accuracy').textContent = test ? percent(test.accuracy, 2) + ' de précision' : 'Test en attente'
+  $('params').textContent = format(parameterCount(sizes)) + ' paramètres'
+  $('structure').textContent = sizes.join(' → ')
+  $('state').textContent = running ? 'Entraînement en cours' : trainer ? 'En pause' :
+    model === data ? 'Modèle de référence' : 'Modèle personnel'
+  $('wrong').disabled = !test?.errors.length
+  $('wrong').title = !test ? 'Disponible après entraînement' : test.errors.length ?
+    test.errors.length + ' erreurs sur ' + data.labels.length + ' exemples' : 'Aucune erreur sur les exemples de test'
+  $('restore').disabled = model === data || running
+  $('settings').disabled = !!trainer
+  $('finish').disabled = !trainer
+  $('step').disabled = running
+  playButton('train', running, running ? 'Pause' : trainer ? 'Reprendre' : 'Entraîner')
+}
+
+function changeDataset() {
+  pause()
+  stopDemo()
+  session = sessions[+$('dataset').value]
+  data = session.data
+  $('datasetTitle').textContent = data.name
+  $('dataset').closest('h1').setAttribute('aria-label', data.name)
+  $('target').replaceChildren()
+  $('bars').replaceChildren()
+  data.classes.forEach((name, i) => {
+    $('target').add(new Option(name, i))
+    const row = document.createElement('div')
+    row.className = 'bar'
+    row.innerHTML = '<span></span><i><b></b></i><output></output>'
+    row.firstChild.textContent = name
+    $('bars').append(row)
+  })
+  $('split').textContent = format(data.train.length) + ' exemples d’entraînement · ' + data.samples.length + ' exemples de test'
+  sample = -1
+  mistake = 0
+  if (session === sessions[0]) {
+    input = pad.seven()
+    $('target').value = '7'
+    promptDrawing()
+  } else {
+    input = session.tests[0]
+    pad.show(input)
+    sample = 0
+    $('target').value = data.labels[0]
+    promptDrawing()
+  }
+  loadConfig()
+  metadata()
+  replay.load(session.model, data.classes, false)
+  direction(training)
+}
+
+function mode(trainMode) {
+  if (training === trainMode && !$('lab').hidden) return
+  $('learn').setAttribute('aria-pressed', false)
+  $('course').hidden = true
+  $('lab').hidden = false
+  $('state').hidden = false
+  stopDemo()
+  pause()
+  training = trainMode
+  document.body.classList.toggle('training', training)
+  $('training').setAttribute('aria-pressed', training)
+  $('explorer').setAttribute('aria-pressed', !training)
+  direction(training)
+  replay.display()
+  window.scrollTo(0, 0)
+}
+
+function enterCourse() {
+  stopDemo()
+  pause()
+  replay.stop()
+  $('learn').setAttribute('aria-pressed', true)
+  $('training').setAttribute('aria-pressed', false)
+  $('explorer').setAttribute('aria-pressed', false)
+  $('state').hidden = $('lab').hidden = true
+  $('course').hidden = false
+  window.scrollTo(0, 0)
+}
+
+$('learn').onclick = enterCourse
+$('dataset').onchange = changeDataset
+$('explorer').onclick = () => mode(false)
+$('training').onclick = () => mode(true)
+
+// A separate trainer per dataset keeps pauses resumable when switching views.
+function loadConfig() {
+  const hidden = architecture(session.model.weights).slice(1, -1)
+  $('depth').value = hidden.length
+  $('rate').value = String(session.model.rate || .003).replace(/^0/, '')
+  $('epochs').value = session.model.epochs || 20
+  $('widths').replaceChildren()
+  for (let l = 0; l < 3; l++) {
+    const label = document.createElement('label')
+    label.textContent = 'Neurones · couche ' + (l + 1)
+    const select = document.createElement('select')
+    for (const n of [4, 8, 16, 24, 32]) select.add(new Option(n, n))
+    select.value = hidden[l] || [32, 16, 8][l]
+    label.append(select)
+    $('widths').append(label)
+  }
+  configure()
+}
+
+function configure() {
+  const hidden = []
+  Array.from($('widths').children).forEach((label, l) => {
+    label.hidden = l >= +$('depth').value
+    if (!label.hidden) hidden.push(+label.lastChild.value)
+  })
+  const sizes = [64, ...hidden, data.classes.length]
+  $('configText').textContent = sizes.join(' → ') + ' · ' + format(parameterCount(sizes)) + ' paramètres · Adam'
+  return hidden
+}
+
+$('settings').onchange = configure
+
+function progress() {
+  const { model, test, trainer } = session
+  const n = model.history.length
+  const ratio = model.epochs ? (n + model.offset / data.train.length) / model.epochs : 1
+  $('progress').value = ratio
+  $('progressTitle').textContent = (!trainer && ratio < 1 ? 'Arrêt · ' : 'Époque ') + n + ' / ' + (model.epochs || n)
+  $('completion').textContent = Math.floor(ratio * 100) + ' %'
+  $('batch').textContent = model.step ?? '—'
+  const scores = replay.history.at(-1)
+  $('trainScore').textContent = scores ? percent(scores[1], 2) : '—'
+  $('testScore').textContent = test ? percent(test.accuracy, 2) : '—'
+  $('message').textContent = running ? 'Dernier exemple du lot après la mise à jour des poids.' :
+    trainer ? 'En pause. Avancez d’un lot, reprenez ou terminez pour évaluer le modèle.' :
+    model === data ? 'Réglez les couches et lancez un nouvel apprentissage sur cet appareil.' :
+    'Modèle évalué sur ' + data.labels.length + ' exemples de test. Passez en exploration pour le tester.'
+}
+
+function pause() {
+  if (!running) return
+  cancelAnimationFrame(frame)
+  running = false
+  metadata()
+  replay.load(session.model, data.classes, false)
+  render()
+}
+
+function finish() {
+  cancelAnimationFrame(frame)
+  running = false
+  session.trainer = null
+  session.test = evaluate(session.model.weights, session.tests, data.labels)
+  mistake = 0
+  metadata()
+  replay.load(session.model, data.classes, false)
+  render()
+}
+
+function tick(time) {
+  const trainer = session.trainer
+  const previous = trainer.history.length
+  trainer.batch()
+  if (trainer.done) return finish()
+  if (time - lastPaint > 80 || previous !== trainer.history.length) {
+    replay.load(trainer, data.classes, true)
+    render()
+    lastPaint = time
+  }
+  frame = requestAnimationFrame(tick)
+}
+
+function start(single) {
+  if (running) return pause()
+  if (!session.trainer) {
+    if (!$('epochs').reportValidity()) return
+    session.trainer = new Trainer(data, configure(), +$('rate').value, +$('epochs').value)
+    session.model = session.trainer
+    session.test = null
+  }
+  running = !single
+  metadata()
+  if (single) {
+    session.trainer.batch()
+    if (session.trainer.done) return finish()
+  } else {
+    lastPaint = 0
+    frame = requestAnimationFrame(tick)
+  }
+  replay.load(session.model, data.classes, running)
+  render()
+}
+
+$('train').onclick = () => start(false)
+$('step').onclick = () => start(true)
+$('finish').onclick = finish
+$('restore').onclick = () => {
+  session.model = data
+  session.trainer = null
+  session.test = evaluate(data.weights, session.tests, data.labels)
+  mistake = 0
+  loadConfig()
+  metadata()
+  replay.load(data, data.classes, false)
+  render()
+}
+
+$('guide').onclick = () => {
+  pause()
+  stopDemo()
+  replay.stop()
+  $('manual').showModal()
+  $('provenance').textContent = $('split').textContent + '. ' + (data === sessions[0].data
+    ? 'Chiffres UCI (Alpaydin et Kaynak, CC BY 4.0), via scikit-learn. Le modèle de référence utilise aussi quatre translations par image d’entraînement.'
+    : 'Exemples synthétiques générés avec des variations de position, d’inclinaison, de largeur et d’épaisseur de trait. Le score sur ces exemples ne mesure pas la qualité sur vos dessins.')
+  const scores = replay.history.map(pair => pair[1])
+  $('chart').hidden = !scores.length
+  if (scores.length) {
+    $('provenance').textContent += ' Précision d’entraînement du premier au dernier relevé : ' +
+      percent(scores[0]) + ' → ' + percent(scores.at(-1)) + '.'
+    curve($('chart'), scores, scores.length - 1, palette().secondary)
+  }
+}
+$('dismiss').onclick = () => $('manual').close()
+$('full').onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    $('state').textContent = 'Utilisez le plein écran du navigateur'
+  }
+}
+document.onfullscreenchange = () => {
+  $('full').title = document.fullscreenElement ? 'Quitter le plein écran (F)' : 'Plein écran (F)'
+  $('full').setAttribute('aria-label', $('full').title)
+}
+document.onkeydown = e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || $('manual').open || e.target.matches('input, select')) return
+  if (e.key.toLowerCase() === 'f') $('full').click()
+  if (e.key.toLowerCase() === 'c' && !training && !$('lab').hidden && pad.pointer == null) $('clear').click()
+}
+
+setupThemes($, () => {
+  if (!$('lab').hidden) {
+    diagram.paint()
+    replay.display()
+  }
+})
+changeDataset()
+setupCourse($, sessions[0].data, () => {
+  mode(false)
+  if (session !== sessions[0]) {
+    $('dataset').value = '0'
+    changeDataset()
+  }
+  if (!$('wrong').disabled) $('wrong').click()
+  direction(true)
+})
+enterCourse()
