@@ -364,26 +364,36 @@
   <main class="wrap" id="cascadeLab" hidden>
     <div class="intro">
       <div>
-        <h1>Cascade MNIST</h1>
-        <p>Si les deux meilleurs scores sont trop proches, le réseau passe la main.</p>
+        <h1 id="casHeading">Cascade MNIST</h1>
+        <p id="casIntro">Si les deux meilleurs scores sont trop proches, le réseau passe la main.</p>
       </div>
       <div class="actions">
         <button class="btn" id="casEasy"><svg><use href="#bolt"/></svg>Cas simple</button>
-        <button class="btn" id="casDeep"><svg><use href="#routeIcon"/></svg>Les 5 réseaux</button>
+        <button class="btn" id="casDeep"><svg><use href="#routeIcon"/></svg><span>Les 5 réseaux</span></button>
         <button class="btn" id="casWrong"><svg><use href="#alert"/></svg>Voir une erreur</button>
         <button class="btn primary" id="casPlay"><svg><use href="#start"/></svg><span>Rejouer</span></button>
       </div>
     </div>
     <p class="panel" id="casLoading" role="status">Chargement des réseaux et des dessins MNIST…</p>
     <div id="casContent" hidden>
-      <section class="panel cas-path" aria-label="Trajet du chiffre dans les cinq réseaux">
+      <section class="panel cas-path" aria-label="Trajet du chiffre">
+        <div class="cas-toolbar">
+          <div class="switch" id="casModels" role="group" aria-label="Modèle MNIST">
+            <button data-model="cascade">Cascade</button>
+            <button data-model="cascade8">Cascade 8 bits</button>
+            <button data-model="classic">Sorties classiques</button>
+            <button data-model="spatial">Sorties 3D</button>
+          </div>
+          <span id="casMethod"></span>
+          <label id="casRotation" hidden>Rotation <input id="casAngle" type="range" min="-180" max="180" value="28" aria-label="Rotation des volumes en degrés"></label>
+        </div>
         <div class="cas-flow">
           <div class="cas-input">
             <div class="line"><strong>Entrée</strong><button class="quiet" id="casClear" title="Effacer et dessiner un autre chiffre"><svg><use href="#eraser"/></svg>Effacer</button></div>
             <canvas id="casPad" width="320" height="320" aria-label="Dessiner un chiffre de 0 à 9"></canvas>
             <span><svg><use href="#edit"/></svg>Dessine ici</span>
           </div>
-          <div id="casStages" role="group" aria-label="Sélectionner un réseau pour voir son calcul"></div>
+          <div id="casStages" role="group" aria-label="Sélectionner une étape pour voir son calcul"></div>
           <div class="cas-answer" aria-live="polite">
             <strong>Prédiction</strong>
             <output id="casDigit">—</output>
@@ -397,7 +407,7 @@
             <span id="casPersonal" hidden>Mon dessin</span>
             <button id="casNext" class="icon" aria-label="Dessin MNIST suivant"><svg><use href="#arrow"/></svg></button>
           </div>
-          <span id="casRoute"></span><span class="cas-hint">Choisis un réseau pour voir son calcul</span>
+          <span id="casRoute"></span><span class="cas-hint">Choisis une étape pour voir son calcul</span>
           <div class="cas-cost"><svg><use href="#bolt"/></svg><strong id="casMacs"></strong><span id="casRatio"></span></div>
         </div>
       </section>
@@ -407,6 +417,7 @@
             <h2><svg><use href="#network"/></svg><span id="casTitle"></span></h2>
             <span id="casStageCost"></span>
           </div>
+          <p id="casReuse"></p>
           <div class="cas-analysis" id="casAnalysis">
             <div id="casFeatures"></div>
             <div class="cas-scores">
@@ -425,9 +436,12 @@
             <h2 id="casBenchTitle"><svg><use href="#bolt"/></svg>Énergie par image</h2>
             <strong id="casSaving"></strong>
           </div>
+          <div class="switch" id="casSets" role="group" aria-label="Jeu de mesure">
+            <button data-set="test" aria-pressed="true">Test · 10 000</button>
+            <button data-set="validation" aria-pressed="false">Validation · 250</button>
+          </div>
           <div id="casBenchRows"></div>
-          <p>Test officiel · 10 000 images</p>
-          <p class="cas-note">Énergie CPU estimée sur Apple M4 en C++, médiane de 30 mesures. Le navigateur affiche le calcul théorique en MAC.</p>
+          <p class="cas-note" id="casBenchNote"></p>
         </section>
       </div>
       <footer><span id="casValidation"></span><span class="offline">Calcul local · Hors ligne</span></footer>
@@ -874,10 +888,12 @@
     <div class="line"><h2 id="guideTitle">Guide du laboratoire</h2><button class="icon" aria-label="Fermer" id="dismiss"><svg><use href="#close"/></svg></button></div>
     <h3>Suivre le cours</h3>
     <p>Les sept leçons sont accessibles dans l’ordre de ton choix. Chaque leçon propose une expérience. Le bouton de fin de leçon marque ta progression. Le thème et le parcours sont enregistrés dans ce navigateur si le stockage local est disponible. Les activités du cours ne modifient pas tes modèles.</p>
-    <h3 id="casHelp">Explorer la cascade MNIST</h3>
-    <p>Choisis un exemple ou dessine directement sur le carré. Chaque réseau appelé repart des mêmes pixels. Il propose le chiffre au meilleur score. Si l’écart avec le deuxième atteint son seuil, il décide. Sinon, le réseau suivant essaie à son tour. Le cinquième tranche toujours.</p>
-    <p>Les points regroupent les neurones des couches denses. Les plaques représentent les cartes des convolutions. Sélectionne une étape pour voir ses activations et les dix scores bruts. « Rejouer » ralentit le trajet. « Voir un exemple » ouvre un dessin pour lequel ce réseau donne la réponse finale.</p>
-    <p>Une MAC compte une multiplication avec addition. Le coût affiché pour un dessin cumule les réseaux sollicités. Les microjoules indiquent une moyenne mesurée séparément sur les 10 000 images officielles. La validation de 250 dessins a servi au choix du modèle.</p>
+    <h3 id="casHelp">Comparer les sorties anticipées et la cascade</h3>
+    <p>Choisis un dessin ou trace un chiffre. Change de modèle pour comparer les réponses sur ce même dessin. Chaque étape compare les deux meilleurs scores bruts. Si leur écart atteint le seuil, le calcul s’arrête. La dernière étape décide toujours.</p>
+    <p>La cascade lance jusqu’à cinq réseaux indépendants qui relisent l’image. Avec les sorties anticipées, un seul réseau réutilise la grille réduite, les activations précédentes ou les cartes de convolution. Seule la cascade d’origine calcule sa première projection en virgule flottante. Les trois autres modèles utilisent des poids sur 8 bits pour cette projection.</p>
+    <p>Les points des couches classiques regroupent des neurones. En 3D, tourne le volume pour voir les positions des neurones. Les trois premiers blocs utilisent des voisinages fixes dans l’espace, sans boucle récurrente. Les traits montrent une sélection des contributions les plus fortes. Les plaques représentent les cartes des convolutions.</p>
+    <p>Choisis une étape pour examiner les activations et les scores. « Rejouer » ralentit le trajet. « Voir un exemple » cherche un dessin pour lequel cette étape tranche. Une MAC représente une multiplication avec addition. Le compteur cumule les couches exécutées sur le dessin courant et indique la part évitée par rapport au parcours complet de ce modèle.</p>
+    <p>Le panneau d’énergie compare quatre mesures CPU réalisées en C++ sur Apple M4. Le pourcentage indique l’économie médiane face à la cascade initiale. La validation a servi au réglage des seuils. Le test officiel indépendant évalue la généralisation. La sélection du lot change le bilan énergétique et laisse ton dessin en place.</p>
     <h3 id="evoHelp">Suivre la neuroévolution</h3>
     <p>« Classique » et « Spatial 3D » ont chacun leur chronologie. Tu peux passer de l’un à l’autre sans perdre ta population. Les deux utilisent les corrections du jeu courant.</p>
     <h3>Voir un signal traverser le volume</h3>

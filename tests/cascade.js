@@ -8,6 +8,8 @@ async page => {
   const check = (v, name) => { if (!v) throw new Error(name) }
   const stage = n => el('casStages').locator('button').nth(n - 1)
   const status = n => stage(n).getAttribute('data-status')
+  const choose = name => el('casModels').locator('[data-model=' + name + ']').click()
+  const dataset = name => el('casSets').locator('[data-set=' + name + ']').click()
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(page.url().split('#')[0] + '#cascade')
   await page.reload()
@@ -48,6 +50,13 @@ async page => {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height - 20, { steps: 6 })
   await page.mouse.up()
   check(/^\d$/.test(await text('casDigit')) && await text('casTruth') === 'Dessin libre', 'freehand inference')
+  const ink = () => el('casPad').evaluate(c => c.toDataURL())
+  const drawing = await ink()
+  for (const name of ['cascade8', 'classic', 'spatial']) {
+    await choose(name)
+    check(await ink() === drawing && await text('casTruth') === 'Dessin libre', 'keep ink for ' + name)
+  }
+  await choose('cascade')
   await click('casDeep')
   await click('themeToggle')
   await el('themeList').locator('[data-theme=nuit]').click()
@@ -84,6 +93,51 @@ async page => {
   await click('learn')
   check(await el('course').isVisible() && !await el('cascadeLab').isVisible(), 'back to course')
   await click('cascadeMode')
+  const example = await el('casIndex').inputValue()
+  await choose('cascade8')
+  check(await el('casIndex').inputValue() === example, 'same example after changing models')
+  check((await text('casSaving')).includes('34,6'), 'quantized cascade saving')
+  for (const [name, count, hash, gain] of [['classic', 5, '#sorties', '30,3'], ['spatial', 4, '#sorties-3d', '23,7']]) {
+    await choose(name)
+    check(page.url().endsWith(hash), 'deep link ' + name)
+    await page.reload()
+    await el('casContent').waitFor({ state: 'visible' })
+    check(await el('casStages').locator('button').count() === count, name + ' stages')
+    check(await status(count) === 'exit', 'long route ' + name)
+    await stage(2).click()
+    check((await text('casTitle')).startsWith('Sortie 2'), 'inspect exit ' + name)
+    check((await text('casFeatures')).includes('Reprise'), 'inspect activations ' + name)
+    await dataset('validation')
+    check((await text('casSaving')).includes(gain), 'validation saving ' + name)
+    check((await text('casBenchRows')).split('100 %').length === 5, 'four perfect validations')
+    await dataset('test')
+    if (name === 'classic') {
+      await stage(5).click()
+      check((await text('casFeatures')).includes('Cartes reprises'), 'reuse convolution')
+    } else {
+      const volume = () => stage(1).locator('canvas').evaluate(c => c.toDataURL())
+      const before = await volume()
+      await el('casAngle').press('ArrowRight')
+      check(before !== await volume(), 'volume rotation')
+    }
+    await click('casEasy')
+    check(await status(1) === 'exit' && await status(2) === 'off', 'early stop ' + name)
+    await stage(2).click()
+    check(!await el('casAnalysis').isVisible(), 'no skipped activations')
+    await click('casExit')
+    check(await status(2) === 'exit', 'second exit ' + name)
+    await click('casDeep')
+    await click('casPlay')
+    await click('casPlay')
+    check(await text('casPlay') === 'Reprendre' && await status(count) === 'off', 'pause ' + name)
+    await stage(2).click()
+    for (const width of [320, 390, 621, 981, 1152, 1440]) {
+      await page.setViewportSize({width, height: 900})
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow ' + name + ' ' + width)
+    }
+  }
+  await el('casBenchRows').locator('button').first().click()
+  check(page.url().endsWith('#cascade'), 'select model from comparison')
   check(errors.length === 0, errors.join('\n'))
   return 'Cascade MNIST OK'
 }

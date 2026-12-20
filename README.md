@@ -16,13 +16,15 @@ L’onglet **Cours** s’ouvre sur sept leçons. Le sommaire permet de passer di
 
 Le menu **Thèmes** propose Terre cuite (par défaut), Jardin, Hibiscus, Cacao et Minuit. Le changement s’applique aussi au réseau, aux courbes et à la grille de poids.
 
-## Cascade MNIST
+## Cascade MNIST et sorties anticipées
 
 Ouvrez [la vue Cascade](Digits.html#cascade) ou choisissez **Cascade** dans la barre du haut. Le dessin n° 1 040 est un 7 qui passe par les cinq réseaux. Utilisez **Rejouer** pour suivre ses étapes, puis **Cas simple** pour voir la décision dès le premier réseau. Entrez un numéro de 1 à 10 000, affichez une erreur ou dessinez directement sur le carré.
 
-Chaque réseau sollicité reçoit une version du dessin d’origine. La barre sous sa proposition compare l’écart entre ses deux meilleurs scores bruts au seuil de décision. En dessous du seuil, il passe la main. Le cinquième tranche toujours. Cliquez sur un réseau pour voir ses activations, ses scores et le nombre d’images pour lesquelles il décide. **Voir un exemple** charge l’une de ces images.
+Changez de modèle en gardant le même dessin. La [cascade initiale](Digits.html#cascade) et la [cascade à première projection 8 bits](Digits.html#cascade-8) appellent jusqu’à cinq réseaux indépendants. Les [sorties classiques](Digits.html#sorties) et les [sorties 3D](Digits.html#sorties-3d) réutilisent les calculs d’un même réseau. Le curseur **Rotation** montre les positions des neurones et une sélection des signaux les plus forts dans les trois premiers blocs 3D.
 
-Le calcul des prédictions est local et s’arrête dès qu’un réseau décide. Les MAC indiquent le travail théorique pour le dessin courant. Le panneau **Énergie par image** compare les [mesures CPU de l’expérience sur Apple M4](experiments/mnist/README.md) sur les 10 000 dessins officiels. La cascade atteint 98,58 % sur ce test et 250/250 sur la validation utilisée pour sa sélection.
+La barre compare l’écart entre les deux meilleurs scores bruts au seuil de décision. La prédiction est locale et s’arrête dès que cet écart suffit. Cliquez sur une étape pour examiner les activations et les scores. **Voir un exemple** charge un dessin pour lequel elle décide. Essayez le n° 1 233 en classique pour voir comment le réseau hésite entre un 4 et un 9.
+
+Le compteur de MAC donne le travail théorique pour le dessin courant. **Énergie par image** compare les [mesures CPU de l’expérience sur Apple M4](experiments/mnist/SORTIES.md). Choisissez la validation utilisée pour régler les seuils (250/250 pour les quatre modèles) ou le test indépendant de 10 000 dessins. Les mesures d’énergie proviennent du moteur C++.
 
 ## Neuroévolution
 

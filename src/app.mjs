@@ -9,7 +9,7 @@ import { Drawing } from './drawing.mjs'
 import { setupCorrections } from './corrections.mjs'
 import { Replay, curve } from './replay.mjs'
 import { decodeMnist, reduceImage } from './images.mjs'
-import { CascadeView } from './cascadeView.mjs'
+import { CascadeView, cascadeRoute } from './cascadeView.mjs'
 
 const $ = id => document.getElementById(id)
 const format = value => value.toLocaleString('fr-FR')
@@ -344,7 +344,7 @@ function enterCourse() {
 
 function exitCascade() {
   cascadeView.leave()
-  if (location.hash === '#cascade') history.replaceState(null, '', location.href.split('#')[0])
+  if (cascadeRoute()) history.replaceState(null, '', location.href.split('#')[0])
 }
 
 function enterCascade() {
@@ -357,13 +357,12 @@ function enterCascade() {
   $('lab').hidden = $('course').hidden = $('state').hidden = true
   document.body.classList.remove('training', 'evolving', 'try-input', 'spatial')
   cascadeView.enter()
-  if (location.hash !== '#cascade') history.replaceState(null, '', '#cascade')
   window.scrollTo(0, 0)
 }
 
 $('cascadeMode').onclick = enterCascade
 window.addEventListener('hashchange', () => {
-  if (location.hash === '#cascade') enterCascade()
+  if (cascadeRoute()) enterCascade()
   else if (!$('cascadeLab').hidden) enterCourse()
 })
 $('learn').onclick = enterCourse
@@ -572,5 +571,5 @@ setupCourse($, sessions[0].data, () => {
   if (!$('wrong').disabled) $('wrong').click()
   direction(true)
 })
-if (location.hash === '#cascade') enterCascade()
+if (cascadeRoute()) enterCascade()
 else enterCourse()
