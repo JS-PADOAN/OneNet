@@ -94,3 +94,18 @@ test('graph, probabilities, scores and gradients agree with the archived genotyp
     assert.ok(Math.abs(gradients[0][i] - (a - b) / (2 * h)) < 1e-7)
   }
 })
+
+test('each replayed branch follows real parents and returns to the selected individual', () => {
+  const run = new Evolution(datasets[1])
+  for (let i = 0; i < 10; i++) run.advance()
+  for (let rank = 0; rank < POPULATION; rank++) {
+    const branch = run.lineage(10, rank)
+    assert.equal(branch.length, 11)
+    assert.equal(branch.at(-1), rank)
+    for (let i = 1; i < branch.length; i++) {
+      const current = run.history[i].members[branch[i]]
+      const previous = run.history[i-1].members
+      assert.equal(branch[i-1], previous.findIndex(m => current.parents.includes(m.id)))
+    }
+  }
+})

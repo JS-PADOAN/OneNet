@@ -1,4 +1,6 @@
 import { architecture, parameterCount, normalize, best, forward, backward, evaluate, Trainer } from './network.mjs'
+import { Timeline } from './timeline.mjs'
+import { inspectGenome } from './evolution.mjs'
 import { Diagram } from './diagram.mjs'
 import { palette, setupThemes } from './themes.mjs'
 import { setupCourse } from './course.mjs'
@@ -16,15 +18,16 @@ const sessions = JSON.parse($('models').textContent).map((data, i) => {
 
 const diagram = new Diagram($('net'), $('focus'))
 const replay = new Replay($)
+const timeline = new Timeline($, render)
 let session, data, demo, frame, lastPaint
-let training = false, running = false, reverse = false
+let evolving = false, training = false, running = false, reverse = false
 let input, sample, mistake, prediction
 const pad = new Drawing($('pad'), $('history'), image => {
   input = image
   $('status').textContent = 'Effacez pour recommencer'
   render()
   return data.classes[prediction] || '—'
-}, stopDemo)
+}, () => { stopDemo(); timeline.stop() })
 
 function playButton(id, playing, text) {
   $(id).querySelector('use').setAttribute('href', playing ? '#pause' : '#start')
@@ -53,6 +56,7 @@ function advance(step) {
 
 $('prev').onclick = () => { stopDemo(); advance(-1) }
 $('next').onclick = () => { stopDemo(); advance(1) }
+$('evoSample').onclick = () => { timeline.stop(); advance(1) }
 $('wrong').onclick = () => {
   stopDemo()
   const errors = session.test.errors
@@ -100,15 +104,21 @@ function render() {
   const x = training ? model.images?.[idx] ?? normalize(data.train[idx]) : input
   const target = training ? data.targets[idx] : +$('target').value
   const blank = !x.some(Boolean)
-  const values = blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x)
+  const graph = evolving ? inspectGenome(timeline.member, x, target) : null
+  const values = graph?.layers ?? (blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x))
+  if (blank && graph) values.forEach(layer => layer.fill(0))
   const scores = values.at(-1)
   prediction = blank ? -1 : best(scores)
-  const gradients = reverse && !blank ? backward(model.weights, values, target) : null
-  diagram.render(model.weights, values, gradients, data.classes)
+  const gradients = reverse && !blank ? graph?.gradients ?? backward(model.weights, values, target) : null
+  diagram.render(model.weights, values, gradients, data.classes, graph, evolving ? timeline.member.id : null)
   $('targetLabel').hidden = !reverse || training || blank
   $('summary').textContent = blank ? 'En attente' : reverse
     ? 'Perte ' + (-Math.log(Math.max(scores[target], Number.MIN_VALUE))).toFixed(4).replace('.', ',')
     : values.slice(1, -1).reduce((sum, h) => sum + h.filter(v => v > 0).length, 0) + ' neurones actifs'
+  if (evolving && !reverse && !blank) {
+    $('summary').textContent = sample >= 0 && pad.example ? 'Cible ' + data.classes[data.labels[sample]] + ' · exemple ' + (sample + 1) :
+      timeline.member.depth ? 'Profondeur ' + timeline.member.depth : 'Connexions directes'
+  }
   if (training) {
     $('expected').textContent = data.classes[target]
     $('guess').textContent = data.classes[prediction]
@@ -149,6 +159,7 @@ function metadata() {
 }
 
 function changeDataset() {
+  timeline.stop()
   pause()
   stopDemo()
   session = sessions[+$('dataset').value]
@@ -182,11 +193,14 @@ function changeDataset() {
   loadConfig()
   metadata()
   replay.load(session.model, data.classes, false)
+  if (evolving) timeline.load(data)
   direction(training)
 }
 
-function mode(trainMode) {
-  if (training === trainMode && !$('lab').hidden) return
+function mode(trainMode, evolutionMode = false) {
+  if (training === trainMode && evolving === evolutionMode && !$('lab').hidden) return
+  timeline.stop()
+  replay.stop()
   $('learn').setAttribute('aria-pressed', false)
   $('course').hidden = true
   $('lab').hidden = false
@@ -194,15 +208,27 @@ function mode(trainMode) {
   stopDemo()
   pause()
   training = trainMode
+  evolving = evolutionMode
+  document.body.classList.toggle('evolving', evolving)
+  document.body.classList.remove('try-input')
+  $('evolution').setAttribute('aria-pressed', evolving)
+  if (!evolving) {
+    $('netTitle').textContent = 'Réseau neuronal'
+    $('netIcon').querySelector('use').setAttribute('href', '#network')
+    metadata()
+  }
   document.body.classList.toggle('training', training)
   $('training').setAttribute('aria-pressed', training)
-  $('explorer').setAttribute('aria-pressed', !training)
+  $('explorer').setAttribute('aria-pressed', !training && !evolving)
+  if (evolving) timeline.load(data)
   direction(training)
   replay.display()
   window.scrollTo(0, 0)
 }
 
 function enterCourse() {
+  timeline.stop()
+  $('evolution').setAttribute('aria-pressed', false)
   stopDemo()
   pause()
   replay.stop()
@@ -218,6 +244,7 @@ $('learn').onclick = enterCourse
 $('dataset').onchange = changeDataset
 $('explorer').onclick = () => mode(false)
 $('training').onclick = () => mode(true)
+$('evolution').onclick = () => mode(false, true)
 
 // A separate trainer per dataset keeps pauses resumable when switching views.
 function loadConfig() {
@@ -337,6 +364,7 @@ $('restore').onclick = () => {
 }
 
 $('guide').onclick = () => {
+  timeline.stop()
   pause()
   stopDemo()
   replay.stop()
@@ -344,7 +372,10 @@ $('guide').onclick = () => {
   $('provenance').textContent = $('split').textContent + '. ' + (data === sessions[0].data
     ? 'Chiffres UCI (Alpaydin et Kaynak, CC BY 4.0), via scikit-learn. Le modèle de référence utilise aussi quatre translations par image d’entraînement.'
     : 'Exemples synthétiques générés avec des variations de position, d’inclinaison, de largeur et d’épaisseur de trait. Le score sur ces exemples ne mesure pas la qualité sur vos dessins.')
-  const scores = replay.history.map(pair => pair[1])
+  const inspecting = evolving && !$('lab').hidden
+  if (inspecting) $('evoHelp').scrollIntoView({ block: 'start' })
+  else $('manual').scrollTop = 0
+  const scores = inspecting ? [] : replay.history.map(pair => pair[1])
   $('chart').hidden = !scores.length
   if (scores.length) {
     $('provenance').textContent += ' Précision d’entraînement du premier au dernier relevé : ' +
@@ -366,7 +397,7 @@ document.onfullscreenchange = () => {
   $('full').setAttribute('aria-label', $('full').title)
 }
 document.onkeydown = e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || $('manual').open || e.target.matches('input, select')) return
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || $('manual').open || $('resetEvo').open || e.target.matches('input, select')) return
   if (e.key.toLowerCase() === 'f') $('full').click()
   if (e.key.toLowerCase() === 'c' && !training && !$('lab').hidden && pad.pointer == null) $('clear').click()
 }
@@ -374,7 +405,8 @@ document.onkeydown = e => {
 setupThemes($, () => {
   if (!$('lab').hidden) {
     diagram.paint()
-    replay.display()
+    if (evolving) timeline.plot()
+    else replay.display()
   }
 })
 changeDataset()

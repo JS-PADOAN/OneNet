@@ -1,0 +1,292 @@
+import { Evolution, LAST_GENERATION, POPULATION } from './evolution.mjs'
+import { palette } from './themes.mjs'
+
+const rateText = n => (n * 100).toFixed(1).replace('.', ',') + ' %'
+const countText = (n, singular, plural) => n + ' ' + (n === 1 ? singular : plural)
+
+function recordMilestones(view, generation) {
+  const { members, index } = generation
+  const winner = members[0]
+  function record(label, individual) {
+    if (individual && !view.moments.has(label)) view.moments.set(label, [index, individual.id])
+  }
+  record('Origines', winner)
+  record('Premier neurone caché', members.find(m => m.hidden))
+  record('Première chaîne de neurones', members.find(m => m.depth >= 2))
+  record('Trois niveaux cachés', members.find(m => m.depth >= 3))
+  record('Premier retrait de neurone', members.find(m => m.events.some(e => e.startsWith('retrait'))))
+  for (const threshold of [25, 50, 75, 90, 100]) {
+    if (winner.accuracy >= threshold / 100) record('Cap des ' + threshold + ' %', winner)
+  }
+}
+
+function createView(dataset, seed) {
+  const run = new Evolution(dataset, seed)
+  const view = { run, index: 0, rank: 0, moments: new Map() }
+  recordMilestones(view, run.history[0])
+  return view
+}
+
+export class Timeline {
+  constructor(get, repaint) {
+    this.get = get
+    this.repaint = repaint
+    this.views = new WeakMap()
+    this.playing = false
+    this.buttons = Array.from({ length: POPULATION }, (_, rank) => {
+      const row = document.createElement('button')
+      row.className = 'rank-line'
+      row.innerHTML = '<span></span><span></span><span><i></i><b></b></span>'
+      row.onclick = () => this.seek(this.view.index, rank)
+      get('ranking').append(row)
+      return row
+    })
+    get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
+    get('genBack').onclick = () => this.seek(this.view.index - 1)
+    get('genNext').onclick = () => { this.stop(); this.move(); this.refresh() }
+    get('genTen').onclick = () => this.play(10)
+    get('genHundred').onclick = () => this.play(100)
+    get('rewind').onclick = () => this.seek(0)
+    get('present').onclick = () => this.seek(this.tip)
+    get('leader').onclick = () => this.seek(this.view.index, 0)
+    get('lineage').onclick = () => {
+      if (this.branch) return this.seek(this.view.index, 0)
+      this.branch = this.view.run.lineage(this.view.index, this.view.rank)
+      this.seek(0)
+      this.play()
+    }
+    get('generationSlider').oninput = e => this.seek(+e.target.value)
+    get('genSpeed').onchange = () => { if (this.playing) this.play() }
+    get('moments').onchange = e => {
+      const [index, id] = this.view.moments.get(e.target.value)
+      this.visit(index, id)
+    }
+    get('tryDrawing').onclick = () => {
+      this.stop()
+      document.body.classList.add('try-input')
+    }
+    get('showRoster').onclick = () => document.body.classList.remove('try-input')
+    const chart = get('evoCurve')
+    chart.onpointerdown = e => {
+      const rect = chart.getBoundingClientRect()
+      this.seek(Math.round(this.tip * (e.clientX - rect.left) / rect.width))
+    }
+    new ResizeObserver(() => this.plot()).observe(chart)
+    get('newRun').onclick = () => {
+      this.stop()
+      get('evoSeed').value = (this.view.run.seed + 1) >>> 0
+      get('resetInfo').textContent = 'Cette action remplacera les générations 0 à ' + this.tip + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
+      get('resetEvo').showModal()
+    }
+    get('cancelReset').onclick = () => get('resetEvo').close()
+    get('seedForm').onsubmit = e => {
+      e.preventDefault()
+      get('resetEvo').close()
+      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value))
+      this.load(this.dataset)
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
+  }
+
+  get tip() { return this.view.run.history.length - 1 }
+  get generation() { return this.view.run.history[this.view.index] }
+  get member() { return this.generation.members[this.view.rank] }
+
+  load(dataset) {
+    this.stop()
+    this.branch = null
+    this.dataset = dataset
+    if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
+    this.view = this.views.get(dataset)
+    document.body.classList.remove('try-input')
+    this.refresh()
+  }
+
+  visit(index, id) {
+    const rank = this.view.run.history[index].members.findIndex(m => m.id === id)
+    this.seek(index, rank)
+  }
+
+  seek(index, rank) {
+    this.stop()
+    this.view.index = Math.min(this.tip, Math.max(0, index))
+    if (rank != null || this.view.index >= this.branch?.length) this.branch = null
+    this.view.rank = rank ?? this.branch?.[this.view.index] ?? 0
+    if (this.view.index === this.branch?.length - 1) this.branch = null
+    this.refresh()
+  }
+
+  move() {
+    if (this.view.index === LAST_GENERATION) return
+    if (this.view.index === this.tip) recordMilestones(this.view, this.view.run.advance())
+    this.view.index++
+    this.view.rank = this.branch?.[this.view.index] ?? 0
+    if (this.view.index === this.branch?.length - 1) this.branch = null
+  }
+
+  stop() {
+    cancelAnimationFrame(this.frame)
+    this.playing = false
+    if (this.view && document.body.classList.contains('evolving')) this.transport()
+  }
+
+  play(count) {
+    this.stop()
+    const limit = this.branch ? this.branch.length - 1 : LAST_GENERATION
+    const end = Math.min(limit, count ? this.view.index + count : limit)
+    const delay = count ? 16 : 1000 / +this.get('genSpeed').value
+    this.playing = true
+    let due = this.branch ? performance.now() + delay : 0
+    const tick = time => {
+      if (!this.playing) return
+      if (time >= due) {
+        this.move()
+        if (this.view.index >= end) this.playing = false
+        this.refresh()
+        due = time + delay
+      }
+      if (this.playing) this.frame = requestAnimationFrame(tick)
+    }
+    this.transport()
+    this.frame = requestAnimationFrame(tick)
+  }
+
+  transport() {
+    const get = this.get, { index } = this.view
+    const atEnd = index >= LAST_GENERATION
+    get('genPlay').querySelector('use').setAttribute('href', this.playing ? '#pause' : '#start')
+    get('genPlay').querySelector('span').textContent = this.playing ? 'Pause' :
+      atEnd ? 'Fin du parcours' : index < this.tip ? 'Reprendre' : 'Faire évoluer'
+    get('rewind').disabled = get('genBack').disabled = !index
+    for (const id of ['genPlay', 'genNext', 'genTen', 'genHundred']) get(id).disabled = atEnd
+    get('present').disabled = index === this.tip
+    get('present').textContent = 'Présent · G' + this.tip
+    get('generationSlider').disabled = !this.tip
+    get('generationSlider').max = this.tip
+    get('generationSlider').value = index
+    get('cursorLabel').textContent = 'G' + index + ' / ' + this.tip
+    get('state').textContent = this.playing ? (index < this.tip ? 'Relecture' : 'Évolution en cours') :
+      index < this.tip ? 'Dans le passé' : 'Graine ' + this.view.run.seed
+  }
+
+  refresh() {
+    const get = this.get, { members, index, mean } = this.generation
+    const m = this.member
+    this.transport()
+    get('generation').textContent = index
+    get('netTitle').textContent = 'Individu #' + m.id
+    get('netIcon').querySelector('use').setAttribute('href', this.view.rank === 0 ? '#crown' : '#network')
+    get('fitness').textContent = 'Sélection ' + rateText(m.accuracy)
+    get('fitness').title = 'Perte moyenne ' + m.loss.toFixed(4).replace('.', ',') + ' sur ' + this.view.run.training.images.length + ' exemples'
+    get('validation').textContent = 'Validation ' + rateText(m.validation)
+    get('validation').title = this.view.run.validation.images.length + ' exemples réservés'
+    get('geneCount').textContent = m.connections + ' liens · ' + countText(m.hidden, 'neurone caché', 'neurones cachés')
+    get('high').textContent = 'Meilleur ' + rateText(members[0].accuracy)
+    get('average').textContent = 'Moyenne ' + rateText(mean)
+    this.buttons.forEach((row, i) => {
+      const individual = members[i]
+      row.setAttribute('aria-pressed', this.view.rank === i)
+      row.setAttribute('aria-label', 'Individu #' + individual.id + ', ' + rateText(individual.accuracy) + (i ? '' : ', meilleur'))
+      row.children[0].innerHTML = (i ? '' : '<svg><use href="#crown"/></svg>') + '#' + individual.id
+      row.children[1].textContent = individual.hidden
+      row.querySelector('i').style.setProperty('--score', individual.accuracy * 100 + '%')
+      row.querySelector('b').textContent = rateText(individual.accuracy)
+    })
+    this.narrate()
+    const select = get('moments')
+    if (select.options.length !== this.view.moments.size + 1 || this.lastRun !== this.view.run) {
+      this.lastRun = this.view.run
+      select.replaceChildren(new Option('Moments clés', ''))
+      select.options[0].disabled = true
+      for (const [label, [at]] of this.view.moments) select.add(new Option('G' + at + ' · ' + label, label))
+    }
+    select.selectedIndex = 0
+    this.plot()
+    this.repaint()
+  }
+
+  narrate() {
+    const get = this.get, { index, run, rank } = this.view, m = this.member
+    const parents = get('parents')
+    parents.replaceChildren()
+    get('leader').disabled = !rank
+    get('lineage').hidden = !index && !this.branch
+    get('lineage').textContent = this.branch ? 'Quitter la lignée' : 'Revoir la lignée'
+    if (this.branch) {
+      const end = this.branch.length - 1
+      const descendant = run.history[end].members[this.branch[end]]
+      get('origin').textContent = 'Lignée de #' + descendant.id
+      get('story').textContent = !index ? 'Voici son ancêtre fondateur. La lecture suit le parent le mieux classé à chaque croisement.' :
+        m.parents.length === 1 ? 'Copie intacte de #' + m.parents[0] + '. Son génome a franchi la sélection.' :
+        'Croisement de #' + m.parents.join(' et #') + ' · ' + (m.events.join(', ') || 'mutation des poids') + '.'
+      get('evoHint').textContent = 'Génération ' + index + ' sur ' + end + ' · rang ' + (rank + 1) + ' sur ' + POPULATION
+      return
+    }
+    if (!index) {
+      get('origin').textContent = 'Les origines'
+      get('story').textContent = 'Douze réseaux naissent sans neurone caché. Chacun relie les 64 pixels aux ' +
+        m.outputs + ' sorties par ' + m.connections + ' poids aléatoires. Lequel laissera des descendants ?'
+      get('evoHint').textContent = 'Lance l’évolution ou avance d’une génération avec +1.'
+      return
+    }
+    const previous = run.history[index - 1].members
+    const inherited = m.parents.length === 1
+    const parent = previous.find(p => p.id === m.parents[0])
+    const delta = Math.round((m.accuracy - parent.accuracy) * run.training.images.length)
+    get('origin').textContent = inherited ? 'Lignée préservée' : m.events.some(e => e.startsWith('naissance')) ?
+      'Un nouveau neurone' : 'Croisement et mutations'
+    get('story').textContent = inherited ?
+      'Le génome de #' + parent.id + ' est conservé intact pour sa ' + (parent === previous[0] ? 'précision.' : 'faible perte.') :
+      'Deux parents transmettent leurs gènes. Mutation des poids' + (m.events.length ? ', ' + m.events.join(', ') : '') + '.'
+    parents.append(inherited ? 'Parent ' : 'Parents ')
+    for (const id of m.parents) {
+      const button = document.createElement('button')
+      button.textContent = '#' + id
+      button.title = 'Inspecter le parent en génération ' + (index - 1)
+      button.onclick = () => this.visit(index - 1, id)
+      parents.append(button)
+    }
+    parents.append(' · G' + (index - 1))
+    get('evoHint').textContent = inherited ?
+      'Choisis un autre individu pour voir les croisements de cette génération.' :
+      (delta ? (delta > 0 ? '+' : '−') + countText(Math.abs(delta), 'réussite', 'réussites') : 'Autant de réussites') +
+        ' sur ' + run.training.images.length + ' par rapport à #' + parent.id + '.'
+  }
+
+  plot() {
+    const canvas = this.get('evoCurve')
+    if (!this.view || !canvas.clientWidth) return
+    const width = canvas.clientWidth, height = canvas.clientHeight, ratio = Math.min(devicePixelRatio || 1, 2)
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+      canvas.width = Math.round(width * ratio)
+      canvas.height = Math.round(height * ratio)
+    }
+    const ctx = canvas.getContext('2d'), colors = palette()
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    ctx.clearRect(0, 0, width, height)
+    const x = i => 6 + (width - 12) * i / (this.tip || 1)
+    const y = v => height - 6 - (height - 12) * v
+    const line = (x1, y1, x2, y2, color) => {
+      ctx.strokeStyle = color
+      ctx.beginPath()
+      ctx.moveTo(x1, y1)
+      ctx.lineTo(x2, y2)
+      ctx.stroke()
+    }
+    ctx.lineWidth = 1
+    for (const v of [0, .5, 1]) line(0, y(v), width, y(v), colors.line)
+    const { run, index } = this.view
+    line(x(index), 0, x(index), height, colors.dim)
+    ctx.lineWidth = 2
+    for (const metric of ['mean', 'best']) {
+      const value = g => metric === 'mean' ? g.mean : g.members[0].accuracy
+      ctx.strokeStyle = ctx.fillStyle = metric === 'mean' ? colors.secondary : colors.accent
+      ctx.beginPath()
+      for (const g of run.history) ctx.lineTo(x(g.index), y(value(g)))
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(x(index), y(value(run.history[index])), 4, 0, 2 * Math.PI)
+      ctx.fill()
+    }
+  }
+}

@@ -641,6 +641,176 @@ dialog p { color: var(--soft); margin: 8px 0; line-height: 1.65 }
   .layerSizes { justify-content: space-between; font-size: 13px; gap: 5px }
   .size-controls select { min-width: 0; padding: 6px }
 }
+
+body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only,
+.evolving .metadata, .evolving:not(.try-input) .input, .evolving.try-input #population,
+.evolving .records { display: none !important }
+#evolution svg { width: 20px; height: 20px }
+#evolution { white-space: nowrap }
+.evolving .intro { padding: clamp(18px, 2.8vh, 30px) 0 }
+#generationTitle {
+  font: 520 clamp(31px, 2.7vw, 46px)/1.12 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.045em;
+}
+#generation { color: var(--accent); font-style: italic }
+.evolving .intro h1 { font-size: 14px; letter-spacing: 0; color: var(--dim); margin-top: 7px; font-weight: 500 }
+.evolving .intro h1 label { gap: 6px }
+.evolving .intro h1 svg { width: 15px; height: 15px }
+#timeControls { gap: 7px }
+#timeControls .btn { padding-inline: 13px }
+#timeControls .btn:not(.primary) { min-width: 39px }
+#timeControls #genPlay { min-width: 144px }
+#genSpeed { height: 40px; font-weight: 550; font-size: 13px; padding: 5px 8px; background: var(--panel); border-color: var(--line) }
+#timeControls #newRun { background: transparent; color: var(--dim); margin-right: 7px; border: 0 }
+#timeControls #newRun:hover { background: var(--muted) }
+#population { min-width: 0 }
+#tryDrawing, #leader { color: var(--accent); min-height: 28px }
+#leader:disabled { display: none }
+#ranking { display: grid; grid-template-rows: repeat(12, 1fr); flex: 1; margin: 0 -7px; gap: 2px }
+.rank-line {
+  display: grid; grid-template-columns: minmax(0, 1fr) 24% minmax(0, 1.28fr);
+  gap: 6px; padding: 0 7px; align-items: center; font-size: 13px; line-height: 1.2;
+  min-height: 25px; border-radius: 6px; color: var(--soft);
+}
+.rank-line.labels { margin: 11px -7px 5px; font-size: 11px; color: var(--dim) }
+.rank-line.labels span:last-child { text-align: right }
+.rank-line span:nth-child(2) { text-align: center; color: var(--dim) }
+#ranking button:hover { background: var(--muted) }
+#ranking button[aria-pressed=true] { background: var(--tint); color: var(--accent); font-weight: 650 }
+#ranking span:first-child, #ranking span:last-child { display: flex; align-items: center; gap: 4px }
+#ranking span:last-child { justify-content: flex-end; gap: 6px }
+#ranking svg { width: 15px; height: 15px; color: var(--accent) }
+#ranking i {
+  height: 4px; background: linear-gradient(90deg, var(--secondary) var(--score), var(--line) var(--score));
+  flex: 1; border-radius: 6px;
+}
+#ranking b { font-size: 12px; font-weight: inherit; text-align: right; min-width: 47px }
+#specimen { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 14px; font-size: 13px; margin: 10px 0 3px; color: var(--dim) }
+#fitness { color: var(--accent); font-weight: 550 }
+#validation { color: var(--secondary); font-weight: 550 }
+#geneCount { margin-left: auto }
+.evolving #plot { min-height: 268px }
+#evoSample { margin-top: 11px; min-height: 34px; font-size: 12px; padding: 4px 8px }
+#showRoster { align-self: flex-start; margin-bottom: 5px; color: var(--accent) }
+#chronicle {
+  display: grid; grid-template-columns: 39% 61%; margin-top: var(--gap);
+  background: linear-gradient(102deg, color-mix(in srgb, var(--wash) 60%, var(--panel)), var(--panel) 48%);
+}
+#narration { padding-right: calc(1.3 * var(--pad)); border-right: 1px solid var(--line) }
+#narration .line { min-height: 29px; gap: 10px; flex-wrap: wrap }
+#story { color: var(--soft); margin-top: 10px; font-size: 14px; line-height: 1.55; text-wrap: pretty }
+#parents { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--dim) }
+#parents:not(:empty) { margin-top: 8px }
+#parents button { padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); color: var(--accent); border-radius: 6px; font-size: 12px; font-weight: 620 }
+#parents button:hover { border-color: var(--accent) }
+#evoHint { display: block; margin-top: 10px; color: var(--secondary); font-size: 13px }
+#timeChart { padding-left: calc(1.3 * var(--pad)); min-width: 0; display: flex; flex-direction: column }
+#timeChart > .line { gap: 6px }
+#moments { font-size: 12px; width: 135px; text-overflow: ellipsis; background: var(--panel); border-color: var(--line) }
+.curve-key { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 16px; font-size: 12px; color: var(--soft); margin: 4px 0 }
+.curve-key span { display: flex; align-items: center; gap: 6px }
+.curve-key span::before { content: ''; width: 14px; height: 2px; background: var(--accent) }
+.curve-key #average::before { background: var(--secondary) }
+#evoCurve { height: clamp(54px, 7.5vh, 82px); cursor: crosshair }
+#generationSlider { width: 100%; margin-top: 3px; display: block; cursor: ew-resize }
+.time-axis { color: var(--dim); font-size: 12px; margin-top: 4px }
+#present { color: var(--accent); font-size: 12px }
+#present:disabled { color: var(--dim); opacity: 1 }
+#resetEvo { max-width: 460px }
+#resetEvo .actions { justify-content: flex-end; margin-top: 20px }
+#seedForm label { display: flex; align-items: center; justify-content: space-between; margin-block: 18px }
+#evoSeed { width: 145px }
+@media (max-width: 1320px) {
+  nav { gap: 20px; margin-left: 32px }
+  .state { display: none }
+  #specimen { font-size: 12px; gap: 4px 9px }
+  .rank-line { font-size: 12px }
+}
+@media (max-width: 1100px) {
+  nav { gap: 12px; margin-left: 22px }
+  nav button { font-size: 13px; gap: 5px }
+  #timeControls .btn { padding-inline: 10px }
+  #geneCount { margin-left: 0 }
+}
+@media (max-width: 1020px) {
+  #timeControls { flex-wrap: wrap; justify-content: flex-end; max-width: 60% }
+  #timeControls #genPlay { min-width: 124px }
+  #chronicle { grid-template-columns: 46% 54% }
+  .evolving #plot { min-height: 310px }
+}
+@media (min-width: 761px) and (max-width: 950px) {
+  nav button svg { display: none }
+  #themeToggle svg { display: none }
+  #themeToggle { padding: 7px }
+  .brand { font-size: 20px; gap: 5px }
+  nav { gap: 14px; margin-left: 18px }
+}
+@media (max-width: 760px) {
+  #timeControls { max-width: none; justify-content: start; width: 100% }
+  #timeControls .btn { flex: auto; padding: 0 7px }
+  #timeControls #newRun { margin: 0 }
+  #chronicle { grid-template-columns: 1fr; gap: 16px }
+  #narration { padding-right: 0; border-right: 0 }
+  #timeChart { padding: 14px 0 0; border-top: 1px solid var(--line) }
+  .rank-line { min-height: 24px }
+  #tryDrawing svg { display: none }
+  #population h2 svg { display: none }
+  #population h2 { font-size: 13px }
+  #ranking i { display: none }
+  #ranking b { min-width: 0 }
+}
+@media (max-width: 570px) {
+  nav button { font-size: 12px }
+  nav button svg { display: none }
+  #timeControls { display: grid; grid-template-columns: auto auto 1fr 1fr auto; gap: 6px }
+  #timeControls #genPlay { min-width: 0; grid-row: 1; grid-column: 2 / span 3 }
+  #timeControls #genSpeed { grid-row: 1; grid-column: 5 }
+  #timeControls #newRun { grid-row: 2; grid-column: 1 }
+  #timeControls #rewind { grid-row: 1; grid-column: 1 }
+  #timeControls #genBack { grid-row: 2; grid-column: 2 }
+  #timeControls .btn, #genSpeed { min-height: 35px; height: 35px }
+  .evolving .intro { padding: 15px 0; gap: 12px }
+  .evolving .intro > div:first-child { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 100% }
+  .evolving .intro h1 { font-size: 12px; margin: 0 }
+  #generationTitle { font-size: 26px }
+  #population { padding-inline: 9px }
+  #population .line { gap: 6px; flex-wrap: wrap }
+  #population .quiet { min-height: 20px; font-size: 11px }
+  .rank-line { gap: 2px; font-size: 11px; min-height: 21px; padding: 0 3px }
+  #ranking, .rank-line.labels { margin-inline: -4px }
+  #ranking svg { width: 12px; height: 12px }
+  #ranking b { font-size: 10px }
+  .rank-line.labels { font-size: 10px; margin-top: 6px }
+  #moments { width: 119px }
+  #specimen { font-size: 11px; justify-content: space-between }
+}
+@media (max-width: 380px) {
+  nav button { font-size: 11px }
+  #ranking svg { display: none }
+  #population .rank-line { grid-template-columns: minmax(0, 1fr) 1fr }
+  #population .rank-line span:nth-child(2) { display: none }
+  #evoSample { white-space: normal }
+}
+@media (min-width: 1021px) and (max-height: 830px) {
+  .evolving #plot { min-height: 235px }
+  #ranking { gap: 1px }
+  .rank-line { min-height: 22px }
+  .evolving .intro { padding-block: 14px }
+  #evoCurve { height: 48px }
+}
+.family { flex-wrap: wrap; column-gap: 8px; margin-top: 6px }
+.family:has(#parents:empty):has(#lineage[hidden]) { display: none }
+.family #parents:not(:empty) { margin-top: 0 }
+#lineage { font-weight: 580; color: var(--accent) }
+#lineage:hover { text-decoration: underline }
+@media (max-width: 1020px) {
+  .evolving:not(.try-input) .graph { grid-area: 1 / 1 / 2 / 3 }
+}
+@media (max-width: 570px) {
+  .evolving .board .graph { min-height: 372px }
+  .evolving #plot { min-height: 220px }
+  .evolving .legend { padding-top: 8px }
+}
 </style>
 </head>
 <body>
@@ -648,6 +818,10 @@ dialog p { color: var(--soft); margin: 8px 0; line-height: 1.65 }
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m5 13 4 4 10-10"/></symbol>
     <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18c0-5-4-4-4-9a7 7 0 1 1 14 0c0 5-4 4-4 9ZM10 22h4M10 10l2 2 2-2m-2 2v6"/></symbol>
+    <symbol id="dna" viewBox="0 0 24 24"><path d="M4 3c0 12 16 6 16 18M20 3C20 15 4 9 4 21M5 6h14M5 18h14M8 9h8M8 15h8"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 4q4 1 4 5"/></symbol>
+    <symbol id="crown" viewBox="0 0 24 24"><path d="m3 6 5 4 4-7 4 7 5-4-2 10H5ZM6 20h12"/></symbol>
+    <symbol id="first" viewBox="0 0 24 24"><path d="M5 5v14m14-14-10 7 10 7Z"/></symbol>
     <symbol id="explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.6 5.4L8 16l2.6-5.4Z"/></symbol>
     <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
     <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4.1 2.4c-1.1.6-1.4 1-1.4 2M12 16.8v.1"/></symbol>
@@ -680,6 +854,7 @@ dialog p { color: var(--soft); margin: 8px 0; line-height: 1.65 }
         <button id="learn" aria-pressed="true"><svg><use href="#book"/></svg>Cours</button>
         <button id="explorer" aria-pressed="false"><svg><use href="#explore"/></svg>Exploration</button>
         <button id="training" aria-pressed="false"><svg><use href="#tune"/></svg>Entraînement</button>
+        <button id="evolution" aria-pressed="false"><svg><use href="#dna"/></svg>Neuroévolution</button>
       </nav>
       <div class="actions">
         <span class="state" id="state" role="status">Modèle de référence</span>
@@ -718,10 +893,24 @@ dialog p { color: var(--soft); margin: 8px 0; line-height: 1.65 }
   <main class="wrap" id="lab" hidden>
     <div class="intro">
       <div>
+        <div class="evo-only" id="generationTitle">Génération <span id="generation">0</span></div>
         <h1><label><span aria-hidden="true" id="datasetTitle"></span><svg><use href="#down"/></svg>
           <select id="dataset" aria-label="Jeu de données"></select>
         </label></h1>
         <div class="metadata"><span id="accuracy"></span><span id="params"></span><span id="structure"></span></div>
+      </div>
+      <div class="actions evo-only" id="timeControls">
+        <button class="btn" id="newRun" title="Nouvelle expérience" aria-label="Nouvelle expérience"><svg><use href="#reset"/></svg></button>
+        <button class="btn" id="rewind" title="Retour à la génération 0" aria-label="Retour à la génération 0"><svg><use href="#first"/></svg></button>
+        <button class="btn" id="genBack" title="Génération précédente" aria-label="Génération précédente"><svg class="flip"><use href="#arrow"/></svg></button>
+        <button class="btn primary" id="genPlay"><svg><use href="#start"/></svg><span>Faire évoluer</span></button>
+        <select id="genSpeed" aria-label="Vitesse de lecture" title="Générations par seconde">
+          <option value="0.5">× 0,5</option><option value="1" selected>× 1</option><option value="4">× 4</option>
+          <option value="16">× 16</option><option value="50">× 50</option>
+        </select>
+        <button class="btn" id="genNext" title="Génération suivante">+1</button>
+        <button class="btn" id="genTen" title="Avancer de 10 générations">+10</button>
+        <button class="btn" id="genHundred" title="Avancer de 100 générations">+100</button>
       </div>
       <div class="actions explore-only">
         <button class="btn" id="wrong"><svg><use href="#alert"/></svg>Voir une erreur</button>
@@ -733,7 +922,15 @@ dialog p { color: var(--soft); margin: 8px 0; line-height: 1.65 }
       </div>
     </div>
     <div class="board">
+      <section id="population" class="panel evo-only">
+        <div class="line"><h2><svg><use href="#people"/></svg>Population</h2>
+          <button class="quiet" id="tryDrawing"><svg><use href="#edit"/></svg>Dessiner</button>
+        </div>
+        <div class="rank-line labels"><span>Individu</span><span title="Neurones cachés">Cachés</span><span>Réussite</span></div>
+        <div id="ranking" role="group" aria-label="Individus classés par précision sur les exemples de sélection"></div>
+      </section>
       <section class="input panel explore-only">
+        <button class="evo-only quiet" id="showRoster"><svg class="flip"><use href="#arrow"/></svg>Population</button>
         <div class="line"><h2><svg><use href="#edit"/></svg>Entrée</h2>
           <button id="clear" class="quiet" title="Effacer (C)"><svg><use href="#eraser"/></svg>Effacer</button>
         </div>
@@ -757,12 +954,13 @@ dialog p { color: var(--soft); margin: 8px 0; line-height: 1.65 }
       </section>
       <section class="graph panel">
         <div class="line">
-          <h2><svg><use href="#network"/></svg>Réseau neuronal</h2>
+          <h2><svg id="netIcon"><use href="#network"/></svg><span id="netTitle">Réseau neuronal</span></h2>
           <div class="switch">
             <button id="forward" aria-pressed="true">Propagation<svg><use href="#arrow"/></svg></button>
             <button id="backward" aria-pressed="false"><svg class="flip"><use href="#arrow"/></svg>Rétropropagation</button>
           </div>
         </div>
+        <div class="evo-only" id="specimen"><span id="fitness"></span><span id="validation"></span><span id="geneCount"></span></div>
         <div id="plot">
           <canvas id="net" tabindex="0" aria-label="Réseau neuronal. Utilisez les flèches pour inspecter les neurones."></canvas>
           <output id="focus" hidden></output>
@@ -779,6 +977,7 @@ dialog p { color: var(--soft); margin: 8px 0; line-height: 1.65 }
           <strong id="num"></strong><div><span id="score"></span>Confiance</div>
         </div>
         <div id="bars"></div>
+        <button id="evoSample" class="evo-only btn" title="Parcourir les exemples de test">Autre exemple<svg><use href="#arrow"/></svg></button>
       </section>
       <section class="progress panel train-only">
         <h2><svg><use href="#wave"/></svg>Suivi</h2>
@@ -796,6 +995,28 @@ dialog p { color: var(--soft); margin: 8px 0; line-height: 1.65 }
         <small id="message" role="status"></small>
       </section>
     </div>
+    <section class="panel evo-only" id="chronicle">
+      <div id="narration">
+        <div class="line"><h2><svg><use href="#dna"/></svg><span id="origin"></span></h2>
+          <button id="leader" class="quiet"><svg><use href="#crown"/></svg>Meilleur</button>
+        </div>
+        <p id="story"></p>
+        <div class="line family">
+          <div id="parents"></div>
+          <button class="quiet" id="lineage" title="À chaque croisement, suivre le parent le mieux classé">Revoir la lignée</button>
+        </div>
+        <small id="evoHint"></small>
+      </div>
+      <div id="timeChart">
+        <div class="line"><h2><svg><use href="#wave"/></svg>Chronologie</h2>
+          <select id="moments" aria-label="Moments clés"></select>
+        </div>
+        <div class="curve-key"><span id="high"></span><span id="average"></span></div>
+        <canvas id="evoCurve" aria-label="Réussite du meilleur individu et moyenne de la population par génération"></canvas>
+        <input id="generationSlider" aria-label="Génération à observer" type="range" min="0" max="0" value="0">
+        <div class="line time-axis"><span>G0</span><span id="cursorLabel"></span><button id="present">Présent</button></div>
+      </div>
+    </section>
     <section class="studio panel" aria-label="Historique d’apprentissage">
       <article>
         <h2><svg><use href="#clock"/></svg>Apprentissage</h2>
@@ -828,6 +1049,16 @@ dialog p { color: var(--soft); margin: 8px 0; line-height: 1.65 }
       <span class="offline">Calcul local · Hors ligne</span>
     </footer>
   </main>
+  <dialog id="resetEvo" aria-labelledby="newTitle">
+    <h2 id="newTitle">Nouvelle expérience</h2>
+    <p id="resetInfo"></p>
+    <form method="dialog" id="seedForm">
+      <label>Graine aléatoire <input type="number" id="evoSeed" min="0" max="4294967295" required></label>
+      <p>La même graine reproduit les mêmes générations. Change-la pour observer une autre histoire.</p>
+      <div class="actions"><button type="button" class="btn" id="cancelReset" autofocus>Annuler</button>
+      <button class="btn primary" id="resetRun">Repartir de zéro</button></div>
+    </form>
+  </dialog>
   <dialog id="confirmReset" aria-labelledby="resetTitle">
     <h2 id="resetTitle">Recommencer le cours ?</h2>
     <p>La progression des sept leçons et du quiz sera effacée. Tes modèles resteront disponibles.</p>
@@ -840,6 +1071,12 @@ dialog p { color: var(--soft); margin: 8px 0; line-height: 1.65 }
     <div class="line"><h2 id="guideTitle">Guide du laboratoire</h2><button class="icon" aria-label="Fermer" id="dismiss"><svg><use href="#close"/></svg></button></div>
     <h3>Suivre le cours</h3>
     <p>Les sept leçons sont accessibles dans l’ordre de ton choix. Chaque leçon propose une expérience. Le bouton de fin de leçon marque ta progression. Le thème et le parcours sont enregistrés dans ce navigateur si le stockage local est disponible. Les activités du cours ne modifient pas tes modèles.</p>
+    <h3 id="evoHelp">Suivre la neuroévolution</h3>
+    <p>À la génération 0, chacun des 12 réseaux relie les 64 pixels à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
+    <p>Le classement utilise 24 exemples par classe. La perte départage les ex æquo. On conserve le champion et, si elle diffère, la lignée dont la perte est la plus faible. Les autres individus héritent de gènes de deux parents sélectionnés par tournois. Une mutation peut changer un poids, couper un lien ou y insérer un neurone. La profondeur et la largeur résultent des mutations, dans la limite de 24 neurones cachés et 5 niveaux.</p>
+    <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
+    <p>« Revoir la lignée » part d’un fondateur et suit une branche de l’arbre généalogique jusqu’à l’individu choisi. À chaque croisement, on suit le parent le mieux classé. Les deux parents sont accessibles par leur numéro. Sélectionner un individu quitte cette lecture.</p>
+    <p>Chaque jeu conserve sa propre chronologie en mémoire, jusqu’à 1 000 générations. Le rechargement efface les expériences. Le bouton de retour au début conserve l’histoire. « Nouvelle expérience » la remplace pour le jeu courant.</p>
     <h3>Explorer</h3>
     <p>Choisissez un jeu en cliquant sur son titre. Dessinez sur la grille ou parcourez les exemples de test. Le premier trait remplace l’exemple. La touche C efface le dessin et F bascule en plein écran. Vos cinq derniers dessins restent en mémoire pendant la session.</p>
     <p>L’image est centrée et réduite à 8 × 8 pixels. Les couches cachées utilisent ReLU. La sortie softmax donne un score par classe. Un score élevé ne garantit pas une bonne réponse. La précision en haut de page concerne uniquement les exemples de test.</p>
@@ -1146,7 +1383,8 @@ class Diagram {
     const p = this.points?.[l]?.[i]
     this.tooltip.hidden = !p
     if (!p) return
-    const name = !l ? 'Pixel ' + (i + 1) : l === this.points.length - 1
+    const nodeId = this.graph?.ids[l]?.[i]
+    const name = nodeId ? 'Neurone N' + nodeId : !l ? 'Pixel ' + (i + 1) : l === this.points.length - 1
       ? 'Sortie ' + this.classes[i] : 'Couche ' + l + ' · Neurone ' + (i + 1)
     const value = this.signal[l][i]
     const formatted = Math.abs(value) < .001 && value ? value.toExponential(3) : value.toFixed(5)
@@ -1156,7 +1394,9 @@ class Diagram {
     this.tooltip.style.top = (p.y > 55 ? p.y - 47 : p.y + 13) + 'px'
   }
 
-  render(weights, values, gradients, classes) {
+  render(weights, values, gradients, classes, graph = null, birth = null) {
+    this.graph = graph
+    this.birth = birth
     this.weights = weights
     this.values = values
     this.signal = gradients || values
@@ -1190,7 +1430,7 @@ class Diagram {
       const max = Math.max(...Array.from(layer, Math.abs)) || 1
       const length = (height - 47) * (l === last ? .83 : layer.length < 20 ? .91 : 1)
       const stride = Math.min(46, length / (layer.length - 1))
-      const radius = Math.min(stride * .392, l === last ? 8.2 : compact ? 4.4 : 6.1)
+      const radius = Math.min(stride * .392, l === last ? 8.2 : this.graph && layer.length < 12 ? 8 : compact ? 4.4 : 6.1)
       return Array.from(layer, (value, i) => ({
         x: l ? xs[l] : start + (i % 8 - 3.5) * cell,
         y: center + (l ? (i - (layer.length - 1) / 2) * stride : (Math.floor(i / 8) - 3.5) * cell),
@@ -1198,7 +1438,8 @@ class Diagram {
       }))
     })
     this.sparks = []
-    for (let l = 0; l < last; l++) this.links(ctx, l)
+    if (this.graph) this.geneticLinks(ctx)
+    else for (let l = 0; l < last; l++) this.links(ctx, l)
     // Keep the 8 × 8 grid legible even when many edges cross its cells.
     this.gridEdge = start + cell * 4
     ctx.fillStyle = colors.panel
@@ -1234,6 +1475,13 @@ class Diagram {
           ctx.strokeStyle = intensity > .5 ? colors.accent : intensity > .04 ? color : colors.dim
           ctx.stroke()
         }
+        if (this.graph?.ids[l]?.[i] === 64 + this.birth) {
+          ctx.beginPath()
+          ctx.arc(x, y, radius + 4, 0, Math.PI * 2)
+          ctx.lineWidth = 2
+          ctx.strokeStyle = colors.accent
+          ctx.stroke()
+        }
         if (l === last) {
           if (selected) {
             ctx.beginPath()
@@ -1249,11 +1497,47 @@ class Diagram {
       })
       ctx.textAlign = 'center'
       ctx.fillStyle = colors.dim
-      const label = !l ? '8 × 8' : l === last ? 'Softmax' : layer.length + ' ReLU'
+      const small = compact && last > 3
+      const label = !l ? '8 × 8' : l === last ? (small ? 'Sortie' : 'Softmax') : layer.length + (small ? '' : ' ReLU')
       ctx.fillText(label, xs[l], height - 7)
     })
     this.inspect()
     this.animate(performance.now())
+  }
+
+  geneticLinks(ctx) {
+    const direct = [], hidden = [], last = this.points.length - 1
+    this.graph.links.forEach((edges, l) => {
+      for (const { i, dst, j, weight } of edges) {
+        const from = this.points[l][i], to = this.points[dst][j]
+        const contribution = this.values[l][i] * (this.reverse ? to.value : weight)
+        const strength = Math.abs(contribution) * (this.reverse ? 1 : Math.sqrt(to.intensity))
+        const group = !l && dst === last ? direct : hidden
+        group.push({ from, to, strength, color: contribution > 0 ? this.colors.node : this.colors.secondary })
+      }
+    })
+    // Keep skip connections visible while making new paths stand out.
+    for (const group of [direct, hidden]) {
+      const base = group === direct, faded = base && last > 1
+      group.sort((a, b) => b.strength - a.strength)
+      const max = group[0]?.strength || 1
+      for (let i = group.length - 1; i >= 0; i--) {
+        const { from, to, strength, color } = group[i]
+        const v = Math.sqrt(strength / max)
+        const mid = (from.x + to.x) / 2
+        ctx.strokeStyle = strength ? color : this.colors.dim
+        ctx.lineWidth = (base ? .55 : 1) + v * (faded ? .48 : 1.45)
+        ctx.globalAlpha = base ? (faded ? .016 + v * .16 : .037 + v * .68) : .24 + v * .73
+        ctx.beginPath()
+        ctx.moveTo(from.x, from.y)
+        ctx.bezierCurveTo(mid, from.y, mid, to.y, to.x, to.y)
+        ctx.stroke()
+        if (strength && i < (faded ? 4 : 18)) {
+          this.sparks.push({ from, to, color, phase: i * .273 + (base ? 0 : .38) })
+        }
+      }
+    }
+    ctx.globalAlpha = 1
   }
 
   links(ctx, l) {
@@ -2185,6 +2469,655 @@ function quizLesson(stage, { get, answers, sync }) {
   ask()
 }
 
+// evolution.mjs
+// Genes are identified by their endpoints. Inputs 0..63 are shared by all
+// genomes. A hidden neuron keeps its birth ID across all its descendants.
+// Hidden edges only go from older to younger IDs, even after crossover.
+const INPUTS = 64
+const MAX_NODES = 24
+const MAX_DEPTH = 5
+const POPULATION = 12
+const LAST_GENERATION = 1000
+
+function founder(outputs, random) {
+  const direct = Float32Array.from({ length: INPUTS * outputs }, () => (random() - .5) * .55 || .01)
+  return { direct, bias: new Float32Array(outputs), nodes: [] }
+}
+
+function copyNode(node) {
+  return { id: node.id, bias: node.bias, inputs: new Map(node.inputs), out: node.out.slice() }
+}
+
+function crossover(a, b, random) {
+  const direct = a.direct.slice(), bias = a.bias.slice()
+  // Exchange entire output detectors, then occasionally recombine individual links.
+  const start = Math.floor(random() * bias.length)
+  const span = 1 + Math.floor(random() * (bias.length - 1))
+  for (let j = 0; j < bias.length; j++) {
+    const donor = (j - start + bias.length) % bias.length < span
+    if (donor) bias[j] = b.bias[j]
+    for (let k = j; k < direct.length; k += bias.length) {
+      if (donor !== (random() < .04)) direct[k] = b.direct[k]
+    }
+  }
+  const other = new Map(b.nodes.map(n => [n.id, n]))
+  const nodes = []
+  for (const n of a.nodes) {
+    const match = other.get(n.id)
+    if (random() < (match ? .97 : .7)) {
+      const child = copyNode(n)
+      if (match) {
+        other.delete(n.id)
+        if (random() < .5) child.bias = match.bias
+        for (const [source, weight] of match.inputs) {
+          if (random() < .5) child.inputs.set(source, weight)
+        }
+        for (let i = 0; i < bias.length; i++) if (random() < .5) child.out[i] = match.out[i]
+      }
+      nodes.push(child)
+    }
+  }
+  for (const n of other.values()) {
+    if (nodes.length < MAX_NODES && random() < .31) nodes.push(copyNode(n))
+  }
+  nodes.sort((x, y) => x.id - y.id)
+  return { direct, bias, nodes }
+}
+
+// Discard dangling branches after recombination or deletion. A node must
+// have both a path from a pixel and a path to a class.
+function tidy(g) {
+  const depths = new Map()
+  g.nodes = g.nodes.filter(n => {
+    let depth = 1
+    for (const source of n.inputs.keys()) {
+      if (source < INPUTS) continue
+      if (!depths.has(source) || depths.get(source) >= MAX_DEPTH) n.inputs.delete(source)
+      else depth = Math.max(depth, depths.get(source) + 1)
+    }
+    if (!n.inputs.size) return false
+    depths.set(n.id, depth)
+    n.depth = depth
+    return true
+  })
+  const live = new Set()
+  for (let i = g.nodes.length - 1; i >= 0; i--) {
+    const n = g.nodes[i]
+    if (!live.has(n.id) && !n.out.some(Boolean)) continue
+    live.add(n.id)
+    for (const s of n.inputs.keys()) if (s >= INPUTS) live.add(s)
+  }
+  g.nodes = g.nodes.filter(n => live.has(n.id))
+}
+
+function mutate(g, id, random) {
+  const pick = n => Math.floor(random() * n)
+  const change = scale => (random() + random() - 1) * scale || .001
+  const limit = w => Math.max(-4, Math.min(4, w))
+  const outputs = g.bias.length
+  const events = []
+  if (g.nodes.length && (random() < .22 || g.nodes.length === MAX_NODES)) {
+    const [removed] = g.nodes.splice(pick(g.nodes.length), 1)
+    events.push('retrait de N' + removed.id)
+  }
+  tidy(g)
+  if (random() < .58) {
+    // Split an active output connection. ReLU initially relays a nonnegative
+    // activation, then extra inputs and outputs give the new node a new role.
+    const options = g.nodes.filter(n => n.depth < MAX_DEPTH && n.out.some(Boolean))
+    const parent = options.length && random() < .55 ? options[pick(options.length)] : null
+    const row = parent ? parent.out : g.direct
+    let index = pick(row.length)
+    for (let i = 0; i < row.length && !row[index]; i++) index = (index + 1) % row.length
+    if (row[index]) {
+      const source = parent ? parent.id : Math.floor(index / outputs)
+      const inputs = new Map([[source, 1]])
+      for (let i = 0; i < 6; i++) {
+        const pixel = pick(INPUTS)
+        if (pixel !== source) inputs.set(pixel, change(.7))
+      }
+      const out = new Float32Array(outputs)
+      out[index % outputs] = row[index]
+      row[index] = 0
+      const extra = (index + 1 + pick(outputs - 1)) % outputs
+      out[extra] = change(.38)
+      g.nodes.push({ id, bias: change(.2), inputs, out })
+      events.push('naissance de N' + id)
+    }
+  }
+  if (random() < .43) {
+    const k = pick(g.direct.length)
+    g.direct[k] = g.direct[k] ? 0 : change(.5)
+    events.push(g.direct[k] ? 'lien rétabli' : 'lien direct coupé')
+  }
+  if (g.nodes.length && random() < .66) {
+    const index = pick(g.nodes.length), node = g.nodes[index]
+    const earlier = g.nodes.slice(0, index).filter(n => n.depth < MAX_DEPTH)
+    const source = earlier.length && random() < .6 ? earlier[pick(earlier.length)].id : pick(INPUTS)
+    if (node.inputs.has(source) && node.inputs.size > 1) node.inputs.delete(source)
+    else node.inputs.set(source, change(.7))
+  }
+  // Mutate parameters without consulting gradients or pre-trained weights.
+  const strength = random() < .15 ? .65 : .26
+  const frequency = random() < .6 ? .014 : .075
+  for (let i = 0; i < g.direct.length; i++) {
+    if (g.direct[i] && random() < frequency) g.direct[i] = limit(g.direct[i] + change(strength))
+  }
+  const j = pick(outputs)
+  g.bias[j] = limit(g.bias[j] + change(.24))
+  for (const n of g.nodes) {
+    if (random() < .15) n.bias = limit(n.bias + change(.22))
+    for (const [source, w] of n.inputs) if (random() < .1) n.inputs.set(source, limit(w + change(.36)))
+    for (let k = 0; k < outputs; k++) {
+      if (n.out[k] && random() < .13) n.out[k] = limit(n.out[k] + change(.36))
+    }
+  }
+  tidy(g)
+  return events
+}
+
+// One contiguous buffer per archived individual, including its sparse genes.
+// Scoring and inspection both decode this exact snapshot.
+function pack(g) {
+  let size = g.direct.length + g.bias.length
+  for (const node of g.nodes) size += 3 + node.inputs.size * 2 + node.out.length
+  const genes = new Float32Array(size)
+  genes.set(g.direct)
+  genes.set(g.bias, g.direct.length)
+  let k = g.direct.length + g.bias.length
+  for (const n of g.nodes) {
+    genes[k++] = n.id
+    genes[k++] = n.bias
+    genes[k++] = n.inputs.size
+    for (const [source, w] of n.inputs) {
+      genes[k++] = source
+      genes[k++] = w
+    }
+    genes.set(n.out, k)
+    k += n.out.length
+  }
+  return genes
+}
+
+function genome(member) {
+  const { genes, outputs } = member
+  let k = INPUTS * outputs
+  const direct = genes.subarray(0, k), bias = genes.subarray(k, k + outputs), nodes = []
+  k += outputs
+  while (k < genes.length) {
+    const id = genes[k++], offset = genes[k++], count = genes[k++]
+    const inputs = new Map()
+    for (let i = 0; i < count; i++) {
+      const source = genes[k++]
+      inputs.set(source, genes[k++])
+    }
+    const out = genes.subarray(k, k + outputs)
+    k += outputs
+    nodes.push({ id, bias: offset, inputs, out })
+  }
+  const g = { direct, bias, nodes }
+  tidy(g)
+  return g
+}
+
+// Compile sparse hidden inputs once per individual, then reuse the same
+// activation buffers across all fitness and validation images.
+function evaluator(g) {
+  const outputs = g.bias.length
+  const x = new Float64Array(INPUTS + g.nodes.length), p = new Float64Array(outputs)
+  const positions = new Map(g.nodes.map((n, i) => [n.id, INPUTS + i]))
+  const nodes = g.nodes.map(n => ({
+    ...n, indices: Array.from(n.inputs.keys(), s => s < INPUTS ? s : positions.get(s)),
+    weights: Array.from(n.inputs.values())
+  }))
+  const run = image => {
+    x.set(image)
+    p.set(g.bias)
+    for (let i = 0; i < INPUTS; i++) {
+      if (!x[i]) continue
+      for (let j = 0; j < outputs; j++) p[j] += x[i] * g.direct[i * outputs + j]
+    }
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i]
+      let value = n.bias
+      for (let k = 0; k < n.indices.length; k++) value += x[n.indices[k]] * n.weights[k]
+      x[INPUTS + i] = Math.max(0, value)
+      if (value > 0) for (let j = 0; j < outputs; j++) p[j] += value * n.out[j]
+    }
+    let top = 0
+    for (let i = 1; i < outputs; i++) if (p[i] > p[top]) top = i
+    const max = p[top]
+    let sum = 0
+    for (let i = 0; i < outputs; i++) sum += (p[i] = Math.exp(p[i] - max))
+    for (let i = 0; i < outputs; i++) p[i] /= sum
+    return top
+  }
+  function score(dataset) {
+    let correct = 0, loss = 0
+    for (let i = 0; i < dataset.images.length; i++) {
+      const target = dataset.labels[i]
+      if (run(dataset.images[i]) === target) correct++
+      loss -= Math.log(Math.max(Number.MIN_VALUE, p[target]))
+    }
+    return { accuracy: correct / dataset.images.length, loss: loss / dataset.images.length }
+  }
+  return { run, score, x, p, positions }
+}
+
+// Convert the DAG into layout columns. Links can jump over any number of
+// columns, so reverse-mode differentiation accumulates every outgoing path.
+function inspectGenome(member, image, target) {
+  const g = genome(member)
+  const { run, x, p, positions } = evaluator(g)
+  run(image)
+  const layers = [[...image]], ids = [[]], place = new Map()
+  for (const n of g.nodes) {
+    const col = layers[n.depth] ??= []
+    const names = ids[n.depth] ??= []
+    place.set(n.id, [n.depth, col.length])
+    col.push(x[positions.get(n.id)])
+    names.push(n.id)
+  }
+  const last = layers.length
+  layers.push([...p])
+  const links = Array.from({ length: last }, () => [])
+  function add(from, dst, j, weight) {
+    if (!weight) return
+    const [l, i] = from < INPUTS ? [0, from] : place.get(from)
+    links[l].push({ i, dst, j, weight })
+  }
+  for (let k = 0; k < g.direct.length; k++) add(Math.floor(k / p.length), last, k % p.length, g.direct[k])
+  for (const n of g.nodes) {
+    const [dst, j] = place.get(n.id)
+    for (const [from, weight] of n.inputs) add(from, dst, j, weight)
+    n.out.forEach((weight, k) => add(n.id, last, k, weight))
+  }
+  const gradients = layers.map(layer => layer.map(() => 0))
+  gradients[last] = [...p]
+  gradients[last][target] -= 1
+  for (let l = last - 1; l >= 0; l--) {
+    for (const edge of links[l]) {
+      if (!l || layers[l][edge.i] > 0) gradients[l][edge.i] += edge.weight * gradients[edge.dst][edge.j]
+    }
+  }
+  return { layers, gradients, links, ids }
+}
+
+class Evolution {
+  constructor(data, seed = 42) {
+    this.seed = seed >>> 0
+    this.state = this.seed
+    this.random = () => {
+      this.state = (Math.imul(this.state, 1664525) + 1013904223) >>> 0
+      return this.state / 4294967296
+    }
+    this.outputs = data.classes.length
+    const split = courseSplit(data)
+    this.validation = { images: split.images, labels: split.labels }
+    this.training = { images: [], labels: [] }
+    const counts = Array(this.outputs).fill(0)
+    split.fit.train.forEach((image, i) => {
+      const label = split.fit.targets[i]
+      if (counts[label]++ < 24) {
+        this.training.images.push(Float64Array.from(image, v => v / 16))
+        this.training.labels.push(label)
+      }
+    })
+    this.history = []
+    this.advance()
+  }
+
+  measure(id, graph, parents, events) {
+    const member = { id, outputs: this.outputs, genes: pack(graph), parents, events }
+    const g = genome(member)
+    const { score } = evaluator(g)
+    const fit = score(this.training)
+    member.accuracy = fit.accuracy
+    member.loss = fit.loss
+    member.validation = score(this.validation).accuracy
+    member.hidden = g.nodes.length
+    member.depth = Math.max(0, ...g.nodes.map(n => n.depth))
+    member.connections = g.direct.reduce((s, w) => s + !!w, 0)
+    for (const n of g.nodes) member.connections += n.inputs.size + n.out.reduce((s, w) => s + !!w, 0)
+    return member
+  }
+
+  // Return one connected branch, resolving each fork by selection rank.
+  lineage(index, rank) {
+    const branch = [rank]
+    branch[index] = rank
+    for (let at = index; at > 0; at--) {
+      const parents = this.history[at].members[branch[at]].parents
+      branch[at - 1] = this.history[at - 1].members.findIndex(m => parents.includes(m.id))
+    }
+    return branch
+  }
+
+  advance() {
+    const index = this.history.length
+    if (index > LAST_GENERATION) return this.history.at(-1)
+    const prior = this.history.at(-1)?.members
+    const parents = prior?.map(genome)
+    const byLoss = prior?.map((_, i) => i).sort((a, b) => prior[a].loss - prior[b].loss)
+    const random = this.random, members = []
+    const tournament = () => Math.min(Math.floor(random() * POPULATION), Math.floor(random() * POPULATION), Math.floor(random() * POPULATION))
+    for (let slot = 0; slot < POPULATION; slot++) {
+      const id = index * POPULATION + slot + 1
+      if (!prior) {
+        members.push(this.measure(id, founder(this.outputs, random), [], []))
+      } else if (!slot || (slot === 1 && byLoss[0] !== 0)) {
+        // Keep both the most accurate and the lowest-loss individual if distinct.
+        const elite = prior[slot ? byLoss[0] : 0]
+        members.push({ ...elite, id, parents: [elite.id], events: [] })
+      } else {
+        const select = () => random() < .65 ? byLoss[tournament()] : tournament()
+        const a = slot < 4 ? 0 : slot < 8 ? byLoss[0] : select()
+        let b = select()
+        while (a === b) b = select()
+        const child = crossover(parents[a], parents[b], random)
+        const events = mutate(child, INPUTS + id, random)
+        members.push(this.measure(id, child, [prior[a].id, prior[b].id], events))
+      }
+    }
+    members.sort((a, b) => b.accuracy - a.accuracy || a.loss - b.loss || a.id - b.id)
+    const mean = members.reduce((sum, m) => sum + m.accuracy, 0) / POPULATION
+    const generation = { index, members, mean }
+    this.history.push(generation)
+    return generation
+  }
+}
+
+// timeline.mjs
+const rateText = n => (n * 100).toFixed(1).replace('.', ',') + ' %'
+const countText = (n, singular, plural) => n + ' ' + (n === 1 ? singular : plural)
+
+function recordMilestones(view, generation) {
+  const { members, index } = generation
+  const winner = members[0]
+  function record(label, individual) {
+    if (individual && !view.moments.has(label)) view.moments.set(label, [index, individual.id])
+  }
+  record('Origines', winner)
+  record('Premier neurone caché', members.find(m => m.hidden))
+  record('Première chaîne de neurones', members.find(m => m.depth >= 2))
+  record('Trois niveaux cachés', members.find(m => m.depth >= 3))
+  record('Premier retrait de neurone', members.find(m => m.events.some(e => e.startsWith('retrait'))))
+  for (const threshold of [25, 50, 75, 90, 100]) {
+    if (winner.accuracy >= threshold / 100) record('Cap des ' + threshold + ' %', winner)
+  }
+}
+
+function createView(dataset, seed) {
+  const run = new Evolution(dataset, seed)
+  const view = { run, index: 0, rank: 0, moments: new Map() }
+  recordMilestones(view, run.history[0])
+  return view
+}
+
+class Timeline {
+  constructor(get, repaint) {
+    this.get = get
+    this.repaint = repaint
+    this.views = new WeakMap()
+    this.playing = false
+    this.buttons = Array.from({ length: POPULATION }, (_, rank) => {
+      const row = document.createElement('button')
+      row.className = 'rank-line'
+      row.innerHTML = '<span></span><span></span><span><i></i><b></b></span>'
+      row.onclick = () => this.seek(this.view.index, rank)
+      get('ranking').append(row)
+      return row
+    })
+    get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
+    get('genBack').onclick = () => this.seek(this.view.index - 1)
+    get('genNext').onclick = () => { this.stop(); this.move(); this.refresh() }
+    get('genTen').onclick = () => this.play(10)
+    get('genHundred').onclick = () => this.play(100)
+    get('rewind').onclick = () => this.seek(0)
+    get('present').onclick = () => this.seek(this.tip)
+    get('leader').onclick = () => this.seek(this.view.index, 0)
+    get('lineage').onclick = () => {
+      if (this.branch) return this.seek(this.view.index, 0)
+      this.branch = this.view.run.lineage(this.view.index, this.view.rank)
+      this.seek(0)
+      this.play()
+    }
+    get('generationSlider').oninput = e => this.seek(+e.target.value)
+    get('genSpeed').onchange = () => { if (this.playing) this.play() }
+    get('moments').onchange = e => {
+      const [index, id] = this.view.moments.get(e.target.value)
+      this.visit(index, id)
+    }
+    get('tryDrawing').onclick = () => {
+      this.stop()
+      document.body.classList.add('try-input')
+    }
+    get('showRoster').onclick = () => document.body.classList.remove('try-input')
+    const chart = get('evoCurve')
+    chart.onpointerdown = e => {
+      const rect = chart.getBoundingClientRect()
+      this.seek(Math.round(this.tip * (e.clientX - rect.left) / rect.width))
+    }
+    new ResizeObserver(() => this.plot()).observe(chart)
+    get('newRun').onclick = () => {
+      this.stop()
+      get('evoSeed').value = (this.view.run.seed + 1) >>> 0
+      get('resetInfo').textContent = 'Cette action remplacera les générations 0 à ' + this.tip + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
+      get('resetEvo').showModal()
+    }
+    get('cancelReset').onclick = () => get('resetEvo').close()
+    get('seedForm').onsubmit = e => {
+      e.preventDefault()
+      get('resetEvo').close()
+      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value))
+      this.load(this.dataset)
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
+  }
+
+  get tip() { return this.view.run.history.length - 1 }
+  get generation() { return this.view.run.history[this.view.index] }
+  get member() { return this.generation.members[this.view.rank] }
+
+  load(dataset) {
+    this.stop()
+    this.branch = null
+    this.dataset = dataset
+    if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
+    this.view = this.views.get(dataset)
+    document.body.classList.remove('try-input')
+    this.refresh()
+  }
+
+  visit(index, id) {
+    const rank = this.view.run.history[index].members.findIndex(m => m.id === id)
+    this.seek(index, rank)
+  }
+
+  seek(index, rank) {
+    this.stop()
+    this.view.index = Math.min(this.tip, Math.max(0, index))
+    if (rank != null || this.view.index >= this.branch?.length) this.branch = null
+    this.view.rank = rank ?? this.branch?.[this.view.index] ?? 0
+    if (this.view.index === this.branch?.length - 1) this.branch = null
+    this.refresh()
+  }
+
+  move() {
+    if (this.view.index === LAST_GENERATION) return
+    if (this.view.index === this.tip) recordMilestones(this.view, this.view.run.advance())
+    this.view.index++
+    this.view.rank = this.branch?.[this.view.index] ?? 0
+    if (this.view.index === this.branch?.length - 1) this.branch = null
+  }
+
+  stop() {
+    cancelAnimationFrame(this.frame)
+    this.playing = false
+    if (this.view && document.body.classList.contains('evolving')) this.transport()
+  }
+
+  play(count) {
+    this.stop()
+    const limit = this.branch ? this.branch.length - 1 : LAST_GENERATION
+    const end = Math.min(limit, count ? this.view.index + count : limit)
+    const delay = count ? 16 : 1000 / +this.get('genSpeed').value
+    this.playing = true
+    let due = this.branch ? performance.now() + delay : 0
+    const tick = time => {
+      if (!this.playing) return
+      if (time >= due) {
+        this.move()
+        if (this.view.index >= end) this.playing = false
+        this.refresh()
+        due = time + delay
+      }
+      if (this.playing) this.frame = requestAnimationFrame(tick)
+    }
+    this.transport()
+    this.frame = requestAnimationFrame(tick)
+  }
+
+  transport() {
+    const get = this.get, { index } = this.view
+    const atEnd = index >= LAST_GENERATION
+    get('genPlay').querySelector('use').setAttribute('href', this.playing ? '#pause' : '#start')
+    get('genPlay').querySelector('span').textContent = this.playing ? 'Pause' :
+      atEnd ? 'Fin du parcours' : index < this.tip ? 'Reprendre' : 'Faire évoluer'
+    get('rewind').disabled = get('genBack').disabled = !index
+    for (const id of ['genPlay', 'genNext', 'genTen', 'genHundred']) get(id).disabled = atEnd
+    get('present').disabled = index === this.tip
+    get('present').textContent = 'Présent · G' + this.tip
+    get('generationSlider').disabled = !this.tip
+    get('generationSlider').max = this.tip
+    get('generationSlider').value = index
+    get('cursorLabel').textContent = 'G' + index + ' / ' + this.tip
+    get('state').textContent = this.playing ? (index < this.tip ? 'Relecture' : 'Évolution en cours') :
+      index < this.tip ? 'Dans le passé' : 'Graine ' + this.view.run.seed
+  }
+
+  refresh() {
+    const get = this.get, { members, index, mean } = this.generation
+    const m = this.member
+    this.transport()
+    get('generation').textContent = index
+    get('netTitle').textContent = 'Individu #' + m.id
+    get('netIcon').querySelector('use').setAttribute('href', this.view.rank === 0 ? '#crown' : '#network')
+    get('fitness').textContent = 'Sélection ' + rateText(m.accuracy)
+    get('fitness').title = 'Perte moyenne ' + m.loss.toFixed(4).replace('.', ',') + ' sur ' + this.view.run.training.images.length + ' exemples'
+    get('validation').textContent = 'Validation ' + rateText(m.validation)
+    get('validation').title = this.view.run.validation.images.length + ' exemples réservés'
+    get('geneCount').textContent = m.connections + ' liens · ' + countText(m.hidden, 'neurone caché', 'neurones cachés')
+    get('high').textContent = 'Meilleur ' + rateText(members[0].accuracy)
+    get('average').textContent = 'Moyenne ' + rateText(mean)
+    this.buttons.forEach((row, i) => {
+      const individual = members[i]
+      row.setAttribute('aria-pressed', this.view.rank === i)
+      row.setAttribute('aria-label', 'Individu #' + individual.id + ', ' + rateText(individual.accuracy) + (i ? '' : ', meilleur'))
+      row.children[0].innerHTML = (i ? '' : '<svg><use href="#crown"/></svg>') + '#' + individual.id
+      row.children[1].textContent = individual.hidden
+      row.querySelector('i').style.setProperty('--score', individual.accuracy * 100 + '%')
+      row.querySelector('b').textContent = rateText(individual.accuracy)
+    })
+    this.narrate()
+    const select = get('moments')
+    if (select.options.length !== this.view.moments.size + 1 || this.lastRun !== this.view.run) {
+      this.lastRun = this.view.run
+      select.replaceChildren(new Option('Moments clés', ''))
+      select.options[0].disabled = true
+      for (const [label, [at]] of this.view.moments) select.add(new Option('G' + at + ' · ' + label, label))
+    }
+    select.selectedIndex = 0
+    this.plot()
+    this.repaint()
+  }
+
+  narrate() {
+    const get = this.get, { index, run, rank } = this.view, m = this.member
+    const parents = get('parents')
+    parents.replaceChildren()
+    get('leader').disabled = !rank
+    get('lineage').hidden = !index && !this.branch
+    get('lineage').textContent = this.branch ? 'Quitter la lignée' : 'Revoir la lignée'
+    if (this.branch) {
+      const end = this.branch.length - 1
+      const descendant = run.history[end].members[this.branch[end]]
+      get('origin').textContent = 'Lignée de #' + descendant.id
+      get('story').textContent = !index ? 'Voici son ancêtre fondateur. La lecture suit le parent le mieux classé à chaque croisement.' :
+        m.parents.length === 1 ? 'Copie intacte de #' + m.parents[0] + '. Son génome a franchi la sélection.' :
+        'Croisement de #' + m.parents.join(' et #') + ' · ' + (m.events.join(', ') || 'mutation des poids') + '.'
+      get('evoHint').textContent = 'Génération ' + index + ' sur ' + end + ' · rang ' + (rank + 1) + ' sur ' + POPULATION
+      return
+    }
+    if (!index) {
+      get('origin').textContent = 'Les origines'
+      get('story').textContent = 'Douze réseaux naissent sans neurone caché. Chacun relie les 64 pixels aux ' +
+        m.outputs + ' sorties par ' + m.connections + ' poids aléatoires. Lequel laissera des descendants ?'
+      get('evoHint').textContent = 'Lance l’évolution ou avance d’une génération avec +1.'
+      return
+    }
+    const previous = run.history[index - 1].members
+    const inherited = m.parents.length === 1
+    const parent = previous.find(p => p.id === m.parents[0])
+    const delta = Math.round((m.accuracy - parent.accuracy) * run.training.images.length)
+    get('origin').textContent = inherited ? 'Lignée préservée' : m.events.some(e => e.startsWith('naissance')) ?
+      'Un nouveau neurone' : 'Croisement et mutations'
+    get('story').textContent = inherited ?
+      'Le génome de #' + parent.id + ' est conservé intact pour sa ' + (parent === previous[0] ? 'précision.' : 'faible perte.') :
+      'Deux parents transmettent leurs gènes. Mutation des poids' + (m.events.length ? ', ' + m.events.join(', ') : '') + '.'
+    parents.append(inherited ? 'Parent ' : 'Parents ')
+    for (const id of m.parents) {
+      const button = document.createElement('button')
+      button.textContent = '#' + id
+      button.title = 'Inspecter le parent en génération ' + (index - 1)
+      button.onclick = () => this.visit(index - 1, id)
+      parents.append(button)
+    }
+    parents.append(' · G' + (index - 1))
+    get('evoHint').textContent = inherited ?
+      'Choisis un autre individu pour voir les croisements de cette génération.' :
+      (delta ? (delta > 0 ? '+' : '−') + countText(Math.abs(delta), 'réussite', 'réussites') : 'Autant de réussites') +
+        ' sur ' + run.training.images.length + ' par rapport à #' + parent.id + '.'
+  }
+
+  plot() {
+    const canvas = this.get('evoCurve')
+    if (!this.view || !canvas.clientWidth) return
+    const width = canvas.clientWidth, height = canvas.clientHeight, ratio = Math.min(devicePixelRatio || 1, 2)
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+      canvas.width = Math.round(width * ratio)
+      canvas.height = Math.round(height * ratio)
+    }
+    const ctx = canvas.getContext('2d'), colors = palette()
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    ctx.clearRect(0, 0, width, height)
+    const x = i => 6 + (width - 12) * i / (this.tip || 1)
+    const y = v => height - 6 - (height - 12) * v
+    const line = (x1, y1, x2, y2, color) => {
+      ctx.strokeStyle = color
+      ctx.beginPath()
+      ctx.moveTo(x1, y1)
+      ctx.lineTo(x2, y2)
+      ctx.stroke()
+    }
+    ctx.lineWidth = 1
+    for (const v of [0, .5, 1]) line(0, y(v), width, y(v), colors.line)
+    const { run, index } = this.view
+    line(x(index), 0, x(index), height, colors.dim)
+    ctx.lineWidth = 2
+    for (const metric of ['mean', 'best']) {
+      const value = g => metric === 'mean' ? g.mean : g.members[0].accuracy
+      ctx.strokeStyle = ctx.fillStyle = metric === 'mean' ? colors.secondary : colors.accent
+      ctx.beginPath()
+      for (const g of run.history) ctx.lineTo(x(g.index), y(value(g)))
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(x(index), y(value(run.history[index])), 4, 0, 2 * Math.PI)
+      ctx.fill()
+    }
+  }
+}
+
 // app.mjs
 const $ = id => document.getElementById(id)
 const format = value => value.toLocaleString('fr-FR')
@@ -2197,15 +3130,16 @@ const sessions = JSON.parse($('models').textContent).map((data, i) => {
 
 const diagram = new Diagram($('net'), $('focus'))
 const replay = new Replay($)
+const timeline = new Timeline($, render)
 let session, data, demo, frame, lastPaint
-let training = false, running = false, reverse = false
+let evolving = false, training = false, running = false, reverse = false
 let input, sample, mistake, prediction
 const pad = new Drawing($('pad'), $('history'), image => {
   input = image
   $('status').textContent = 'Effacez pour recommencer'
   render()
   return data.classes[prediction] || '—'
-}, stopDemo)
+}, () => { stopDemo(); timeline.stop() })
 
 function playButton(id, playing, text) {
   $(id).querySelector('use').setAttribute('href', playing ? '#pause' : '#start')
@@ -2234,6 +3168,7 @@ function advance(step) {
 
 $('prev').onclick = () => { stopDemo(); advance(-1) }
 $('next').onclick = () => { stopDemo(); advance(1) }
+$('evoSample').onclick = () => { timeline.stop(); advance(1) }
 $('wrong').onclick = () => {
   stopDemo()
   const errors = session.test.errors
@@ -2281,15 +3216,21 @@ function render() {
   const x = training ? model.images?.[idx] ?? normalize(data.train[idx]) : input
   const target = training ? data.targets[idx] : +$('target').value
   const blank = !x.some(Boolean)
-  const values = blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x)
+  const graph = evolving ? inspectGenome(timeline.member, x, target) : null
+  const values = graph?.layers ?? (blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x))
+  if (blank && graph) values.forEach(layer => layer.fill(0))
   const scores = values.at(-1)
   prediction = blank ? -1 : best(scores)
-  const gradients = reverse && !blank ? backward(model.weights, values, target) : null
-  diagram.render(model.weights, values, gradients, data.classes)
+  const gradients = reverse && !blank ? graph?.gradients ?? backward(model.weights, values, target) : null
+  diagram.render(model.weights, values, gradients, data.classes, graph, evolving ? timeline.member.id : null)
   $('targetLabel').hidden = !reverse || training || blank
   $('summary').textContent = blank ? 'En attente' : reverse
     ? 'Perte ' + (-Math.log(Math.max(scores[target], Number.MIN_VALUE))).toFixed(4).replace('.', ',')
     : values.slice(1, -1).reduce((sum, h) => sum + h.filter(v => v > 0).length, 0) + ' neurones actifs'
+  if (evolving && !reverse && !blank) {
+    $('summary').textContent = sample >= 0 && pad.example ? 'Cible ' + data.classes[data.labels[sample]] + ' · exemple ' + (sample + 1) :
+      timeline.member.depth ? 'Profondeur ' + timeline.member.depth : 'Connexions directes'
+  }
   if (training) {
     $('expected').textContent = data.classes[target]
     $('guess').textContent = data.classes[prediction]
@@ -2330,6 +3271,7 @@ function metadata() {
 }
 
 function changeDataset() {
+  timeline.stop()
   pause()
   stopDemo()
   session = sessions[+$('dataset').value]
@@ -2363,11 +3305,14 @@ function changeDataset() {
   loadConfig()
   metadata()
   replay.load(session.model, data.classes, false)
+  if (evolving) timeline.load(data)
   direction(training)
 }
 
-function mode(trainMode) {
-  if (training === trainMode && !$('lab').hidden) return
+function mode(trainMode, evolutionMode = false) {
+  if (training === trainMode && evolving === evolutionMode && !$('lab').hidden) return
+  timeline.stop()
+  replay.stop()
   $('learn').setAttribute('aria-pressed', false)
   $('course').hidden = true
   $('lab').hidden = false
@@ -2375,15 +3320,27 @@ function mode(trainMode) {
   stopDemo()
   pause()
   training = trainMode
+  evolving = evolutionMode
+  document.body.classList.toggle('evolving', evolving)
+  document.body.classList.remove('try-input')
+  $('evolution').setAttribute('aria-pressed', evolving)
+  if (!evolving) {
+    $('netTitle').textContent = 'Réseau neuronal'
+    $('netIcon').querySelector('use').setAttribute('href', '#network')
+    metadata()
+  }
   document.body.classList.toggle('training', training)
   $('training').setAttribute('aria-pressed', training)
-  $('explorer').setAttribute('aria-pressed', !training)
+  $('explorer').setAttribute('aria-pressed', !training && !evolving)
+  if (evolving) timeline.load(data)
   direction(training)
   replay.display()
   window.scrollTo(0, 0)
 }
 
 function enterCourse() {
+  timeline.stop()
+  $('evolution').setAttribute('aria-pressed', false)
   stopDemo()
   pause()
   replay.stop()
@@ -2399,6 +3356,7 @@ $('learn').onclick = enterCourse
 $('dataset').onchange = changeDataset
 $('explorer').onclick = () => mode(false)
 $('training').onclick = () => mode(true)
+$('evolution').onclick = () => mode(false, true)
 
 // A separate trainer per dataset keeps pauses resumable when switching views.
 function loadConfig() {
@@ -2518,6 +3476,7 @@ $('restore').onclick = () => {
 }
 
 $('guide').onclick = () => {
+  timeline.stop()
   pause()
   stopDemo()
   replay.stop()
@@ -2525,7 +3484,10 @@ $('guide').onclick = () => {
   $('provenance').textContent = $('split').textContent + '. ' + (data === sessions[0].data
     ? 'Chiffres UCI (Alpaydin et Kaynak, CC BY 4.0), via scikit-learn. Le modèle de référence utilise aussi quatre translations par image d’entraînement.'
     : 'Exemples synthétiques générés avec des variations de position, d’inclinaison, de largeur et d’épaisseur de trait. Le score sur ces exemples ne mesure pas la qualité sur vos dessins.')
-  const scores = replay.history.map(pair => pair[1])
+  const inspecting = evolving && !$('lab').hidden
+  if (inspecting) $('evoHelp').scrollIntoView({ block: 'start' })
+  else $('manual').scrollTop = 0
+  const scores = inspecting ? [] : replay.history.map(pair => pair[1])
   $('chart').hidden = !scores.length
   if (scores.length) {
     $('provenance').textContent += ' Précision d’entraînement du premier au dernier relevé : ' +
@@ -2547,7 +3509,7 @@ document.onfullscreenchange = () => {
   $('full').setAttribute('aria-label', $('full').title)
 }
 document.onkeydown = e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || $('manual').open || e.target.matches('input, select')) return
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || $('manual').open || $('resetEvo').open || e.target.matches('input, select')) return
   if (e.key.toLowerCase() === 'f') $('full').click()
   if (e.key.toLowerCase() === 'c' && !training && !$('lab').hidden && pad.pointer == null) $('clear').click()
 }
@@ -2555,7 +3517,8 @@ document.onkeydown = e => {
 setupThemes($, () => {
   if (!$('lab').hidden) {
     diagram.paint()
-    replay.display()
+    if (evolving) timeline.plot()
+    else replay.display()
   }
 })
 changeDataset()

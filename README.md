@@ -16,6 +16,24 @@ L’onglet **Cours** s’ouvre sur sept leçons. Le sommaire permet de passer di
 
 Le menu **Thèmes** propose Terre cuite (par défaut), Jardin, Hibiscus, Cacao et Minuit. Le changement s’applique aussi au réseau, aux courbes et à la grille de poids.
 
+## Neuroévolution
+
+Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, chacun des 12 fondateurs possède toutes les connexions directes des 64 pixels vers les sorties, des poids aléatoires et aucun neurone caché. Le mode explore des graphes acycliques avec des liens directs et des branches de profondeurs différentes. Il ne charge aucun poids de référence et n’utilise aucun gradient pour entraîner les individus.
+
+- **+1**, **+10** et **+100** avancent dans le temps. La vitesse de lecture va de 0,5 à 50 générations par seconde, selon les performances du navigateur. La flèche de retour au début conserve l’historique.
+- Sélectionnez une ligne de la **Population** pour mettre en pause et voir les scores, la prédiction, les activations et les gradients d’un individu. **Dessiner** permet d’essayer votre propre entrée. **Population** ramène au classement en conservant le dessin.
+- Les numéros des parents ouvrent leur génération. **Revoir la lignée** remonte à un fondateur puis rejoue une branche jusqu’à l’individu choisi. À chaque fourche, on suit le parent le mieux classé. Les autres branches restent accessibles via les numéros des parents.
+- La **Chronologie** affiche la réussite du champion et la moyenne sur les exemples de sélection. Le curseur et les **Moments clés** ouvrent des instantanés exacts. La lecture suit par défaut le champion de chaque génération. Elle ne produit de nouveaux descendants qu’une fois le présent atteint.
+- Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. Réutilisez la même graine pour reproduire une expérience.
+
+### Comment la population évolue
+
+La sélection mesure la précision sur un sous-ensemble fixe de 24 images par classe, tirées du lot d’entraînement. À précision égale, la plus petite entropie croisée l’emporte. Le champion est conservé tel quel, ainsi que l’individu de plus faible perte s’il est différent. Les autres descendants proviennent de deux parents distincts, choisis parmi les meilleurs et par tournois de trois candidats. Le croisement combine les poids directs, les biais et les branches cachées en utilisant des identifiants de neurones héritables.
+
+Les mutations modifient les poids et les biais, coupent ou rétablissent des liens, ou changent le graphe. Un nouveau neurone peut scinder une connexion existante et acquérir d’autres entrées et sorties. Le cercle autour d’un neurone caché indique sa naissance. Les branches sans chemin entre l’entrée et la sortie sont retirées. Pour préserver la lisibilité, le graphe est limité à 24 neurones cachés sur 5 niveaux. Aucune largeur n’est imposée à un niveau.
+
+La validation utilise les 25 autres images par classe du découpage du cours. Elle n’intervient jamais dans la sélection. Les exemples du test final sont réservés à l’exploration manuelle. Une lignée peut améliorer son classement sans progresser en validation. Les scores ne sont pas directement comparables à ceux du modèle de référence, entraîné et évalué sur d’autres partitions.
+
 ## Première expérience dans Exploration
 
 1. Dessinez un chiffre sur la grille. Le premier trait remplace le 7 d’accueil. Survolez un neurone, touchez-le ou utilisez les flèches du clavier pour en lire la valeur.
@@ -50,6 +68,7 @@ Les deux jeux synthétiques sont générés par [train.py](train.py) avec variat
 
 - [viewer.html](viewer.html) et [src/style.css](src/style.css) définissent la page et la mise en forme.
 - [src/course.mjs](src/course.mjs) présente les activités, [src/lessons.mjs](src/lessons.mjs) gère les expériences numériques et [src/course.css](src/course.css) leur mise en page. [src/themes.mjs](src/themes.mjs) coordonne les palettes CSS et les couleurs des canevas.
+- [src/evolution.mjs](src/evolution.mjs) implémente la génétique et l’évaluation des graphes. [src/timeline.mjs](src/timeline.mjs) pilote le classement, la généalogie et la lecture.
 - [src/network.mjs](src/network.mjs) contient le calcul numérique, les gradients et Adam.
 - [src/diagram.mjs](src/diagram.mjs), [src/drawing.mjs](src/drawing.mjs) et [src/replay.mjs](src/replay.mjs) gèrent le réseau, le dessin et la relecture.
 - [src/app.mjs](src/app.mjs) coordonne les sessions, les contrôles et les mises à jour.
@@ -60,6 +79,7 @@ Pour reconstruire uniquement l’interface, la bibliothèque standard de Python 
 ```bash
 python3 build.py
 node test.cjs
+node --test tests/evolution.mjs
 ```
 
 Les tests Node vérifient les données, les prédictions, les gradients par différences finies, l’entraînement et la normalisation des tracés. Ils écrivent les 360 vecteurs de probabilités des chiffres dans `pred.json`.
@@ -72,6 +92,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 python train.py
 node test.cjs
+node --test tests/evolution.mjs
 ```
 
 Pour tester les interactions dans Chrome, lancez `python3 -m http.server 8726 --bind 127.0.0.1` puis, dans un autre terminal à la racine du dépôt, avec Node.js et npm :
@@ -80,6 +101,7 @@ Pour tester les interactions dans Chrome, lancez `python3 -m http.server 8726 --
 npx --yes --package @playwright/cli playwright-cli open http://127.0.0.1:8726/Digits.html --browser=chrome
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/browser.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/course.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/timeline.js
 npx --yes --package @playwright/cli playwright-cli close
 ```
 

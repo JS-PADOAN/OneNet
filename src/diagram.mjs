@@ -45,7 +45,8 @@ export class Diagram {
     const p = this.points?.[l]?.[i]
     this.tooltip.hidden = !p
     if (!p) return
-    const name = !l ? 'Pixel ' + (i + 1) : l === this.points.length - 1
+    const nodeId = this.graph?.ids[l]?.[i]
+    const name = nodeId ? 'Neurone N' + nodeId : !l ? 'Pixel ' + (i + 1) : l === this.points.length - 1
       ? 'Sortie ' + this.classes[i] : 'Couche ' + l + ' · Neurone ' + (i + 1)
     const value = this.signal[l][i]
     const formatted = Math.abs(value) < .001 && value ? value.toExponential(3) : value.toFixed(5)
@@ -55,7 +56,9 @@ export class Diagram {
     this.tooltip.style.top = (p.y > 55 ? p.y - 47 : p.y + 13) + 'px'
   }
 
-  render(weights, values, gradients, classes) {
+  render(weights, values, gradients, classes, graph = null, birth = null) {
+    this.graph = graph
+    this.birth = birth
     this.weights = weights
     this.values = values
     this.signal = gradients || values
@@ -89,7 +92,7 @@ export class Diagram {
       const max = Math.max(...Array.from(layer, Math.abs)) || 1
       const length = (height - 47) * (l === last ? .83 : layer.length < 20 ? .91 : 1)
       const stride = Math.min(46, length / (layer.length - 1))
-      const radius = Math.min(stride * .392, l === last ? 8.2 : compact ? 4.4 : 6.1)
+      const radius = Math.min(stride * .392, l === last ? 8.2 : this.graph && layer.length < 12 ? 8 : compact ? 4.4 : 6.1)
       return Array.from(layer, (value, i) => ({
         x: l ? xs[l] : start + (i % 8 - 3.5) * cell,
         y: center + (l ? (i - (layer.length - 1) / 2) * stride : (Math.floor(i / 8) - 3.5) * cell),
@@ -97,7 +100,8 @@ export class Diagram {
       }))
     })
     this.sparks = []
-    for (let l = 0; l < last; l++) this.links(ctx, l)
+    if (this.graph) this.geneticLinks(ctx)
+    else for (let l = 0; l < last; l++) this.links(ctx, l)
     // Keep the 8 × 8 grid legible even when many edges cross its cells.
     this.gridEdge = start + cell * 4
     ctx.fillStyle = colors.panel
@@ -133,6 +137,13 @@ export class Diagram {
           ctx.strokeStyle = intensity > .5 ? colors.accent : intensity > .04 ? color : colors.dim
           ctx.stroke()
         }
+        if (this.graph?.ids[l]?.[i] === 64 + this.birth) {
+          ctx.beginPath()
+          ctx.arc(x, y, radius + 4, 0, Math.PI * 2)
+          ctx.lineWidth = 2
+          ctx.strokeStyle = colors.accent
+          ctx.stroke()
+        }
         if (l === last) {
           if (selected) {
             ctx.beginPath()
@@ -148,11 +159,47 @@ export class Diagram {
       })
       ctx.textAlign = 'center'
       ctx.fillStyle = colors.dim
-      const label = !l ? '8 × 8' : l === last ? 'Softmax' : layer.length + ' ReLU'
+      const small = compact && last > 3
+      const label = !l ? '8 × 8' : l === last ? (small ? 'Sortie' : 'Softmax') : layer.length + (small ? '' : ' ReLU')
       ctx.fillText(label, xs[l], height - 7)
     })
     this.inspect()
     this.animate(performance.now())
+  }
+
+  geneticLinks(ctx) {
+    const direct = [], hidden = [], last = this.points.length - 1
+    this.graph.links.forEach((edges, l) => {
+      for (const { i, dst, j, weight } of edges) {
+        const from = this.points[l][i], to = this.points[dst][j]
+        const contribution = this.values[l][i] * (this.reverse ? to.value : weight)
+        const strength = Math.abs(contribution) * (this.reverse ? 1 : Math.sqrt(to.intensity))
+        const group = !l && dst === last ? direct : hidden
+        group.push({ from, to, strength, color: contribution > 0 ? this.colors.node : this.colors.secondary })
+      }
+    })
+    // Keep skip connections visible while making new paths stand out.
+    for (const group of [direct, hidden]) {
+      const base = group === direct, faded = base && last > 1
+      group.sort((a, b) => b.strength - a.strength)
+      const max = group[0]?.strength || 1
+      for (let i = group.length - 1; i >= 0; i--) {
+        const { from, to, strength, color } = group[i]
+        const v = Math.sqrt(strength / max)
+        const mid = (from.x + to.x) / 2
+        ctx.strokeStyle = strength ? color : this.colors.dim
+        ctx.lineWidth = (base ? .55 : 1) + v * (faded ? .48 : 1.45)
+        ctx.globalAlpha = base ? (faded ? .016 + v * .16 : .037 + v * .68) : .24 + v * .73
+        ctx.beginPath()
+        ctx.moveTo(from.x, from.y)
+        ctx.bezierCurveTo(mid, from.y, mid, to.y, to.x, to.y)
+        ctx.stroke()
+        if (strength && i < (faded ? 4 : 18)) {
+          this.sparks.push({ from, to, color, phase: i * .273 + (base ? 0 : .38) })
+        }
+      }
+    }
+    ctx.globalAlpha = 1
   }
 
   links(ctx, l) {

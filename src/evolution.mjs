@@ -312,6 +312,17 @@ export class Evolution {
     return member
   }
 
+  // Return one connected branch, resolving each fork by selection rank.
+  lineage(index, rank) {
+    const branch = [rank]
+    branch[index] = rank
+    for (let at = index; at > 0; at--) {
+      const parents = this.history[at].members[branch[at]].parents
+      branch[at - 1] = this.history[at - 1].members.findIndex(m => parents.includes(m.id))
+    }
+    return branch
+  }
+
   advance() {
     const index = this.history.length
     if (index > LAST_GENERATION) return this.history.at(-1)
