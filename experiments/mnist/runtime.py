@@ -1,4 +1,4 @@
-"""Native CPU evaluation of the OneNet reference or a frozen MNIST cascade."""
+"""Single-image CPU inference for independent networks and shared early exits."""
 import ctypes as ct
 import json
 from pathlib import Path
@@ -11,6 +11,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parents[1] / "data"
 MODES = ("full", "avg", "max", "0", "1", "2", "3")
+BLOCKS = ("independent", "dense", "conv", "refine")
 
 
 def split():
@@ -52,6 +53,19 @@ def load(path):
     return stages
 
 
+def quantize_first(stages):
+    """Quantize only the first projection. Keep the classifier in float32."""
+    first = stages[0]
+    stride, pad, pool, w, b = first["layers"][0]
+    if first["mode"] != "avg" or stride or "scales" in first:
+        raise ValueError("Expected an unquantized dense projection of 2x2 means")
+    # One scale per output. Incorporate division by 255 into dequantization.
+    scale = np.maximum(np.abs(w).max(axis=0), np.float32(1e-8)) / 127
+    quantized = np.rint(w / scale).astype(np.int8)
+    layers = [(stride, pad, pool, quantized, b), *first["layers"][1:]]
+    return [dict(first, scales=(scale / 255).tolist(), layers=layers), *stages[1:]]
+
+
 class Layer(ct.Structure):
     _fields_ = [(k, ct.c_int) for k in ("inputs", "outputs", "stride", "pad", "pool")] + [
         ("weights", ct.c_void_p), ("bias", ct.c_void_p)]
@@ -59,7 +73,9 @@ class Layer(ct.Structure):
 
 class Stage(ct.Structure):
     _fields_ = [("side", ct.c_int), ("mode", ct.c_int), ("count", ct.c_int),
-                ("threshold", ct.c_float), ("layers", ct.POINTER(Layer))]
+                ("threshold", ct.c_float), ("layers", ct.POINTER(Layer)),
+                ("block", ct.c_int), ("residual", ct.c_float),
+                ("packed", ct.c_void_p), ("scales", ct.c_void_p), ("offsets", ct.c_void_p)]
 
 
 def compile_runtime():
@@ -83,14 +99,35 @@ class Model:
         self.fn = fn
         self.stages = (Stage * len(stages))()
         self.macs, self.buffers = [], []
+        width, previous = 0, None
         for i, stage in enumerate(stages):
             side = stage["side"]
             mode = MODES.index(stage["mode"])
             if not isinstance(side, int) or not 1 <= side <= (14 if mode else 28):
                 raise ValueError("Invalid input shape")
             layers = (Layer * len(stage["layers"]))()
-            self.stages[i] = Stage(side, mode, len(layers), stage["threshold"], layers)
+            block = stage.get("block", "independent")
+            residual = stage.get("residual", 0)
+            allowed = {"independent": (None, "independent"), "dense": (None, "dense"),
+                       "conv": ("dense",), "refine": ("conv",)}
+            if previous not in allowed[block] or not np.isfinite(residual):
+                raise ValueError("Invalid exit order or residual")
+            previous = block
+            self.stages[i] = Stage(side, mode, len(layers), stage["threshold"], layers,
+                                   BLOCKS.index(block), residual)
             channels, pixels, macs = 1, side * side, 0
+            if block == "dense":
+                if mode != 1 or len(layers) < 2 or any(layer[0] for layer in stage["layers"]):
+                    raise ValueError("Invalid dense exit")
+                pixels += width
+            if block in ("conv", "refine"):
+                spec = [(1, 1, 1, 12), (1, 1, 1, 24), (0, 0, 0, 10)]
+                if block == "refine":
+                    spec = spec[1:]
+                    channels = 12
+                if (side != (14 if block == "conv" else 7) or mode != 1 or
+                        [(s, p, m, len(b)) for s, p, m, _, b in stage["layers"]] != spec):
+                    raise ValueError("Invalid shared convolution")
             for j, (stride, pad, pool, w, b) in enumerate(stage["layers"]):
                 w, b = [np.ascontiguousarray(v, dtype=np.float32) for v in (w, b)]
                 self.buffers.extend((w, b))
@@ -119,6 +156,26 @@ class Model:
                     pixels = side * side
             if side or channels != 10:
                 raise ValueError("Expected ten logits")
+            if "scales" in stage:
+                weights = np.asarray(stage["layers"][0][3])
+                scales = np.ascontiguousarray(stage["scales"], dtype=np.float32)
+                if (i or mode != 1 or stage["side"] % 2 or layers[0].stride or len(layers) < 2
+                        or scales.shape != (layers[0].outputs,) or not np.isfinite(scales).all()
+                        or np.any(weights != weights.astype(np.int8))):
+                    raise ValueError("Invalid 8-bit projection")
+                packed = np.ascontiguousarray(weights.astype(np.int8).reshape(
+                    -1, 4, layers[0].outputs).transpose(0, 2, 1))
+                offsets = weights.sum(axis=0, dtype=np.int32) * 128
+                self.buffers.extend((packed, offsets, scales))
+                self.stages[i].packed = packed.ctypes.data
+                self.stages[i].offsets = offsets.ctypes.data
+                self.stages[i].scales = scales.ctypes.data
+            if block == "dense":
+                width = layers[-1].inputs
+                if width > 160:
+                    raise ValueError("Hidden state exceeds buffer")
+            if block in ("conv", "refine"):
+                macs += 10
             self.macs.append(macs)
 
     def evaluate(self, images, repeats=1):

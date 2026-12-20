@@ -3,6 +3,10 @@
 #include <chrono>
 #include <cstdint>
 #include <limits>
+#include <cstring>
+#ifdef __ARM_FEATURE_DOTPROD
+#include <arm_neon.h>
+#endif
 #ifdef __APPLE__
 #include <libproc.h>
 #include <unistd.h>
@@ -16,7 +20,14 @@ struct Stage {
     int side, mode, count;
     float threshold;
     const Layer *layers;
+    int block;
+    float residual;
+    const int8_t *packed;
+    const float *scales;
+    const int32_t *offsets;
 };
+
+enum Block { Independent, DenseExit, ConvExit, RefineExit };
 
 static uint64_t energy_nj() {
 #if defined(__APPLE__) && defined(RUSAGE_INFO_V6)
@@ -63,9 +74,11 @@ static void dense(const Layer &layer, const float *x, float *out, bool relu) {
 template<int N>
 static int convolution(const Layer &l, const float *x, float *out, int side) {
     const int m = (side + 2 * l.pad - 3) / l.stride + 1;
-    for (int i = 0; i < m; i++) {
+    // A final unpaired row or column never participates in max pooling.
+    const int used = l.pool ? m - (m % 2) : m;
+    for (int i = 0; i < used; i++) {
         const int row = i * l.stride - l.pad;
-        for (int j = 0; j < m; j++) {
+        for (int j = 0; j < used; j++) {
             const int col = j * l.stride - l.pad;
             float a[N];
             std::copy_n(l.bias, N, a);
@@ -95,10 +108,90 @@ static int convolution(const Layer &l, const float *x, float *out, int side) {
     return m / 2;
 }
 
-static const float *forward(const Stage &s, const uint8_t *image, float *x, float *y) {
-    prepare(image, s, x);
+// At an early exit, keep the last hidden layer, the first convolution's
+// feature maps and the current logits. The original cascade has no state.
+struct State {
+    float pooled[196], hidden[160], maps[7*7*12], scores[10];
+    uint8_t bytes[196];
+    int width;
+};
+
+// Round each 2x2 average once. The rest of the backbone can reuse this
+// same pooled input on rejection without reading the raw image again.
+static void pool_bytes(const uint8_t *image, uint8_t *out) {
+    for (int y = 0; y < 14; y++, image += 56, out += 14) {
+#ifdef __ARM_FEATURE_DOTPROD
+        // Two overlapping vectors stay inside a 28-pixel row.
+        for (int x : {0, 6}) {
+            const auto *p = image + 2*x;
+            auto sum = vpadalq_u8(vpaddlq_u8(vld1q_u8(p)), vld1q_u8(p+28));
+            vst1_u8(out+x, vrshrn_n_u16(sum, 2));
+        }
+#else
+        for (int x = 0; x < 14; x++) {
+            const auto *p = image + 2*x;
+            out[x] = (p[0] + p[1] + p[28] + p[29] + 2) / 4;
+        }
+#endif
+    }
+}
+
+// Weights are grouped in four consecutive pixels per output. Accumulate
+// exactly in int32, then undo the input shift and rescale each neuron.
+template<int N>
+static void project(const Stage &s, const uint8_t *pixels, float *out) {
+    const auto &l = s.layers[0];
+    const int border = (14-s.side)/2;
+    uint8_t crop[196];
+    for (int i = 0; i < s.side; i++)
+        std::memcpy(crop + i*s.side, pixels + 14*(border+i) + border, s.side);
+    int32_t sums[N];
+#ifdef __ARM_FEATURE_DOTPROD
+    int32x4_t acc[N/4];
+    for (int j = 0; j < N/4; j++) acc[j] = vld1q_s32(s.offsets + 4*j);
+    for (int i = 0; i < l.in; i += 4) {
+        uint32_t v;
+        std::memcpy(&v, crop + i, 4);
+        const auto x = vreinterpretq_s8_u32(vdupq_n_u32(v ^ 0x80808080u));
+        for (int j = 0; j < N/4; j++)
+            acc[j] = vdotq_s32(acc[j], x, vld1q_s8(s.packed + i*N + 16*j));
+    }
+    for (int j = 0; j < N/4; j++) vst1q_s32(sums+4*j, acc[j]);
+#else
+    std::fill_n(sums, N, 0);
+    for (int i = 0; i < l.in; i++)
+        for (int j = 0; j < N; j++)
+            sums[j] += crop[i] * s.packed[(i/4*N+j)*4+i%4];
+#endif
+    for (int j = 0; j < N; j++)
+        out[j] = std::max(0.f, l.bias[j] + s.scales[j]*sums[j]);
+}
+
+static float *forward(const Stage &s, const uint8_t *image, float *x, float *y, State &state) {
     int side = s.side;
-    for (int i = 0; i < s.count; i++) {
+    if (s.packed) {
+        pool_bytes(image, state.bytes);
+        switch (s.layers[0].out) {
+        case 16: project<16>(s, state.bytes, x); break;
+        case 24: project<24>(s, state.bytes, x); break;
+        case 32: project<32>(s, state.bytes, x); break;
+        case 40: project<40>(s, state.bytes, x); break;
+        case 48: project<48>(s, state.bytes, x); break;
+        default: return nullptr;
+        }
+    } else if (s.block == Independent) {
+        prepare(image, s, x);
+    } else if (s.block == DenseExit) {
+        const int border = (14 - side) / 2;
+        for (int i = 0; i < side; i++)
+            std::copy_n(state.pooled + (border+i)*14 + border, side, x + i*side);
+        std::copy_n(state.hidden, state.width, x + side*side);
+    } else if (s.block == ConvExit) {
+        std::copy_n(state.pooled, 196, x);
+    } else {
+        std::copy_n(state.maps, 7*7*12, x);
+    }
+    for (int i = s.packed ? 1 : 0; i < s.count; i++) {
         const auto &l = s.layers[i];
         if (l.stride) {
             switch (l.out) {
@@ -107,6 +200,7 @@ static const float *forward(const Stage &s, const uint8_t *image, float *x, floa
 #undef CONV
             default: return nullptr;
             }
+            if (s.block == ConvExit && i == 0) std::copy_n(y, 7*7*12, state.maps);
         } else {
             switch (l.out) {
 #define DENSE(N) case N: dense<N>(l, x, y, i+1<s.count); break
@@ -118,6 +212,12 @@ static const float *forward(const Stage &s, const uint8_t *image, float *x, floa
         }
         std::swap(x, y);
     }
+    if (s.block == DenseExit) {
+        state.width = s.layers[s.count-1].in;
+        std::copy_n(y, state.width, state.hidden);
+    } else if (s.block == ConvExit || s.block == RefineExit) {
+        for (int j = 0; j < 10; j++) x[j] += s.residual * state.scores[j];
+    }
     return x;
 }
 
@@ -126,12 +226,19 @@ static const float *forward(const Stage &s, const uint8_t *image, float *x, floa
 extern "C" int run(const Stage *stages, int count, const uint8_t *images, int n,
                    int repeats, uint8_t *labels, uint8_t *exits, double *stats) {
     alignas(64) float a[16384], b[16384];
+    State state;
+    const Stage stem{14, 1, 0, 0, nullptr, Independent, 0, nullptr, nullptr, nullptr};
     const auto energy = energy_nj();
     const auto start = std::chrono::steady_clock::now();
     for (int r = 0; r < repeats; r++) {
         for (int i = 0; i < n; i++) {
+            const auto *image = images + i * 784;
+            if (stages[0].block == DenseExit) {
+                if (!stages[0].packed) prepare(image, stem, state.pooled);
+                state.width = 0;
+            }
             for (int s = 0; s < count; s++) {
-                const float *z = forward(stages[s], images + i * 784, a, b);
+                const float *z = forward(stages[s], image, a, b, state);
                 if (!z) return -1;
                 int top = 0;
                 float second = std::numeric_limits<float>::lowest();
@@ -148,6 +255,9 @@ extern "C" int run(const Stage *stages, int count, const uint8_t *images, int n,
                     exits[i] = s;
                     break;
                 }
+                if (stages[s].block != Independent) std::copy_n(z, 10, state.scores);
+                if (stages[s].packed && stages[s].block == DenseExit)
+                    for (int j = 0; j < 196; j++) state.pooled[j] = state.bytes[j] * (1.f/255);
             }
         }
     }
