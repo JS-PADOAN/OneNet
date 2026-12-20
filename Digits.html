@@ -811,6 +811,19 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   .evolving #plot { min-height: 220px }
   .evolving .legend { padding-top: 8px }
 }
+:root { --mutation: #8744d5 }
+:root[data-theme="rose"] { --mutation: #007965 }
+:root[data-theme="cacao"], :root[data-theme="nuit"] { --mutation: #ff83bc }
+#geneKey { display: flex; flex-wrap: wrap; gap: 5px 16px; font-size: 12px; color: var(--soft); border-top: 1px solid var(--line); padding-top: 12px }
+#geneKey span { display: flex; align-items: center; gap: 6px }
+#geneKey i { display: block; width: 14px; height: 3px; border-radius: 2px }
+@media (max-width: 1130px) {
+  .evolving .graph .switch svg { display: none }
+}
+@media (max-width: 570px) {
+  .evolving .graph .switch button { flex: auto; font-size: 10px }
+  #geneKey { font-size: 11px }
+}
 </style>
 </head>
 <body>
@@ -957,6 +970,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
           <h2><svg id="netIcon"><use href="#network"/></svg><span id="netTitle">Réseau neuronal</span></h2>
           <div class="switch">
             <button id="forward" aria-pressed="true">Propagation<svg><use href="#arrow"/></svg></button>
+            <button id="inheritance" class="evo-only" aria-pressed="false" title="Comparer le poids de chaque lien avec celui des parents">Héritage</button>
             <button id="backward" aria-pressed="false"><svg class="flip"><use href="#arrow"/></svg>Rétropropagation</button>
           </div>
         </div>
@@ -965,7 +979,8 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
           <canvas id="net" tabindex="0" aria-label="Réseau neuronal. Utilisez les flèches pour inspecter les neurones."></canvas>
           <output id="focus" hidden></output>
         </div>
-        <div class="legend">
+        <div id="geneKey" hidden></div>
+        <div class="legend" id="activityKey">
           <span id="positive"></span><span id="negative"></span>
           <label id="targetLabel" hidden>Cible <select id="target"></select></label>
           <span id="summary"></span>
@@ -1075,6 +1090,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p>À la génération 0, chacun des 12 réseaux relie les 64 pixels à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
     <p>Le classement utilise 24 exemples par classe. La perte départage les ex æquo. On conserve le champion et, si elle diffère, la lignée dont la perte est la plus faible. Les autres individus héritent de gènes de deux parents sélectionnés par tournois. Une mutation peut changer un poids, couper un lien ou y insérer un neurone. La profondeur et la largeur résultent des mutations, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
+    <p>« Héritage » compare chaque poids actif au même lien chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
     <p>« Revoir la lignée » part d’un fondateur et suit une branche de l’arbre généalogique jusqu’à l’individu choisi. À chaque croisement, on suit le parent le mieux classé. Les deux parents sont accessibles par leur numéro. Sélectionner un individu quitte cette lecture.</p>
     <p>Chaque jeu conserve sa propre chronologie en mémoire, jusqu’à 1 000 générations. Le rechargement efface les expériences. Le bouton de retour au début conserve l’histoire. « Nouvelle expérience » la remplace pour le jeu courant.</p>
     <h3>Explorer</h3>
@@ -1280,7 +1296,7 @@ class Trainer {
 // The same CSS tokens color the interface and both canvas renderers.
 function palette() {
   const tokens = getComputedStyle(document.documentElement)
-  return Object.fromEntries(['panel', 'muted', 'dim', 'soft', 'ink', 'accent', 'secondary', 'line', 'node']
+  return Object.fromEntries(['panel', 'muted', 'dim', 'soft', 'ink', 'accent', 'secondary', 'line', 'node', 'mutation']
     .map(key => [key, tokens.getPropertyValue('--' + key).trim()]))
 }
 
@@ -1508,31 +1524,37 @@ class Diagram {
   geneticLinks(ctx) {
     const direct = [], hidden = [], last = this.points.length - 1
     this.graph.links.forEach((edges, l) => {
-      for (const { i, dst, j, weight } of edges) {
+      for (const { i, dst, j, weight, origin } of edges) {
         const from = this.points[l][i], to = this.points[dst][j]
         const contribution = this.values[l][i] * (this.reverse ? to.value : weight)
         const strength = Math.abs(contribution) * (this.reverse ? 1 : Math.sqrt(to.intensity))
         const group = !l && dst === last ? direct : hidden
-        group.push({ from, to, strength, color: contribution > 0 ? this.colors.node : this.colors.secondary })
+        if (origin) {
+          const emphasis = origin === 'changed' ? 1 : origin === 'common' ? .025 : .32
+          group.push({ from, to, strength: emphasis, color: this.graph.origins[origin] })
+        } else {
+          group.push({ from, to, strength, color: contribution > 0 ? this.colors.node : this.colors.secondary })
+        }
       }
     })
     // Keep skip connections visible while making new paths stand out.
     for (const group of [direct, hidden]) {
       const base = group === direct, faded = base && last > 1
       group.sort((a, b) => b.strength - a.strength)
-      const max = group[0]?.strength || 1
+      const max = this.graph.origins ? 1 : group[0]?.strength || 1
       for (let i = group.length - 1; i >= 0; i--) {
         const { from, to, strength, color } = group[i]
         const v = Math.sqrt(strength / max)
         const mid = (from.x + to.x) / 2
         ctx.strokeStyle = strength ? color : this.colors.dim
         ctx.lineWidth = (base ? .55 : 1) + v * (faded ? .48 : 1.45)
-        ctx.globalAlpha = base ? (faded ? .016 + v * .16 : .037 + v * .68) : .24 + v * .73
+        ctx.globalAlpha = this.graph.origins ? (base ? .018 + strength * .44 : .22 + v * .76) :
+          base ? (faded ? .016 + v * .16 : .037 + v * .68) : .24 + v * .73
         ctx.beginPath()
         ctx.moveTo(from.x, from.y)
         ctx.bezierCurveTo(mid, from.y, mid, to.y, to.x, to.y)
         ctx.stroke()
-        if (strength && i < (faded ? 4 : 18)) {
+        if (!this.graph.origins && strength && i < (faded ? 4 : 18)) {
           this.sparks.push({ from, to, color, phase: i * .273 + (base ? 0 : .38) })
         }
       }
@@ -2827,6 +2849,32 @@ class Evolution {
   }
 }
 
+// Compare active weights by stable neuron IDs, not by their current screen
+// coordinates. A shared weight cannot be attributed to just one parent.
+function classifyInheritance(graph, parents) {
+  const sources = parents.map(member => {
+    const g = genome(member)
+    const hidden = new Map(g.nodes.map(n => [n.id, n]))
+    return (from, node, output) => {
+      if (node != null) return hidden.get(node)?.inputs.get(from)
+      if (from >= INPUTS) return hidden.get(from)?.out[output]
+      return g.direct[from * member.outputs + output]
+    }
+  })
+  const counts = { first: 0, second: 0, common: 0, changed: 0, initial: 0 }
+  graph.links.forEach((edges, l) => {
+    for (const edge of edges) {
+      const from = l ? graph.ids[l][edge.i] : edge.i
+      const node = graph.ids[edge.dst]?.[edge.j]
+      const a = sources[0]?.(from, node, edge.j) === edge.weight
+      const b = sources[1]?.(from, node, edge.j) === edge.weight
+      edge.origin = !sources.length ? 'initial' : a && b ? 'common' : a ? 'first' : b ? 'second' : 'changed'
+      counts[edge.origin]++
+    }
+  })
+  return counts
+}
+
 // timeline.mjs
 const rateText = n => (n * 100).toFixed(1).replace('.', ',') + ' %'
 const countText = (n, singular, plural) => n + ' ' + (n === 1 ? singular : plural)
@@ -3032,6 +3080,26 @@ class Timeline {
     this.repaint()
   }
 
+  inheritance(graph) {
+    const m = this.member
+    const previous = this.view.run.history[this.view.index - 1]
+    const parents = m.parents.map(id => previous.members.find(member => member.id === id))
+    const counts = classifyInheritance(graph, parents)
+    const keys = {
+      first: ['accent', 'Parent #' + m.parents[0]],
+      second: ['secondary', 'Parent #' + m.parents[1]],
+      common: ['dim', 'En commun'],
+      changed: ['mutation', 'Nouveaux ou modifiés'],
+      initial: ['accent', 'Poids initiaux']
+    }
+    const colors = palette()
+    graph.origins = {}
+    this.get('geneKey').innerHTML = Object.entries(keys).map(([key, [color, label]]) => {
+      graph.origins[key] = colors[color]
+      return counts[key] ? '<span><i style="background:var(--' + color + ')"></i>' + label + ' · ' + counts[key] + '</span>' : ''
+    }).join('')
+  }
+
   narrate() {
     const get = this.get, { index, run, rank } = this.view, m = this.member
     const parents = get('parents')
@@ -3132,7 +3200,7 @@ const diagram = new Diagram($('net'), $('focus'))
 const replay = new Replay($)
 const timeline = new Timeline($, render)
 let session, data, demo, frame, lastPaint
-let evolving = false, training = false, running = false, reverse = false
+let showGenes = false, evolving = false, training = false, running = false, reverse = false
 let input, sample, mistake, prediction
 const pad = new Drawing($('pad'), $('history'), image => {
   input = image
@@ -3217,6 +3285,7 @@ function render() {
   const target = training ? data.targets[idx] : +$('target').value
   const blank = !x.some(Boolean)
   const graph = evolving ? inspectGenome(timeline.member, x, target) : null
+  if (graph && showGenes) timeline.inheritance(graph)
   const values = graph?.layers ?? (blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x))
   if (blank && graph) values.forEach(layer => layer.fill(0))
   const scores = values.at(-1)
@@ -3238,9 +3307,13 @@ function render() {
   } else showPrediction(scores)
 }
 
-function direction(back) {
+function direction(back, genes = false) {
   reverse = back
-  $('forward').setAttribute('aria-pressed', !back)
+  showGenes = genes
+  $('inheritance').setAttribute('aria-pressed', genes)
+  $('geneKey').hidden = !genes
+  $('activityKey').hidden = genes
+  $('forward').setAttribute('aria-pressed', !back && !genes)
   $('backward').setAttribute('aria-pressed', back)
   $('positive').textContent = back ? 'Gradient positif' : 'Poids positif'
   $('negative').textContent = back ? 'Gradient négatif' : 'Poids négatif'
@@ -3248,6 +3321,7 @@ function direction(back) {
 }
 
 $('forward').onclick = () => direction(false)
+$('inheritance').onclick = () => direction(false, true)
 $('backward').onclick = () => direction(true)
 $('target').onchange = () => { stopDemo(); render() }
 $('target').onpointerdown = stopDemo
@@ -3516,7 +3590,8 @@ document.onkeydown = e => {
 
 setupThemes($, () => {
   if (!$('lab').hidden) {
-    diagram.paint()
+    if (evolving && showGenes) render()
+    else diagram.paint()
     if (evolving) timeline.plot()
     else replay.display()
   }

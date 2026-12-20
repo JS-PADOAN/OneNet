@@ -356,3 +356,29 @@ export class Evolution {
     return generation
   }
 }
+
+// Compare active weights by stable neuron IDs, not by their current screen
+// coordinates. A shared weight cannot be attributed to just one parent.
+export function classifyInheritance(graph, parents) {
+  const sources = parents.map(member => {
+    const g = genome(member)
+    const hidden = new Map(g.nodes.map(n => [n.id, n]))
+    return (from, node, output) => {
+      if (node != null) return hidden.get(node)?.inputs.get(from)
+      if (from >= INPUTS) return hidden.get(from)?.out[output]
+      return g.direct[from * member.outputs + output]
+    }
+  })
+  const counts = { first: 0, second: 0, common: 0, changed: 0, initial: 0 }
+  graph.links.forEach((edges, l) => {
+    for (const edge of edges) {
+      const from = l ? graph.ids[l][edge.i] : edge.i
+      const node = graph.ids[edge.dst]?.[edge.j]
+      const a = sources[0]?.(from, node, edge.j) === edge.weight
+      const b = sources[1]?.(from, node, edge.j) === edge.weight
+      edge.origin = !sources.length ? 'initial' : a && b ? 'common' : a ? 'first' : b ? 'second' : 'changed'
+      counts[edge.origin]++
+    }
+  })
+  return counts
+}

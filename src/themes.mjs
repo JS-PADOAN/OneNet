@@ -1,7 +1,7 @@
 // The same CSS tokens color the interface and both canvas renderers.
 export function palette() {
   const tokens = getComputedStyle(document.documentElement)
-  return Object.fromEntries(['panel', 'muted', 'dim', 'soft', 'ink', 'accent', 'secondary', 'line', 'node']
+  return Object.fromEntries(['panel', 'muted', 'dim', 'soft', 'ink', 'accent', 'secondary', 'line', 'node', 'mutation']
     .map(key => [key, tokens.getPropertyValue('--' + key).trim()]))
 }
 

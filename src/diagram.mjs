@@ -170,31 +170,37 @@ export class Diagram {
   geneticLinks(ctx) {
     const direct = [], hidden = [], last = this.points.length - 1
     this.graph.links.forEach((edges, l) => {
-      for (const { i, dst, j, weight } of edges) {
+      for (const { i, dst, j, weight, origin } of edges) {
         const from = this.points[l][i], to = this.points[dst][j]
         const contribution = this.values[l][i] * (this.reverse ? to.value : weight)
         const strength = Math.abs(contribution) * (this.reverse ? 1 : Math.sqrt(to.intensity))
         const group = !l && dst === last ? direct : hidden
-        group.push({ from, to, strength, color: contribution > 0 ? this.colors.node : this.colors.secondary })
+        if (origin) {
+          const emphasis = origin === 'changed' ? 1 : origin === 'common' ? .025 : .32
+          group.push({ from, to, strength: emphasis, color: this.graph.origins[origin] })
+        } else {
+          group.push({ from, to, strength, color: contribution > 0 ? this.colors.node : this.colors.secondary })
+        }
       }
     })
     // Keep skip connections visible while making new paths stand out.
     for (const group of [direct, hidden]) {
       const base = group === direct, faded = base && last > 1
       group.sort((a, b) => b.strength - a.strength)
-      const max = group[0]?.strength || 1
+      const max = this.graph.origins ? 1 : group[0]?.strength || 1
       for (let i = group.length - 1; i >= 0; i--) {
         const { from, to, strength, color } = group[i]
         const v = Math.sqrt(strength / max)
         const mid = (from.x + to.x) / 2
         ctx.strokeStyle = strength ? color : this.colors.dim
         ctx.lineWidth = (base ? .55 : 1) + v * (faded ? .48 : 1.45)
-        ctx.globalAlpha = base ? (faded ? .016 + v * .16 : .037 + v * .68) : .24 + v * .73
+        ctx.globalAlpha = this.graph.origins ? (base ? .018 + strength * .44 : .22 + v * .76) :
+          base ? (faded ? .016 + v * .16 : .037 + v * .68) : .24 + v * .73
         ctx.beginPath()
         ctx.moveTo(from.x, from.y)
         ctx.bezierCurveTo(mid, from.y, mid, to.y, to.x, to.y)
         ctx.stroke()
-        if (strength && i < (faded ? 4 : 18)) {
+        if (!this.graph.origins && strength && i < (faded ? 4 : 18)) {
           this.sparks.push({ from, to, color, phase: i * .273 + (base ? 0 : .38) })
         }
       }

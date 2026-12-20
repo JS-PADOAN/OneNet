@@ -20,7 +20,7 @@ const diagram = new Diagram($('net'), $('focus'))
 const replay = new Replay($)
 const timeline = new Timeline($, render)
 let session, data, demo, frame, lastPaint
-let evolving = false, training = false, running = false, reverse = false
+let showGenes = false, evolving = false, training = false, running = false, reverse = false
 let input, sample, mistake, prediction
 const pad = new Drawing($('pad'), $('history'), image => {
   input = image
@@ -105,6 +105,7 @@ function render() {
   const target = training ? data.targets[idx] : +$('target').value
   const blank = !x.some(Boolean)
   const graph = evolving ? inspectGenome(timeline.member, x, target) : null
+  if (graph && showGenes) timeline.inheritance(graph)
   const values = graph?.layers ?? (blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x))
   if (blank && graph) values.forEach(layer => layer.fill(0))
   const scores = values.at(-1)
@@ -126,9 +127,13 @@ function render() {
   } else showPrediction(scores)
 }
 
-function direction(back) {
+function direction(back, genes = false) {
   reverse = back
-  $('forward').setAttribute('aria-pressed', !back)
+  showGenes = genes
+  $('inheritance').setAttribute('aria-pressed', genes)
+  $('geneKey').hidden = !genes
+  $('activityKey').hidden = genes
+  $('forward').setAttribute('aria-pressed', !back && !genes)
   $('backward').setAttribute('aria-pressed', back)
   $('positive').textContent = back ? 'Gradient positif' : 'Poids positif'
   $('negative').textContent = back ? 'Gradient négatif' : 'Poids négatif'
@@ -136,6 +141,7 @@ function direction(back) {
 }
 
 $('forward').onclick = () => direction(false)
+$('inheritance').onclick = () => direction(false, true)
 $('backward').onclick = () => direction(true)
 $('target').onchange = () => { stopDemo(); render() }
 $('target').onpointerdown = stopDemo
@@ -404,7 +410,8 @@ document.onkeydown = e => {
 
 setupThemes($, () => {
   if (!$('lab').hidden) {
-    diagram.paint()
+    if (evolving && showGenes) render()
+    else diagram.paint()
     if (evolving) timeline.plot()
     else replay.display()
   }

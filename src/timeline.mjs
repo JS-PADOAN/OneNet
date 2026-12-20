@@ -1,4 +1,4 @@
-import { Evolution, LAST_GENERATION, POPULATION } from './evolution.mjs'
+import { Evolution, LAST_GENERATION, POPULATION, classifyInheritance } from './evolution.mjs'
 import { palette } from './themes.mjs'
 
 const rateText = n => (n * 100).toFixed(1).replace('.', ',') + ' %'
@@ -203,6 +203,26 @@ export class Timeline {
     select.selectedIndex = 0
     this.plot()
     this.repaint()
+  }
+
+  inheritance(graph) {
+    const m = this.member
+    const previous = this.view.run.history[this.view.index - 1]
+    const parents = m.parents.map(id => previous.members.find(member => member.id === id))
+    const counts = classifyInheritance(graph, parents)
+    const keys = {
+      first: ['accent', 'Parent #' + m.parents[0]],
+      second: ['secondary', 'Parent #' + m.parents[1]],
+      common: ['dim', 'En commun'],
+      changed: ['mutation', 'Nouveaux ou modifiés'],
+      initial: ['accent', 'Poids initiaux']
+    }
+    const colors = palette()
+    graph.origins = {}
+    this.get('geneKey').innerHTML = Object.entries(keys).map(([key, [color, label]]) => {
+      graph.origins[key] = colors[color]
+      return counts[key] ? '<span><i style="background:var(--' + color + ')"></i>' + label + ' · ' + counts[key] + '</span>' : ''
+    }).join('')
   }
 
   narrate() {

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Evolution, genome, inspectGenome, POPULATION } from '../src/evolution.mjs'
+import { Evolution, genome, inspectGenome, POPULATION, classifyInheritance } from '../src/evolution.mjs'
 import { best } from '../src/network.mjs'
 
 const datasets = JSON.parse(readFileSync(new URL('../data/models.json', import.meta.url)))
@@ -106,6 +106,24 @@ test('each replayed branch follows real parents and returns to the selected indi
       const current = run.history[i].members[branch[i]]
       const previous = run.history[i-1].members
       assert.equal(branch[i-1], previous.findIndex(m => current.parents.includes(m.id)))
+    }
+  }
+})
+
+test('inheritance accounts for each link once, including clones and shared genes', () => {
+  const run = new Evolution(datasets[0])
+  const image = run.validation.images[0]
+  for (let i = 0; i < 10; i++) {
+    const past = run.history.at(-1)
+    const group = run.advance()
+    for (const m of group.members) {
+      const parents = m.parents.map(id => past.members.find(p => p.id === id))
+      const inspected = inspectGenome(m, image, 0)
+      const counts = classifyInheritance(inspected, parents)
+      assert.equal(Object.values(counts).reduce((a, b) => a + b), m.connections)
+      if (parents.length === 1) assert.equal(counts.first, m.connections)
+      if (m.events.some(e => e.startsWith('naissance'))) assert.ok(counts.changed > 0)
+      assert.equal(classifyInheritance(inspected, [m, m]).common, m.connections)
     }
   }
 })
