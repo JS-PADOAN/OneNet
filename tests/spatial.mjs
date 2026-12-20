@@ -8,6 +8,17 @@ import { PopulationTrial, founderCost } from '../src/trials.mjs'
 const [digits, shapes] = JSON.parse(readFileSync(new URL('../data/models.json', import.meta.url)))
 const spatial = (data = digits, seed = 42, n = 6, side = 8) => new Evolution(data, seed, [], n, side, { strategy: 'spatial' })
 
+test('classic mutation profiles remain separate from the spatial wiring and its mutations', () => {
+  const options = { sizes: [5, 5], strategies: ['darwin', 'spatial'], repeats: 3, seed: 42, limit: 3 }
+  const trial = new PopulationTrial(shapes, { ...options, mutations: ['evolving', 'fixed'] })
+  while (!trial.done) trial.step()
+  const [classic, volume] = trial.series('generation').at(-1).values
+  assert.ok(classic.meanRates.direct > 0)
+  assert.equal(volume.meanRates, null)
+  assert.ok(spatial().advance().members.every(m => !m.directMutation && !m.rates))
+  assert.throws(() => new PopulationTrial(shapes, { ...options, mutations: ['fixed', 'evolving'] }), /classiques/)
+})
+
 test('paired trials use the same exams, include recurrent work and match the actual selected champions', () => {
   const options = { sizes: [5, 5], strategies: ['darwin', 'spatial'], repeats: 3, seed: 42, budget: 14e6 }
   const first = founderCost(digits, 5, 8, { strategy: 'spatial' })

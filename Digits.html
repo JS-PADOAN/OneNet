@@ -3786,6 +3786,57 @@ function drawParents(weights, random) {
   return [first, draw(first)]
 }
 
+// mutations.mjs
+// The original policy is a frozen control. Its direct rate is the expectation
+// of one 60/40 draw per ordinary child, not a second mutation probability.
+const MUTATION_MODES = Object.freeze({ fixed: 'Fixes', evolving: 'Héréditaires' })
+const FIXED_RATES = Object.freeze({
+  direct: .0384, targeted: .20, incoming: .10, outgoing: .13, hiddenBias: .15,
+  addNode: .58, removeNode: .22, toggleDirect: .43, rewire: .66,
+  strong: .15, strongTargeted: .50
+})
+const RATE_KEYS = Object.keys(FIXED_RATES)
+const RATE_MUTATION = .20
+
+// Perturb odds, not a fixed number of percentage points, so that a small
+// probability can adapt gradually. Keep exploration possible in both directions.
+function varyRate(p, draw) {
+  const odds = p / (1 - p) * 2 ** (2 * draw - 1)
+  return Math.min(.95, Math.max(.0005, odds / (1 + odds)))
+}
+
+// The heritable genome has two parts: the packed neural graph and these
+// immutable genetic parameters. A separate stream leaves G0 weights, exam
+// draws and optimizer batches identical to those of the control population.
+function inheritRates(seed, id, first, second) {
+  if (first && !second) return { rates: first.rates, secondParentMask: 0 }
+  let state = seed ^ Math.imul(id, 0x94d049bb) ^ 0x6a09e667
+  const draw = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return state / 4294967296
+  }
+  const rates = {}
+  let secondParentMask = 0
+  RATE_KEYS.forEach((key, i) => {
+    if (!first) {
+      rates[key] = varyRate(FIXED_RATES[key], draw())
+      return
+    }
+    const donor = draw() < .5 ? first : second
+    if (donor === second) secondParentMask |= 1 << i
+    const inherited = donor.rates[key]
+    rates[key] = draw() < RATE_MUTATION ? varyRate(inherited, draw()) : inherited
+  })
+  return { rates: Object.freeze(rates), secondParentMask }
+}
+
+function populationRates(members) {
+  if (!members[0].rates) return FIXED_RATES
+  const rates = {}
+  for (const key of RATE_KEYS) rates[key] = members.reduce((sum, m) => sum + m.rates[key], 0) / members.length
+  return rates
+}
+
 // learning.mjs
 // Learning is local to one lifetime. The optimizer itself is never inherited.
 const STRATEGIES = Object.freeze({ darwin: 'Darwin', lamarck: 'Lamarck', baldwin: 'Baldwin', spatial: 'Darwin 3D' })
@@ -3793,7 +3844,11 @@ const usesLesson = strategy => strategy === 'lamarck' || strategy === 'baldwin'
 const DEFAULT_LESSON = Object.freeze({ steps: 4, batch: 32, rate: .1, optimizer: 'sgd', share: 100 })
 
 function learningPlan(options = {}) {
-  const plan = { strategy: 'darwin', ...DEFAULT_LESSON, ...options }
+  const plan = { strategy: 'darwin', mutation: 'fixed', ...DEFAULT_LESSON, ...options }
+  if (!Object.hasOwn(MUTATION_MODES, plan.mutation)) throw new RangeError('Mode de mutation inconnu')
+  if (plan.strategy === 'spatial' && plan.mutation !== 'fixed') {
+    throw new RangeError('Les probabilités de mutation héréditaires concernent les réseaux classiques')
+  }
   const { strategy, steps, batch, rate, optimizer, share } = plan
   const within = (value, max) => Number.isInteger(value) && value >= 1 && value <= max
   if (!Object.hasOwn(STRATEGIES, strategy) || !within(steps, 32) || !within(batch, 128) ||
@@ -4141,7 +4196,7 @@ function spatialKernel(graph) {
 }
 
 // evolution.mjs
-// The first side² identifiers belong to the input pixels. A hidden neuron
+// In the classic DAG, the first side² IDs belong to the pixels. A hidden neuron
 // keeps its birth ID across all descendants within this population.
 // Hidden edges only go from older to younger IDs, even after crossover.
 const evolutionSplits = new WeakMap()
@@ -4168,13 +4223,18 @@ function copyNode(node) {
 
 // A local crossover preserves the first parent's other detectors. Only the
 // direct connections to one output recombine and mutate, without gradients.
-function focusCross(a, b, output, random) {
+function focusCross(a, b, output, random, rates, audit) {
   const direct = a.direct.slice(), bias = a.bias.slice()
-  const strength = random() < .5 ? .25 : .65
+  const strength = random() < 1 - rates.strongTargeted ? .25 : .65
+  audit.rate = rates.targeted
   for (let k = output; k < direct.length; k += bias.length) {
     if (random() < .25) direct[k] = b.direct[k]
-    if (direct[k] && random() < .2) {
+    if (!direct[k]) continue
+    audit.eligible++
+    if (random() < audit.rate) {
+      const old = direct[k]
       direct[k] = Math.max(-4, Math.min(4, direct[k] + (random() + random() - 1) * strength))
+      if (direct[k] !== old) audit.changed++
     }
   }
   bias[output] = Math.max(-4, Math.min(4, b.bias[output] + (random() + random() - 1) * .2))
@@ -4244,19 +4304,19 @@ function tidy(g) {
   g.nodes = g.nodes.filter(n => live.has(n.id))
 }
 
-function mutate(g, id, random) {
+function mutate(g, id, random, rates, audit) {
   const pixels = g.direct.length / g.bias.length
   const pick = n => Math.floor(random() * n)
   const change = scale => (random() + random() - 1) * scale || .001
   const limit = w => Math.max(-4, Math.min(4, w))
   const outputs = g.bias.length
   const events = []
-  if (g.nodes.length && random() < .22) {
+  if (g.nodes.length && random() < rates.removeNode) {
     const [removed] = g.nodes.splice(pick(g.nodes.length), 1)
     events.push('retrait de N' + removed.id)
   }
   tidy(g)
-  if (g.nodes.length < MAX_NODES && random() < .58) {
+  if (g.nodes.length < MAX_NODES && random() < rates.addNode) {
     // Split an active output connection. ReLU initially relays a nonnegative
     // activation, then extra inputs and outputs give the new node a new role.
     const options = g.nodes.filter(n => n.depth < MAX_DEPTH && n.out.some(Boolean))
@@ -4280,12 +4340,12 @@ function mutate(g, id, random) {
       events.push('naissance de N' + id)
     }
   }
-  if (random() < .43) {
+  if (random() < rates.toggleDirect) {
     const k = pick(g.direct.length)
     g.direct[k] = g.direct[k] ? 0 : change(.5)
     events.push(g.direct[k] ? 'lien rétabli' : 'lien direct coupé')
   }
-  if (g.nodes.length && random() < .66) {
+  if (g.nodes.length && random() < rates.rewire) {
     const index = pick(g.nodes.length), node = g.nodes[index]
     const earlier = g.nodes.slice(0, index).filter(n => n.depth < MAX_DEPTH)
     const source = earlier.length && random() < .6 ? earlier[pick(earlier.length)].id : pick(pixels)
@@ -4293,18 +4353,25 @@ function mutate(g, id, random) {
     else node.inputs.set(source, change(.7))
   }
   // Mutate parameters without consulting gradients or pre-trained weights.
-  const strength = random() < .15 ? .65 : .26
-  const frequency = random() < .6 ? .014 : .075
+  const strength = random() < rates.strong ? .65 : .26
+  const legacyRate = random() < .6 ? .014 : .075
+  audit.rate = rates === FIXED_RATES ? legacyRate : rates.direct
   for (let i = 0; i < g.direct.length; i++) {
-    if (g.direct[i] && random() < frequency) g.direct[i] = limit(g.direct[i] + change(strength))
+    if (!g.direct[i]) continue
+    audit.eligible++
+    if (random() < audit.rate) {
+      const old = g.direct[i]
+      g.direct[i] = limit(old + change(strength))
+      if (g.direct[i] !== old) audit.changed++
+    }
   }
   const j = pick(outputs)
   g.bias[j] = limit(g.bias[j] + change(.24))
   for (const n of g.nodes) {
-    if (random() < .15) n.bias = limit(n.bias + change(.22))
-    for (const [source, w] of n.inputs) if (random() < .1) n.inputs.set(source, limit(w + change(.36)))
+    if (random() < rates.hiddenBias) n.bias = limit(n.bias + change(.22))
+    for (const [source, w] of n.inputs) if (random() < rates.incoming) n.inputs.set(source, limit(w + change(.36)))
     for (let k = 0; k < outputs; k++) {
-      if (n.out[k] && random() < .13) n.out[k] = limit(n.out[k] + change(.36))
+      if (n.out[k] && random() < rates.outgoing) n.out[k] = limit(n.out[k] + change(.36))
     }
   }
   tidy(g)
@@ -4697,7 +4764,8 @@ class Evolution {
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const beforeMean = members.reduce((sum, m) => sum + (m.before ?? m).validation, 0) / this.population
     const diversity = geneticDiversity(this.plan.strategy === 'baldwin' ? members.map(m => genome(m, 'inherited')) : graphs)
-    return { index, members, mean, beforeMean, diversity, personal: this.training.personal, reproduction, state,
+    return { index, members, mean, beforeMean, diversity, meanRates: this.spatial ? null : populationRates(members),
+      personal: this.training.personal, reproduction, state,
       costs, cumulative, cost, spent }
   }
 
@@ -4706,9 +4774,12 @@ class Evolution {
     const parents = prior?.map(m => genome(m, 'inherited'))
     const learners = learnerSlots(this.plan, this.population, this.seed, index)
     const random = this.random, members = []
-    const birth = (id, graph, ancestors, events) => {
+    const ratesFor = (id, first, second) => this.plan.mutation === 'evolving' ? inheritRates(this.seed, id, first, second) : null
+    const birth = (id, graph, ancestors, events, profile, audit) => {
       const genes = spatial ? packSpatial(graph) : pack(graph)
       const member = { id, inputs: this.inputs, outputs: this.outputs, genes, parents: ancestors, events, spatial }
+      if (profile) Object.assign(member, profile)
+      if (audit) member.directMutation = audit
       member.strategy = this.plan.strategy
       member.trained = learners.has(members.length)
       members.push(member)
@@ -4720,31 +4791,37 @@ class Evolution {
     for (let slot = 0; slot < this.population; slot++) {
       const id = index * this.population + slot + 1
       if (!prior) {
-        birth(id, spatial ? spatialFounder(this.outputs, random) : founder(this.inputs, this.outputs, random), [], [])
+        const graph = spatial ? spatialFounder(this.outputs, random) : founder(this.inputs, this.outputs, random)
+        birth(id, graph, [], [], ratesFor(id))
       } else if (slot < reproduction.copies.length) {
         // The genes survive intact. Everyone must sit the new exam.
         const rank = reproduction.copies[slot]
-        birth(id, parents[rank], [prior[rank].id], [])
+        birth(id, parents[rank], [prior[rank].id], [], ratesFor(id, prior[rank]))
       } else {
         const [a, b] = drawParents(reproduction.weights, random)
         const ids = [prior[a].id, prior[b].id]
+        // Recombine and mutate the rate genes first. The newborn's own
+        // probabilities govern graph mutation, before any lifetime learning.
+        const profile = ratesFor(id, prior[a], prior[b])
+        const rates = profile?.rates ?? FIXED_RATES
+        const audit = spatial ? null : { eligible: 0, changed: 0 }
         if (remaining && slot % 4 >= 2) {
           // Alternate the odd remaining slot between weak and random targets.
           const weakest = slot % 2 === 0 && (remaining > 1 || index % 2 === 1)
           remaining--
           const output = weakest ? prior[a].weakestClass : Math.floor(random() * this.outputs)
           const child = spatial ? spatialCross(parents[a], parents[b], id, random, [], output) :
-            focusCross(parents[a], parents[b], output, random)
+            focusCross(parents[a], parents[b], output, random, rates, audit)
           const event = 'variation sur « ' + this.classes[output] + ' »' + (weakest ? ' (point faible)' : ' (tirage au sort)')
-          const member = birth(id, child, ids, [event])
+          const member = birth(id, child, ids, [event], profile, audit)
           member.focus = { output, weakest }
         } else if (spatial) {
           const events = []
           birth(id, spatialCross(parents[a], parents[b], id, random, events), ids, events)
         } else {
           const child = crossover(parents[a], parents[b], random)
-          const events = mutate(child, this.inputs + id, random)
-          birth(id, child, ids, events)
+          const events = mutate(child, this.inputs + id, random, rates, audit)
+          birth(id, child, ids, events, profile, audit)
         }
       }
     }
@@ -5352,10 +5429,10 @@ function setupReproduction(timeline) {
 function trialSnapshot(generation, elapsed) {
   const champion = generation.members[0]
   const { validation, recall, connections } = champion
-  const { index, spent, cumulative, beforeMean, mean } = generation
+  const { index, spent, cumulative, beforeMean, mean, meanRates } = generation
   const before = champion.before ?? champion
   const profile = elapsed == null ? {} : { elapsed, macs: champion.macs, bytes: champion.genes.byteLength }
-  return { validation, recall, connections, index, spent, cumulative, beforeMean, mean, ...profile,
+  return { validation, recall, connections, index, spent, cumulative, beforeMean, mean, meanRates, ...profile,
     beforeValidation: before.validation, beforeRecall: before.recall, ...generation.diversity }
 }
 
@@ -5370,6 +5447,8 @@ function trialMean(samples) {
     beforeValidation: mean(s => s.beforeValidation),
     beforeRecall: samples[0].beforeRecall.map((_, i) => mean(s => s.beforeRecall[i])),
     beforeMean: mean(s => s.beforeMean), mean: mean(s => s.mean),
+    meanRates: samples[0].meanRates == null ? null : samples[0].meanRates === FIXED_RATES ? FIXED_RATES :
+      Object.fromEntries(RATE_KEYS.map(key => [key, mean(s => s.meanRates[key])])),
     cumulative: Object.fromEntries(Object.keys(samples[0].cumulative).map(key => [key, mean(s => s.cumulative[key])])),
     recall: samples[0].recall.map((_, i) => mean(s => s.recall[i])),
     weights: mean(s => s.weights), neurons: mean(s => s.neurons),
@@ -5390,14 +5469,16 @@ function founderCost(data, population, side, options = {}) {
 // draws are local to each run. Trials never consult the independent test set.
 class PopulationTrial {
   constructor(data, { sizes, sides = sizes.map(() => data.side ?? 8), strategies = sizes.map(() => 'darwin'),
-    learning = {}, seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
+    learning = {}, mutations = sizes.map(() => learning.mutation ?? 'fixed'),
+    seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
     if (![2, 3].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
+        mutations.length !== sizes.length ||
         sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION) ||
         sides.some(n => !resolutions(data).includes(n)) ||
-        new Set(sizes.map((n, i) => n + '/' + sides[i] + '/' + strategies[i])).size !== sizes.length) {
+        new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i]].join('/'))).size !== sizes.length) {
       throw new RangeError('Deux ou trois populations distinctes sont nécessaires')
     }
-    this.plans = strategies.map(strategy => learningPlan({ ...learning, strategy }))
+    this.plans = strategies.map((strategy, i) => learningPlan({ ...learning, strategy, mutation: mutations[i] }))
     this.spatial = strategies.includes('spatial')
     const first = sizes.map((n, i) => founderCost(data, n, sides[i], this.plans[i]))
     if (budget !== null) {
@@ -6077,6 +6158,7 @@ function recordMilestones(view, generation) {
   for (const threshold of [25, 50, 75, 90, 100]) {
     if (winner.validation >= threshold / 100) record('Validation à ' + threshold + ' %', winner)
   }
+  if (winner.validation > .90) record('Moins de 10 % d’erreur en validation', winner)
   // Keep the original snapshot even if a later champion also passes both exams.
   if (!view.goal && winner.accuracy === 1 && winner.validation === 1) {
     view.goal = generation

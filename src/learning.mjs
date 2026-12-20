@@ -1,10 +1,16 @@
+import { MUTATION_MODES } from './mutations.mjs'
+
 // Learning is local to one lifetime. The optimizer itself is never inherited.
 export const STRATEGIES = Object.freeze({ darwin: 'Darwin', lamarck: 'Lamarck', baldwin: 'Baldwin', spatial: 'Darwin 3D' })
 export const usesLesson = strategy => strategy === 'lamarck' || strategy === 'baldwin'
 export const DEFAULT_LESSON = Object.freeze({ steps: 4, batch: 32, rate: .1, optimizer: 'sgd', share: 100 })
 
 export function learningPlan(options = {}) {
-  const plan = { strategy: 'darwin', ...DEFAULT_LESSON, ...options }
+  const plan = { strategy: 'darwin', mutation: 'fixed', ...DEFAULT_LESSON, ...options }
+  if (!Object.hasOwn(MUTATION_MODES, plan.mutation)) throw new RangeError('Mode de mutation inconnu')
+  if (plan.strategy === 'spatial' && plan.mutation !== 'fixed') {
+    throw new RangeError('Les probabilités de mutation héréditaires concernent les réseaux classiques')
+  }
   const { strategy, steps, batch, rate, optimizer, share } = plan
   const within = (value, max) => Number.isInteger(value) && value >= 1 && value <= max
   if (!Object.hasOwn(STRATEGIES, strategy) || !within(steps, 32) || !within(batch, 128) ||
