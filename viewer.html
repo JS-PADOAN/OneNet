@@ -436,14 +436,27 @@
   <dialog id="populationLab" aria-labelledby="labTitle">
     <form method="dialog" class="line">
       <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer les populations</h2>
-      <button type="button" class="quiet" id="spatialPreset" title="Comparer Darwin et Darwin 3D à grille et effectif identiques"><svg><use href="#cube"/></svg>Classique / 3D</button>
-      <button type="button" class="quiet" id="strategyPreset" title="Même résolution et même effectif que ta chronologie">Comparer les 3 stratégies</button>
-      <button type="button" class="quiet" id="mutationPreset" title="Garder la stratégie, la résolution et l’effectif de ta chronologie">Taux fixes ou héréditaires</button>
       <button type="button" class="quiet" id="toggleThird" aria-controls="groupC"></button>
       <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
     </form>
-    <p>Les populations partent de zéro. À chaque génération, elles voient les mêmes images à la résolution de leur grille. Ta chronologie reste intacte.</p>
+    <div id="trialPresets" role="group" aria-label="Comparaisons à budget égal">
+      <button id="sixPreset" aria-pressed="false" title="Darwin, Lamarck et Baldwin en classique et en 3D"><svg><use href="#people"/></svg>Les 6 populations</button>
+      <button id="strategyPreset">3 en classique</button>
+      <button id="volumePreset">3 en 3D</button>
+      <button id="spatialPreset"><svg><use href="#cube"/></svg>Classique / 3D</button>
+      <button id="mutationPreset" title="Garder la stratégie, la résolution et l’effectif de ta chronologie">Taux fixes ou héréditaires</button>
+    </div>
+    <p>Les populations repartent de zéro et voient les mêmes images à chaque génération. Ta chronologie reste intacte.</p>
     <form id="trialForm">
+      <div id="sixSetup" hidden>
+        <div>
+          <strong>Darwin, Lamarck et Baldwin</strong>
+          <small>En classique et en 3D, avec les mêmes graines et des taux de mutation fixes.</small>
+          <small id="sixEstimate"></small>
+        </div>
+        <label>Effectif par population<input type="number" id="sixSize" required></label>
+        <label>Résolution commune<select id="sixSide"></select></label>
+      </div>
       <div id="trialGroups">
         <div class="armA" id="groupA">
           <strong>A</strong><canvas id="previewA" aria-label="Grille A"></canvas>
@@ -497,6 +510,10 @@
           <button id="byBudget" aria-pressed="false" title="Même nombre de réseaux évalués">Évaluations</button>
         </div>
         <div class="trialFilters">
+          <select id="sixPhase" aria-label="Étape des six populations" hidden>
+            <option value="after">Après apprentissage</option>
+            <option value="birth">À la naissance</option>
+          </select>
           <select id="trialView" aria-label="Courbes à comparer" hidden>
             <option value="learning">Avant et après</option>
             <option value="diversity">Après et diversité</option>
@@ -508,7 +525,7 @@
       </div>
       <div id="trialPlots">
         <section id="beforePlot" hidden>
-          <div class="line"><h3>Avant apprentissage</h3><small>À la naissance</small></div>
+          <div class="line"><h3 id="trialBeforeTitle">Avant apprentissage</h3><small id="trialBeforeTarget">À la naissance</small></div>
           <div class="trialValues" id="trialBeforeScores"></div>
           <canvas id="trialBeforeCurve" aria-label="Validation avant apprentissage"></canvas>
         </section>
@@ -527,17 +544,19 @@
         </section>
       </div>
       <div id="trialCursor"><output id="trialPosition" for="trialSlider"></output><input type="range" min="0" id="trialSlider" aria-label="Point de comparaison"></div>
+      <table id="sixSummary" aria-label="Validation et calcul par stratégie" hidden>
+        <thead><tr><th>Stratégie</th><th>Classique</th><th>Spatial 3D</th><th aria-label="Écart 3D moins classique">Écart<span> 3D − classique</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <details id="sixProfiles" hidden><summary>Détail des six populations</summary></details>
       <div id="trialCosts"></div>
       <small id="profileNote" hidden>Le temps inclut la création et l’évaluation des générations terminées, hors pauses et affichage. Il varie selon la machine et sa charge. Les octets mesurent uniquement le génome du champion. En 3D, un lien peut transmettre plusieurs fois par image.</small>
       <p id="trialInsight"></p>
       <details id="trialLedger" hidden>
         <summary>Décomposer le budget de calcul</summary>
-        <table>
-          <thead><tr><th>Depuis G0</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <p>Pour chaque élève, on mesure la validation à la naissance. Sur chaque image d’apprentissage, on compte une MAC par lien pour la propagation, puis une par lien pour calculer son gradient. Il faut aussi une MAC par lien issu d’un neurone caché pour lui renvoyer l’erreur. Les pixels restent fixes.</p>
-        <p>À la fin de chaque lot, on compte une MAC par poids avec SGD, trois avec Adam pour les deux moyennes et la correction. Tous les individus passent ensuite l’examen de sélection et la validation finale. Darwin utilise une seule mesure de validation pour les deux courbes.</p>
+        <p>Chaque élève passe la validation à la naissance. En classique, chaque lien coûte une MAC pour transmettre le signal, une pour calculer son gradient et une de plus pour renvoyer l’erreur si la source est un neurone caché.</p>
+        <p>En 3D, les récepteurs des pixels restent fixes. La rétropropagation coûte deux MAC par lien de sortie puis dix par neurone et par cycle supplémentaire, dont six pour les voisins et quatre pour la mémoire. L’erreur remonte tous les cycles.</p>
+        <p>Chaque lot entraîne une mise à jour par poids appris, même si plusieurs cycles le partagent. On compte une MAC avec SGD et trois avec Adam. Les biais et les seuils sont exclus. Tous les individus passent ensuite l’examen de sélection et la validation finale. Pour Darwin, la même mesure sert aux deux courbes.</p>
       </details>
       <details class="energyModel" id="trialEnergy"></details>
     </div>
@@ -547,7 +566,8 @@
       <p>La validation mesure la réussite du premier au classement sur des images réservées. Le classement repose sur l’examen de sélection. Le coût par image correspond à une prédiction du champion. À deux populations, les écarts indiquent B moins A en points de pourcentage, calculés avant arrondi.</p>
       <p>Les gains sont calculés avant arrondi. La diversité des neurones mesure la part des numéros de naissance présents dans un seul réseau d’une paire, en moyenne sur toutes les paires de la population. Entre réseaux classiques, tu peux aussi comparer les poids directs. Avec une population 3D, la seconde courbe propose la validation moyenne de chaque population.</p>
       <p>Darwin transmet les poids de naissance sans apprentissage. Lamarck et Baldwin apprennent avant la sélection. Lamarck transmet les poids corrigés. Baldwin transmet les poids de naissance. La diversité est mesurée sur les poids transmissibles.</p>
-      <p>« Classique / 3D » compare Darwin et Darwin 3D avec les mêmes images, le même effectif et la même résolution. Leurs génomes initiaux diffèrent. La 3D utilise deux liens par pixel puis trois voisins et une mémoire par neurone. Chaque cycle supplémentaire coûte cinq MAC par neurone.</p>
+      <p>« Les 6 populations » compare les trois stratégies dans les deux architectures. Chaque couleur représente la même stratégie sur les deux graphiques. L’écart mesure la validation en 3D moins celle en classique, en points de pourcentage. Le budget s’applique séparément à chaque population et à chaque graine.</p>
+      <p>« Classique / 3D » compare les deux architectures pour la stratégie de ta chronologie. Les génomes initiaux diffèrent entre architectures. Dans une même architecture, les trois stratégies démarrent avec les mêmes poids. La 3D utilise deux liens par pixel puis trois voisins et une mémoire par neurone. Chaque cycle supplémentaire coûte cinq MAC par neurone.</p>
       <p>Une MAC multiplie une valeur par un poids et l’ajoute à une somme. On compte les liens présents, y compris ceux des fondateurs et des copies. Les examens, l’apprentissage et la validation avant et après entrent dans le budget. Ce modèle de calcul ne mesure pas la consommation en joules.</p>
       <p>« Calcul égal » donne le même plafond à chaque population et à chaque graine. On garde le dernier champion évalué sans dépasser ce plafond. Si la génération suivante coûte trop cher, le reliquat reste inutilisé. On compare ensuite les moyennes des essais. Un palier correspond à un champion inchangé tant que la génération suivante reste hors budget.</p>
       <p>« Génération » place les réseaux au même âge. « Évaluations » les compare aux multiples communs du nombre d’individus évalués. Plus la grille est grande, plus chaque évaluation coûte de calcul.</p>
