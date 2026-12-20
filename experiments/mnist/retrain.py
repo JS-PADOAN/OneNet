@@ -75,7 +75,7 @@ def export_conv(model, epoch):
                 threshold=1.000524 if epoch == 24 else 0, layers=layers)
 
 
-def train_conv(train, seed, width, side, scale, epochs, rate):
+def train_conv(train, seed, width, side, scale, epochs, rate, export_epochs=()):
     mx.random.seed(seed)
     x, y = map(mx.array, train)
     x = x[:, :, :, None].astype(mx.float32) / 255
@@ -108,10 +108,10 @@ def train_conv(train, seed, width, side, scale, epochs, rate):
         mx.eval(state, value)
         model.eval()
         print(f"seed {seed}  epoch {epoch}  loss {value.item():.4f}", flush=True)
-        if seed == 61 and epoch in (18, 24):
+        if epoch in export_epochs:
             checkpoints[epoch] = export_conv(model, epoch)
-            if epoch == 24:
-                return [checkpoints[24], checkpoints[18]]
+            if epoch == max(export_epochs):
+                return [checkpoints[e] for e in export_epochs]
     return np.concatenate([np.array(model(x[i:i+batch])) for i in range(0, len(x), batch)])
 
 
@@ -129,17 +129,27 @@ def student(images, targets, seed, mode, side, hidden, threshold):
         x = images[:, ::2, ::2].astype(np.float32) / 255
     k = (14 - side) // 2
     x = np.ascontiguousarray(x[:, k:-k, k:-k].reshape(len(x), -1))
+    layers = dense_layers(x, targets, seed, hidden)
+    return dict(seed=seed, epoch=0, side=side, mode=mode, threshold=threshold, layers=layers)
+
+
+def dense_layers(x, targets, seed, hidden, epochs=30, learning_rate=.007, masks=None):
     rng = np.random.default_rng(seed)
     dims = [x.shape[1], *hidden, 10]
     params = []
-    for a, b in zip(dims, dims[1:]):
+    for i, (a, b) in enumerate(zip(dims, dims[1:])):
         w = rng.standard_normal((a, b), dtype=np.float32) * np.float32((2/a)**.5)
+        if masks is not None and i < len(hidden):
+            w *= masks[i]
         params.extend([w, np.zeros(b, dtype=np.float32)])
+    if masks is not None:
+        # Early-exit trials used separate initialization and shuffle streams.
+        rng = np.random.default_rng(seed)
     m, v = [[np.zeros_like(p) for p in params] for _ in range(2)]
     step = 0
-    for epoch in range(1, 31):
+    for epoch in range(1, epochs + 1):
         order = rng.permutation(len(x))
-        rate = .007 * min(1., .08 + 2*(1 - epoch/30))
+        rate = learning_rate * min(1., .08 + 2*(1 - epoch/epochs))
         for start in range(0, len(x), 256):
             ids = order[start:start+256]
             acts = [x[ids]]
@@ -159,8 +169,9 @@ def student(images, targets, seed, mode, side, hidden, threshold):
                     v[k] *= .999
                     v[k] += .001*(grad*grad)
                     params[k] -= adjusted*m[k] / (np.sqrt(v[k]) + 1e-8)
-    layers = [(0, 0, 0, w, b) for w, b in zip(params[::2], params[1::2])]
-    return dict(seed=seed, epoch=0, side=side, mode=mode, threshold=threshold, layers=layers)
+                if masks is not None and i < len(hidden):
+                    params[j] *= masks[i]
+    return [(0, 0, 0, w, b) for w, b in zip(params[::2], params[1::2])]
 
 
 def main():
@@ -178,7 +189,7 @@ def main():
         student(train[0], targets, 326, "0", 10, [48, 32], 1.269041),
         student(train[0], targets, 305, "avg", 12, [48, 32], .568988),
     ]
-    stages.extend(train_conv(train, 61, 12, 14, 1.05, 36, .004))
+    stages.extend(train_conv(train, 61, 12, 14, 1.05, 36, .004, (24, 18)))
     save(stages, args.output)
 
 
