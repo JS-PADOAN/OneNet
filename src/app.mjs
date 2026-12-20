@@ -9,6 +9,7 @@ import { Drawing } from './drawing.mjs'
 import { setupCorrections } from './corrections.mjs'
 import { Replay, curve } from './replay.mjs'
 import { decodeMnist, reduceImage } from './images.mjs'
+import { CascadeView, cascadeRoute } from './cascadeView.mjs'
 
 const $ = id => document.getElementById(id)
 const format = value => value.toLocaleString('fr-FR')
@@ -24,6 +25,15 @@ const sessions = JSON.parse($('models').textContent).map((data, i) => {
 const mnistIndex = sessions.length
 $('dataset').add(new Option('MNIST · 28 × 28', mnistIndex))
 let loadingMnist
+
+// The cascade only needs the original images. Browsing it never replaces
+// the selected dataset, a running population or a personal classifier.
+function mnistImages() {
+  loadingMnist ??= decodeMnist($('mnistData').textContent, JSON.parse($('mnistModel').textContent))
+    .catch(error => { loadingMnist = null; throw error })
+  return loadingMnist
+}
+const cascadeView = new CascadeView($, mnistImages)
 
 const diagram = new Diagram($('net'), $('focus'))
 const replay = new Replay($)
@@ -235,8 +245,8 @@ async function changeDataset() {
     $('datasetTitle').textContent = 'Chargement de MNIST…'
     $('openMnist').disabled = true
     try {
-      loadingMnist ??= decodeMnist($('mnistData').textContent, JSON.parse($('mnistModel').textContent)).then(makeSession)
-      sessions[selected] = await loadingMnist
+      const dataset = await mnistImages()
+      sessions[selected] ??= makeSession(dataset)
     } catch (error) {
       loadingMnist = null
       $('dataError').hidden = false
@@ -288,6 +298,7 @@ async function changeDataset() {
 
 function mode(trainMode, evolutionMode = false) {
   if (training === trainMode && evolving === evolutionMode && !$('lab').hidden) return
+  exitCascade()
   timeline.stop()
   replay.stop()
   $('learn').setAttribute('aria-pressed', false)
@@ -317,6 +328,7 @@ function mode(trainMode, evolutionMode = false) {
 }
 
 function enterCourse() {
+  exitCascade()
   timeline.stop()
   $('evolution').setAttribute('aria-pressed', false)
   stopDemo()
@@ -330,6 +342,29 @@ function enterCourse() {
   window.scrollTo(0, 0)
 }
 
+function exitCascade() {
+  cascadeView.leave()
+  if (cascadeRoute()) history.replaceState(null, '', location.href.split('#')[0])
+}
+
+function enterCascade() {
+  timeline.stop()
+  volume.clear()
+  stopDemo()
+  pause()
+  replay.stop()
+  for (const id of ['learn', 'evolution', 'training', 'explorer']) $(id).setAttribute('aria-pressed', false)
+  $('lab').hidden = $('course').hidden = $('state').hidden = true
+  document.body.classList.remove('training', 'evolving', 'try-input', 'spatial')
+  cascadeView.enter()
+  window.scrollTo(0, 0)
+}
+
+$('cascadeMode').onclick = enterCascade
+window.addEventListener('hashchange', () => {
+  if (cascadeRoute()) enterCascade()
+  else if (!$('cascadeLab').hidden) enterCourse()
+})
 $('learn').onclick = enterCourse
 $('dataset').onchange = changeDataset
 $('openMnist').onclick = () => {
@@ -471,6 +506,13 @@ $('guide').onclick = () => {
   stopDemo()
   replay.stop()
   $('manual').showModal()
+  if (!$('cascadeLab').hidden) {
+    cascadeView.pause()
+    $('chart').hidden = true
+    $('provenance').textContent = 'MNIST · Yann LeCun, Corinna Cortes et Christopher J. C. Burges, CC BY-SA 3.0.'
+    $('casHelp').scrollIntoView({ block: 'start' })
+    return
+  }
   $('provenance').textContent = $('split').textContent + '. ' + (data.side === 28
     ? 'MNIST · Yann LeCun, Corinna Cortes et Christopher J. C. Burges, CC BY-SA 3.0. Les images natives de 28 × 28 pixels sont réduites localement pour les expériences.'
     : data === sessions[0].data
@@ -507,6 +549,7 @@ document.onkeydown = e => {
 }
 
 setupThemes($, () => {
+  if (!$('cascadeLab').hidden) cascadeView.paint()
   if (!$('lab').hidden) {
     if (evolving && timeline.spatial) volume.paint()
     else if (evolving && showGenes) render()
@@ -528,4 +571,5 @@ setupCourse($, sessions[0].data, () => {
   if (!$('wrong').disabled) $('wrong').click()
   direction(true)
 })
-enterCourse()
+if (cascadeRoute()) enterCascade()
+else enterCourse()
