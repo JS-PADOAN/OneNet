@@ -1,4 +1,4 @@
-import { matchingInputs } from './evolution.mjs'
+import { assess, lessonChanges, matchingInputs } from './evolution.mjs'
 import { palette } from './themes.mjs'
 import { drawThumbnail } from './drawing.mjs'
 
@@ -96,6 +96,7 @@ export class PerformanceView {
     this.inspectInput = inspectInput
     const get = this.get
     get('performanceView').onclick = () => this.toggle(true)
+    get('learningGain').onclick = get('matrixChanges').onclick = () => this.reviewLesson()
     get('networkView').onclick = () => this.toggle(false)
     get('matrixMember').onchange = e => timeline.seek(timeline.view.index, +e.target.value)
     get('matrixPhase').onchange = e => {
@@ -135,6 +136,69 @@ export class PerformanceView {
       this.timeline.revealRank()
       this.timeline.repaint()
     }
+  }
+
+  reviewLesson() {
+    const { get, timeline } = this, { member, view, dataset } = timeline
+    if (!member.trained) return
+    timeline.stop()
+    const { run, index } = view, { validation } = run
+    const { before, after, fixed, lost, changed } = lessonChanges(member, validation)
+    const total = validation.images.length
+    const successes = s => Math.round(s.accuracy * total) + ' / ' + total
+    const delta = fixed.length - lost.length
+    const dialog = get('lessonReview')
+    get('lessonSubject').textContent = 'Individu #' + member.id + ' · G' + index + ' · Validation sur les mêmes ' + total + ' images'
+    get('reviewBefore').textContent = successes(before)
+    get('reviewAfter').textContent = successes(after)
+    get('reviewNet').textContent = (delta > 0 ? '+' : delta < 0 ? '−' : '') + Math.abs(delta) +
+      (Math.abs(delta) <= 1 ? ' image' : ' images')
+    get('reviewNet').classList.toggle('loss', delta < 0)
+    get('reviewSummary').textContent = rateText(before.accuracy) + ' → ' + rateText(after.accuracy) +
+      '. Sur cet examen, une seule image vaut ' + points(1 / total) + ' point' + (total < 100 ? ' environ.' : '.') +
+      (lost.length + fixed.length + changed.length ? ' Clique sur un dessin pour le revoir dans le réseau.' : ' Toutes les prédictions sont restées identiques.')
+    const list = get('lessonFlips')
+    list.replaceChildren()
+    for (const [label, examples, tone] of [['Nouvelles erreurs', lost, 'loss'], ['Erreurs corrigées', fixed, 'gain'],
+      ['Autres réponses toujours fausses', changed, '']]) {
+      if (!examples.length && !tone) continue
+      const section = document.createElement('section'), heading = document.createElement('strong')
+      heading.textContent = label + ' · ' + examples.length
+      heading.className = tone
+      section.append(heading)
+      const strip = document.createElement('div')
+      for (const { i, target, from, to } of examples) {
+        const button = document.createElement('button'), thumb = document.createElement('canvas')
+        const text = document.createElement('span')
+        const classes = dataset.classes
+        text.textContent = 'Cible ' + classes[target]
+        const flip = document.createElement('b')
+        flip.textContent = classes[from] + ' → ' + classes[to]
+        drawThumbnail(thumb, validation.images[i])
+        button.append(thumb, text, flip)
+        button.onclick = () => {
+          dialog.close()
+          view.phase = 'after'
+          this.toggle(false)
+          this.inspectInput(validation.images[i], target)
+          get('atBirth').focus()
+        }
+        strip.append(button)
+      }
+      if (examples.length) section.append(strip)
+      list.append(section)
+    }
+    // Rebuild this lesson from its original seed. Personal corrections
+    // affect selection only. Inspection has no effect on evolution or MACs.
+    const { practice } = run.exams.draw(index, run.practiceCount)
+    const loss = s => s.loss.toFixed(4).replace('.', ',')
+    get('practiceLoss').textContent = loss(assess(member, practice, 'birth')) + ' → ' + loss(assess(member, practice))
+    get('reviewLoss').textContent = loss(before) + ' → ' + loss(after)
+    get('lossInsight').textContent = delta < 0 && after.loss < before.loss ?
+      'Ici, la perte de validation baisse malgré une réussite plus faible. Les progrès sur certaines images compensent les reculs sur d’autres dans le calcul de la perte.' :
+      'Ces images de validation restent en dehors de la leçon. Les poids appris peuvent aider sur un dessin et dégrader la réponse sur un autre.'
+    dialog.showModal()
+    dialog.scrollTop = 0
   }
 
   load() {
@@ -192,6 +256,7 @@ export class PerformanceView {
     const hybrid = !!view.run.practiceCount
     const member = view.phase === 'birth' ? timeline.member.before ?? timeline.member : timeline.member
     get('matrixPhase').hidden = !hybrid
+    get('matrixChanges').hidden = !timeline.member.trained
     get('matrixPhase').value = view.phase
     const { classes } = timeline.dataset
     const champion = generation.members[0]

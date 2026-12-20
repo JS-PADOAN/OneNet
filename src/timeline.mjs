@@ -372,6 +372,7 @@ export class Timeline {
     get('atBirth').querySelector('b').textContent = rateText((m.before ?? m).validation)
     get('afterLesson').querySelector('b').textContent = rateText(m.validation)
     get('learningGain').textContent = m.trained ? gainText(m.before.validation, m.validation) : 'Sans apprentissage'
+    get('learningGain').disabled = !m.trained
     get('learningGain').classList.toggle('loss', m.trained && m.before.validation > m.validation)
     get('validation').textContent = 'Validation ' + rateText(m.validation)
     get('validation').title = this.view.run.validation.images.length + ' exemples réservés'

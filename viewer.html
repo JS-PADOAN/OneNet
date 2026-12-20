@@ -191,7 +191,7 @@
             <button id="atBirth" aria-pressed="false">Avant <b></b></button>
             <button id="afterLesson" aria-pressed="true">Après <b></b></button>
           </div>
-          <strong id="learningGain"></strong>
+          <button id="learningGain" title="Quelles prédictions ont changé ?" aria-haspopup="dialog"></button>
         </div>
         <div id="plot">
           <canvas id="net" tabindex="0" aria-label="Réseau neuronal. Utilisez les flèches pour inspecter les neurones."></canvas>
@@ -254,6 +254,7 @@
             <option value="birth">Avant apprentissage</option><option value="after">Après apprentissage</option>
           </select>
         </div>
+        <button id="matrixChanges" class="quiet" aria-haspopup="dialog" hidden>Quelles prédictions ont changé ?<svg><use href="#arrow"/></svg></button>
         <div class="matrix-key"><span>Attendu ↓</span><span>Prédiction du réseau →</span><span>Réussite</span></div>
         <table id="confusionMatrix" aria-label="Images de validation, catégorie attendue en ligne et prédiction en colonne"></table>
         <div class="pair-detail">
@@ -337,6 +338,29 @@
     <p id="correctionTiming"></p>
     <p id="correctionStorage" role="status"></p>
     <button class="btn primary" id="saveCorrection" disabled>Enregistrer la réponse</button>
+  </dialog>
+  <dialog id="lessonReview" aria-labelledby="lessonHeading">
+    <form method="dialog" class="line">
+      <h2 id="lessonHeading"><svg><use href="#wave"/></svg>Avant et après la leçon</h2>
+      <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
+    </form>
+    <p id="lessonSubject"></p>
+    <div id="lessonScores">
+      <div><small>Avant</small><strong id="reviewBefore"></strong></div>
+      <div><small>Après</small><strong id="reviewAfter"></strong></div>
+      <div><small>Écart</small><strong id="reviewNet"></strong></div>
+    </div>
+    <p id="reviewSummary"></p>
+    <div id="lessonFlips"></div>
+    <section id="lessonWhy">
+      <h3>Que cherche à améliorer le réseau ?</h3>
+      <p>La rétropropagation ajuste les poids pour réduire la perte sur les lots de la leçon. La perte tient compte de la probabilité donnée à la bonne réponse. La réussite compte seulement les cas où elle arrive en tête.</p>
+      <dl>
+        <dt>Perte sur les lots étudiés</dt><dd id="practiceLoss"></dd>
+        <dt>Perte en validation</dt><dd id="reviewLoss"></dd>
+      </dl>
+      <p id="lossInsight"></p>
+    </section>
   </dialog>
   <dialog id="breeding" aria-labelledby="breedingTitle">
     <div class="line">
