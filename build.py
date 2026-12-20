@@ -32,11 +32,9 @@ def mnist_bundle():
     return base64.b64encode(zlib.compress(raw)).decode("ascii")
 
 
-def cascade_bundle():
+def pack_stages(path):
     """Pack the frozen float32 arrays in input-major order, without numpy."""
-    folder = ROOT / "experiments/mnist"
-    results = json.loads((folder / "results.json").read_text())
-    with zipfile.ZipFile(folder / "cascade.npz") as archive:
+    with zipfile.ZipFile(path) as archive:
         def read_array(key):
             data = archive.read(key + ".npy")
             if not data.startswith(b"\x93NUMPY\x01\x00"):
@@ -62,9 +60,24 @@ def cascade_bundle():
                 dict(stride=stride, pad=pad, pool=pool, weights=tensor(f"w{i}_{j}"), bias=tensor(f"b{i}_{j}"))
                 for j, (stride, pad, pool) in enumerate(stage["layers"])
             ]
+    return stages
+
+
+def cascade_bundle():
+    folder = ROOT / "experiments/mnist"
+    results = json.loads((folder / "results.json").read_text())
     for model, runs in results["benchmark"]["samples"].items():
         results["test"][model]["microjoules"] = statistics.median(pair[0] for pair in runs)
-    return json.dumps(dict(stages=stages, test=results["test"], validation=results["validation"]),
+    comparison = {}
+    for filename in ("early-results.json", "early-validation.json"):
+        run = json.loads((folder / filename).read_text())
+        dataset = run["benchmark"]["dataset"]
+        comparison[dataset] = run[dataset]
+        for model, pairs in run["benchmark"]["samples"].items():
+            comparison[dataset][model]["microjoules"] = statistics.median(p[0] for p in pairs)
+    early = {name: pack_stages(folder / f"{name}.npz") for name in ("classic", "spatial")}
+    return json.dumps(dict(stages=pack_stages(folder / "cascade.npz"), early=early,
+                           comparison=comparison, test=results["test"], validation=results["validation"]),
                       separators=(",", ":"))
 
 

@@ -17,7 +17,9 @@ def classifiers():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--test", action="store_true", help="Also open the official test set")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--test", action="store_true", help="Also open and time the official test set")
+    group.add_argument("--validation", action="store_true", help="Time the 250 OneNet images only")
     parser.add_argument("--rounds", type=int, default=0, help="Timed rounds per model")
     parser.add_argument("--output", type=Path, help="Save scores and all timings as JSON")
     args = parser.parse_args()
@@ -38,7 +40,7 @@ def main():
             results[split_name][name] = score
             print(split_name, name, score, flush=True)
     if args.rounds:
-        name = "test" if args.test else "development"
+        name = "test" if args.test else "validation" if args.validation else "development"
         x = datasets[name][0]
         repeats = (200000 + len(x) - 1) // len(x)
         samples = measure(models, x, args.rounds, repeats)
