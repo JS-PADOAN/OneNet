@@ -23,7 +23,7 @@ Choisissez **Neuroévolution**, sélectionnez **Classique** ou **Spatial 3D**, p
 - **+1**, **+10** et **+100** avancent dans le temps. La vitesse de lecture va de 0,5 à 50 générations par seconde, selon les performances du navigateur. La flèche de retour au début conserve l’historique.
 - **Population** affiche l’effectif, 12 par défaut. Cliquez sur ce nombre pour démarrer une expérience avec 4 à 64 individus par génération. L’effectif reste fixe jusqu’au prochain redémarrage. Le calcul et la mémoire nécessaires augmentent avec le nombre d’individus.
 - Sélectionnez une ligne de la **Population** pour mettre en pause et voir les scores, la prédiction et les activations d’un individu. Le mode classique montre aussi les gradients. **Dessiner** permet d’essayer votre propre entrée. **Population** ramène au classement en conservant le dessin.
-- En classique, **Taux fixes** ouvre la liste des onze probabilités de mutation. Cliquez sur **Comparer les deux modes** pour les comparer aux taux héréditaires avec le même budget de calcul.
+- **Taux fixes** ouvre les onze probabilités de mutation de l’architecture courante. **Comparer les deux modes** les confronte aux taux héréditaires. Pour tester les deux architectures et les trois stratégies en une fois, ouvrez **Comparer les populations → Les 12 configurations**.
 - Sous **Population**, ouvrez **Reproduction**. Sélectionnez le dernier réseau puis cliquez sur **Tirer les parents** pour comparer sa probabilité à sa descendance réelle. Les numéros des enfants ouvrent leur réseau. Les flèches permettent de consulter les tirages déjà effectués. Dans **Moments clés**, « Champion issu du dernier classé » apparaît dès que le dernier d’une génération devient l’un des parents du champion suivant.
 - En classique, **Héritage** compare les poids de naissance aux poids transmissibles des parents, avant tout apprentissage de l’enfant. La légende distingue les poids identiques à un seul parent, ceux communs aux deux et ceux nouveaux ou modifiés. Elle exclut les biais et les liens supprimés.
 - Les numéros des parents ouvrent leur génération. **Revoir la lignée** remonte à un fondateur puis rejoue une branche jusqu’à l’individu choisi. À chaque fourche, on suit le parent le mieux classé. Les autres branches restent accessibles via les numéros des parents.
@@ -53,13 +53,34 @@ Les deux stratégies utilisent la rétropropagation à travers le temps. À part
 
 Pour les deux stratégies, le classement repose sur les performances après apprentissage. Lors des copies et des croisements, **Lamarck 3D transmet les paramètres appris** et **Baldwin 3D transmet les paramètres de naissance**. Les activations d’une image et les moments d’Adam ne sont jamais hérités.
 
+### Comparer les douze configurations à calcul égal
+
+Dans **Neuroévolution → Comparer les populations**, choisissez **Les 12 configurations** puis **Comparer**. OneNet lance Darwin, Lamarck et Baldwin en classique et en 3D, chacun à taux fixes et à taux héréditaires. Le réglage **Budget de calcul**, en millions de multiplications avec addition (MMAC), s’applique séparément à chaque population et à chaque graine, apprentissage compris. Avec trois graines, l’expérience comporte 36 essais.
+
+Les deux tableaux donnent les douze scores, les générations atteintes et les MMAC utilisés. Chaque écart correspond au score à taux héréditaires moins le score à taux fixes, en points de pourcentage, avant arrondi. Le sélecteur **Courbes** permet de comparer soit les trois stratégies pour un mode de mutation, soit les deux modes pour une stratégie. Le curseur, la graine, la classe et le choix **À la naissance** ou **Après apprentissage** s’appliquent aux deux graphiques et aux deux tableaux.
+
+Pour reproduire les mesures ci-dessous, choisissez **Chiffres manuscrits** à 8 × 8 ou **MNIST** à 16 × 16, avec 12 individus, **1 000 MMAC**, la graine initiale **42** et **3 graines**. Gardez les copies, 20 % de part uniforme et aucune correction. Tous les élèves reçoivent quatre lots de 32 images avec SGD à 0,1. Les examens, les lots et les paramètres neuronaux de départ sont identiques au sein de chaque paire.
+
+| Stratégie | Chiffres fixes | Héréditaires | Écart | MNIST fixes | Héréditaires | Écart |
+|---|---:|---:|---:|---:|---:|---:|
+| Darwin | 70,0 % | 69,3 % | −0,7 | 31,9 % | 35,7 % | +3,9 |
+| Lamarck | 92,7 % | 92,8 % | +0,1 | 77,2 % | 77,6 % | +0,4 |
+| Baldwin | 67,5 % | 71,9 % | +4,4 | 36,1 % | 35,3 % | −0,8 |
+| Darwin 3D | 59,9 % | 61,9 % | +2,0 | 37,5 % | 35,5 % | −2,0 |
+| Lamarck 3D | 82,3 % | 79,9 % | −2,4 | 53,6 % | 55,9 % | +2,3 |
+| Baldwin 3D | 56,7 % | 58,3 % | +1,6 | 44,7 % | 39,7 % | −4,9 |
+
+Chaque score est la moyenne des réussites en validation du dernier champion sélectionné sous le plafond, sur les graines 42, 43 et 44. OneNet s’arrête à la dernière génération complète de chaque essai. Les dépenses moyennes vont de 990,88 à 997,49 MMAC sur les chiffres et de 983,42 à 997,42 MMAC sur MNIST. **Détail des douze configurations** donne aussi le temps de calcul observé et la taille du réseau encodé, hors taux de mutation.
+
+L’effet change de signe pour les trois stratégies 3D entre ces deux expériences. Il varie aussi selon la graine. Sur MNIST, Lamarck 3D gagne en moyenne 2,3 points avec les taux héréditaires, avec des écarts de −0,8, +7,2 et +0,4 points. Trois graines et 250 images de validation par jeu permettent d’explorer cette variation. Il faudrait davantage d’essais pour établir un avantage général.
+
 ### Comparer les six populations
 
-Dans **Chronologie → Comparer les populations**, choisissez **Les 6 populations** puis **Comparer**. Le même plafond en millions de multiplications avec addition (MMAC) s’applique à chacune des six populations et à chaque graine, dès G0. Les essais partagent la résolution, l’effectif, les images de sélection, les corrections et les réglages de reproduction. Les probabilités de mutation restent fixes dans chaque architecture. Les élèves partagent aussi les lots et l’optimiseur. À graine égale, les trois stratégies d’une même architecture partent des mêmes génomes.
+Dans **Chronologie → Comparer les populations**, choisissez **Les 6 populations** puis **Comparer**. Le même plafond en millions de multiplications avec addition (MMAC) s’applique à chacune des six populations et à chaque graine, dès G0. Les essais partagent la résolution, l’effectif, les images de sélection, les corrections et les réglages de reproduction. Sélectionnez un seul mode de mutation pour les six populations. Les élèves partagent aussi les lots et l’optimiseur. À graine égale, les trois stratégies d’une même architecture partent des mêmes génomes.
 
 Chaque graphique montre une architecture. Les trois couleurs identifient les mêmes stratégies des deux côtés. Le tableau indique la validation, les générations atteintes et le budget utilisé. L’écart en points vaut la validation 3D moins la validation classique, calculé avant arrondi. Le sélecteur **À la naissance** montre les mêmes champions avant leur leçon. Pour comparer une seule stratégie dans les deux architectures, cliquez sur **Classique / 3D** depuis sa chronologie.
 
-Résultats sur **Chiffres manuscrits** à 8 × 8, avec 12 individus, 1 000 MMAC par population et par graine, les graines 42 à 44, les réglages initiaux, aucune correction et quatre lots de 32 images par élève (SGD à 0,1). Chaque ligne donne la moyenne des trois essais à la dernière génération complète sous le plafond. La validation utilise les mêmes 250 images réservées.
+Résultats à **taux fixes** sur **Chiffres manuscrits** à 8 × 8, avec 12 individus, 1 000 MMAC par population et par graine, les graines 42 à 44, les réglages initiaux, aucune correction et quatre lots de 32 images par élève (SGD à 0,1). Chaque ligne donne la moyenne des trois essais à la dernière génération complète sous le plafond. La validation utilise les mêmes 250 images réservées.
 
 | Stratégie | Classique avant → après | MMAC utilisés | 3D avant → après | MMAC utilisés | Écart après |
 |---|---:|---:|---:|---:|---:|
@@ -146,7 +167,7 @@ En 3D, avec `P` pixels, `N` neurones, `C` sorties et `T` cycles, le calcul disti
 - Le retour de l’erreur coûte `2NC + 10N(T − 1)` MAC par image d’apprentissage. Chaque lien de sortie sert au gradient du poids et à celui du neurone. Chaque cycle supplémentaire utilise six MAC par neurone pour les trois voisins et quatre pour la mémoire. Les deux récepteurs de chaque pixel sont fixes.
 - Un lot met à jour `N(C + 5)` poids, à une MAC par poids avec SGD ou trois avec Adam. Les cinq paramètres supplémentaires sont les trois poids latéraux, la mémoire et la plasticité. Les biais et les seuils jouent le rôle de décalages et sont exclus du décompte dans les deux architectures.
 
-Pour 12 fondateurs 3D sur les chiffres 8 × 8, cela donne 5,64 MMAC avec Darwin et 9,27 MMAC avec Lamarck ou Baldwin aux réglages initiaux. Le budget minimal entier accepté pour les six populations est de 11 MMAC, car les fondateurs classiques avec apprentissage nécessitent 10,752 MMAC.
+Pour 12 fondateurs 3D sur les chiffres 8 × 8, cela donne 5,64 MMAC avec Darwin et 9,27 MMAC avec Lamarck ou Baldwin aux réglages initiaux. Le budget minimal entier accepté pour six ou douze populations est de 11 MMAC, car les fondateurs classiques avec apprentissage nécessitent 10,752 MMAC.
 
 ### Comparer deux ou trois populations
 
@@ -210,11 +231,15 @@ La validation utilise les 25 autres images par classe du découpage du cours. El
 
 ### Les taux de mutation peuvent-ils évoluer ?
 
-Dans **Neuroévolution → Classique**, cliquez sur **Taux fixes → Essayer les taux héréditaires → Repartir de zéro**. Après quelques générations, ouvrez **Taux héréditaires**. Choisissez un enfant issu d’un croisement et une ligne, par exemple **Poids direct**. Le parent encadré a fourni ce taux. Cliquez sur lui pour remonter d’une génération. La courbe suit le champion de chaque génération et la moyenne de la population. Le tableau montre l’individu sélectionné.
+Dans **Neuroévolution**, cliquez sur **Taux fixes → Essayer les taux héréditaires → Repartir de zéro**. Après quelques générations, ouvrez **Taux héréditaires**. Choisissez un enfant issu d’un croisement et une ligne, par exemple **Poids direct** en classique ou **Déplacement** en 3D. Le parent encadré a fourni ce taux. Cliquez sur lui pour remonter d’une génération. La courbe suit le champion de chaque génération et la moyenne de la population. Le tableau montre l’individu sélectionné.
 
-Le choix s’applique à Darwin, Lamarck et Baldwin en classique. La 3D possède ses propres probabilités de mutation fixes. Les **taux fixes**, activés par défaut, conservent les tirages historiques. Lors d’un croisement classique, le moteur tire une probabilité commune à tous les poids directs de l’enfant. Elle vaut 1,4 % dans 60 % des cas et 7,5 % dans les autres cas. La référence de 3,84 % est leur moyenne théorique.
+Le choix s’applique à Darwin, Lamarck et Baldwin dans les deux architectures. Les **taux fixes**, activés par défaut, conservent les tirages historiques. Lors d’un croisement classique, le moteur tire une probabilité commune à tous les poids directs de l’enfant. Elle vaut 1,4 % dans 60 % des cas et 7,5 % dans les autres cas. La référence de 3,84 % est leur moyenne théorique.
 
-Avec les **taux héréditaires**, chaque fondateur reçoit onze probabilités autour des références suivantes. Les poids initiaux, examens et lots d’apprentissage restent identiques entre les deux modes pour une même graine et les mêmes réglages.
+Avec les **taux héréditaires**, chaque fondateur reçoit onze probabilités autour des références propres à son architecture. Les poids initiaux, examens et lots d’apprentissage restent identiques entre les deux modes pour une même graine et les mêmes réglages.
+
+Pour chaque taux, l’enfant choisit un parent à chances égales. La probabilité héritée a ensuite **20 % de chances de varier**. Ce tirage porte sur le taux lui-même. À l’initialisation et lors de chaque variation, on multiplie le rapport `p / (1 − p)` par `2^(2u − 1)` avec `u` uniforme entre 0 et 1. On reconvertit le rapport en probabilité et on la borne entre 0,05 % et 95 %. Le nouveau taux s’applique dès ce croisement. Les copies conservent les taux du parent et la rétropropagation ne les modifie jamais.
+
+#### Références en classique
 
 | Événement | Référence | Unité du tirage |
 |---|---:|---|
@@ -229,9 +254,25 @@ Avec les **taux héréditaires**, chaque fondateur reçoit onze probabilités au
 | Forte variation des poids directs | 15 % | Par enfant classique, amplitude maximale de 0,65 au lieu de 0,26 |
 | Forte variation ciblée | 50 % | Par enfant ciblé, amplitude maximale de 0,65 au lieu de 0,25 |
 
-Pour chaque taux, l’enfant choisit un parent à chances égales. La probabilité héritée a ensuite **20 % de chances de varier**. Ce tirage porte sur le taux lui-même. À l’initialisation et lors de chaque variation, on multiplie le rapport `p / (1 − p)` par `2^(2u − 1)` avec `u` uniforme entre 0 et 1. On reconvertit le rapport en probabilité et on la borne entre 0,05 % et 95 %. Le nouveau taux s’applique dès ce croisement. Les copies conservent les taux du parent et la rétropropagation ne les modifie jamais.
-
 Un enfant ciblé hérite aussi des onze taux. Seuls ceux du croisement ciblé s’appliquent à sa naissance. Chaque croisement modifie aussi un biais de sortie, celui de la cible ou une sortie tirée au sort. Le décompte à la naissance compare les poids directs actifs juste avant et après leur perturbation aléatoire. Il exclut les échanges entre parents, les changements de structure, les biais et les corrections par rétropropagation.
+
+#### Références en 3D
+
+| Événement | Référence | Unité du tirage |
+|---|---:|---|
+| Déplacement | 70 % | Un neurone choisi au hasard, sur les trois axes |
+| Portée du lien | 35 % | Rang du troisième voisin d’un neurone |
+| Ajout d’un neurone | 32 % | Un tirage si le volume contient moins de 24 neurones après le retrait éventuel |
+| Retrait d’un neurone | 30 % | Un tirage si le volume contient plus de 8 neurones |
+| Nombre de cycles | 25 % | Un tirage par enfant, variation de ±1 entre 2 et 8 |
+| Seuil, mémoire, plasticité | 10 % chacun | Trois tirages distincts par neurone |
+| Poids latéral | 8 % | Un tirage par lien entrant depuis un voisin |
+| Poids de sortie | 5,5 % | Un tirage par lien vers une classe |
+| Poids ciblé | 30 % | Un tirage par poids vers la classe choisie |
+
+Chaque croisement 3D commence par le choix d’une classe. Le taux **Poids ciblé** s’applique aux poids vers cette classe et son biais varie systématiquement. Un croisement ciblé s’arrête là. Un croisement ordinaire applique aussi les dix autres taux selon les unités du tableau. Les règles de choix du parent qui fournit un neurone ou un poids restent communes à tous.
+
+Le panneau indique combien de tirages ont déclenché la mutation sélectionnée avant toute leçon. Un paramètre déjà à sa borne peut rester inchangé. Pour voir la moyenne des taux dans deux ou trois populations, choisissez une même architecture et au moins un mode héréditaire, puis **Validation et mutations**.
 
 #### Expérience sur MNIST à calcul égal
 
@@ -340,6 +381,8 @@ npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/spa
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/spatialComparison.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/spatialLearning.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/sixPopulations.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/spatialMutations.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/twelvePopulations.js
 npx --yes --package @playwright/cli playwright-cli close
 ```
 
