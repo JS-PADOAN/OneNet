@@ -18,18 +18,34 @@ Le menu **Thèmes** propose Terre cuite (par défaut), Jardin, Hibiscus, Cacao e
 
 ## Neuroévolution
 
-Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, chaque fondateur possède toutes les connexions directes des pixels de la grille vers les sorties, des poids aléatoires et aucun neurone caché. Le mode explore des graphes acycliques avec des liens directs et des branches de profondeurs différentes. Il ne charge aucun poids de référence et n’utilise aucun gradient pour entraîner les individus.
+Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, chaque fondateur possède toutes les connexions directes des pixels de la grille vers les sorties, des poids aléatoires et aucun neurone caché. Le mode explore des graphes acycliques avec des liens directs et des branches de profondeurs différentes. Il ne charge aucun poids de référence. **Darwin** est la stratégie initiale. Cliquez sur son nom près de la résolution pour choisir **Lamarck** ou **Baldwin**.
 
 - **+1**, **+10** et **+100** avancent dans le temps. La vitesse de lecture va de 0,5 à 50 générations par seconde, selon les performances du navigateur. La flèche de retour au début conserve l’historique.
 - **Population** affiche l’effectif, 12 par défaut. Cliquez sur ce nombre pour démarrer une expérience avec 4 à 64 individus par génération. L’effectif reste fixe jusqu’au prochain redémarrage. Le calcul et la mémoire nécessaires augmentent avec le nombre d’individus.
 - Sélectionnez une ligne de la **Population** pour mettre en pause et voir les scores, la prédiction, les activations et les gradients d’un individu. **Dessiner** permet d’essayer votre propre entrée. **Population** ramène au classement en conservant le dessin.
 - Sous **Population**, ouvrez **Reproduction**. Sélectionnez le dernier réseau puis cliquez sur **Tirer les parents** pour comparer sa probabilité à sa descendance réelle. Les numéros des enfants ouvrent leur réseau. Les flèches permettent de consulter les tirages déjà effectués. Dans **Moments clés**, « Champion issu du dernier classé » apparaît dès que le dernier d’une génération devient l’un des parents du champion suivant.
-- **Héritage** compare le poids de chaque connexion active aux poids des mêmes connexions chez les deux parents. La légende distingue les poids identiques à un seul parent, ceux communs aux deux et ceux nouveaux ou modifiés. Elle exclut les biais et les liens supprimés.
+- **Héritage** compare les poids de naissance aux poids transmissibles des parents, avant tout apprentissage de l’enfant. La légende distingue les poids identiques à un seul parent, ceux communs aux deux et ceux nouveaux ou modifiés. Elle exclut les biais et les liens supprimés.
 - Les numéros des parents ouvrent leur génération. **Revoir la lignée** remonte à un fondateur puis rejoue une branche jusqu’à l’individu choisi. À chaque fourche, on suit le parent le mieux classé. Les autres branches restent accessibles via les numéros des parents.
 - La **Chronologie** affiche la réussite du champion et la moyenne de la population sur les mêmes images de validation à chaque génération. Le curseur et les **Moments clés** ouvrent des instantanés exacts. La lecture suit par défaut le champion de chaque génération. Elle ne produit de nouveaux descendants qu’une fois le présent atteint.
-- Dans **Performances**, choisissez par exemple **8**. Chaque point mesure la part des 25 vrais 8 reconnus par le champion de cette génération. Le trait en pointillés indique sa réussite sur les 250 images. Faites glisser le curseur sur la courbe ou utilisez les flèches du clavier. Les dix miniatures partagent la même échelle de 0 à 100 %.
+- Dans **Performances**, choisissez par exemple **8**. Chaque point mesure la part des 25 vrais 8 reconnus par le champion de cette génération. La courbe verte en tirets indique sa réussite sur les 250 images. Avec apprentissage, les pointillés bruns montrent sa réussite sur les 8 à la naissance. Faites glisser le curseur sur la courbe ou utilisez les flèches du clavier. Les dix miniatures partagent la même échelle de 0 à 100 %.
 - La **Matrice de confusion** porte sur l’individu sélectionné dans la liste. Les courbes à côté restent celles des champions. La ligne 8 et la colonne 1 indiquent combien de 8 ont été lus comme des 1. Choisissez une case, puis une vignette pour ouvrir l’image dans le réseau et examiner sa prédiction. La diagonale regroupe les bonnes réponses.
-- Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. La reproduction à l’identique suppose le même effectif, la même graine, les mêmes réglages de reproduction et les mêmes corrections aux mêmes générations.
+- Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. La reproduction à l’identique suppose la même résolution, le même effectif, la même graine, les mêmes réglages d’apprentissage et de reproduction et les mêmes corrections aux mêmes générations.
+
+### Comment distinguer les progrès d’un individu et ceux de sa lignée ?
+
+| Stratégie | Avant l’examen de sélection | Poids transmis aux enfants et aux copies |
+|---|---|---|
+| Darwin | Aucun entraînement individuel | Poids de naissance |
+| Lamarck | Rétropropagation et mise à jour des poids | Poids après apprentissage |
+| Baldwin | Même apprentissage que Lamarck | Poids de naissance |
+
+Dans **Réseau**, choisissez un individu puis alternez **Avant** et **Après**. Le dessin reste fixe. Comparez les probabilités de sortie et les deux taux de validation du même individu. Le bouton **Rétropropagation** visualise les gradients sur l’image affichée sans lancer de mise à jour supplémentaire. Dans **Performances**, la matrice offre le même choix. Cliquez sur une erreur pour examiner l’image à l’étape choisie.
+
+Dès G0, les élèves des deux stratégies hybrides s’entraînent par défaut sur 4 lots de 32 images avec une descente de gradient stochastique (SGD) à 0,1. Dépliez **Apprentissage** pour régler le nombre de lots, leur taille, le taux, l’optimiseur (SGD ou Adam) et la proportion d’élèves. L’effectif des élèves est arrondi au plus proche, avec un minimum de un. Le tirage des élèves utilise une suite aléatoire indépendante de la reproduction. Une copie peut apprendre à son tour.
+
+Chaque génération réserve les images de sélection, puis puise les lots dans les exemples d’entraînement restants, par rotation des catégories. Les images peuvent resservir après épuisement d’une catégorie. À graine et génération égales, les élèves reçoivent les mêmes lots. Les dessins personnels restent dans la sélection. Aucun gradient d’entraînement ne provient de la validation ou du test.
+
+Le moteur calcule la dérivée de l’entropie croisée sur le graphe réel. Il remonte toutes les branches cachées et met à jour les biais et les poids présents, bornés entre −4 et 4. Un lien coupé reste coupé. Les moments d’Adam repartent de zéro à chaque naissance. La sélection utilise les résultats finaux. La diversité génétique porte sur les poids transmissibles.
 
 ### MNIST et résolution d’entrée
 
@@ -37,11 +53,11 @@ Dans **Neuroévolution**, choisissez **MNIST** ou sélectionnez ce jeu dans le m
 
 En neuroévolution, 25 dessins par chiffre sont réservés à la validation, soit 250 images fixes. Les 59 750 autres alimentent les examens successifs. Les fondateurs partent de poids aléatoires. Cliquez sur **28 × 28** pour régler la résolution d’une nouvelle expérience. Les côtés disponibles sont 4, 6, 8, 12, 14, 16, 20, 24 et 28 pixels dans MNIST, 4, 6 et 8 dans les jeux d’origine. Chaque valeur est une moyenne pondérée par la surface de recouvrement des pixels natifs.
 
-Le bouton éclair de la chronologie explique le coût de calcul. Par convention, un lien présent coûte une multiplication avec addition (**MAC**) par image, même si son signal est nul. À chaque génération, on additionne les liens de tous les individus, copies incluses, et on multiplie par le nombre d’images de sélection et de validation. Les coûts sont comptés dès G0. Le calcul exclut les biais, activations, mutations, prétraitements, affichages et tests indépendants. Ce modèle permet de comparer le travail théorique des réseaux. Mesurer des joules nécessiterait de connaître le matériel et sa consommation.
+Le bouton éclair de la chronologie explique le coût de calcul. Par convention, un lien présent coûte une multiplication avec addition (**MAC**) par image, même si son signal est nul. Chaque individu, copies incluses, paie les propagations de sélection et de validation finale. Les élèves paient en plus la validation de naissance et l’apprentissage détaillé ci-dessous. Les coûts sont comptés dès G0. Le calcul exclut les biais, activations, mutations, prétraitements, affichages et tests indépendants. Ce modèle permet de comparer le travail théorique des réseaux. Mesurer des joules nécessiterait de connaître le matériel et sa consommation.
 
 Dans le panneau de l’éclair ou sous les résultats du comparateur, **Simuler le coût énergétique** convertit les MAC en joules sous une hypothèse modifiable. La valeur initiale de 1 J par milliard de MAC illustre le calcul sur une machine fictive. Multipliez le nombre de MAC par cette valeur et divisez par un milliard. Le tableau distingue le coût de la population depuis G0 et celui du réseau choisi pour un million de prédictions. Modifier cette hypothèse ne change ni les scores ni la reproduction.
 
-Pour les grandes grilles, le moteur conserve les scores et les lignées de toutes les générations et archive régulièrement des génomes complets. Les génomes intermédiaires sont reconstruits à la demande à partir des tirages génétiques d’origine sans réévaluer les images ni réutiliser les réglages actuels.
+Pour les grandes grilles, le moteur conserve les scores et les lignées de toutes les générations et archive régulièrement des génomes complets. Pour retrouver les poids intermédiaires, il rejoue les tirages génétiques et les lots d’origine sans recalculer les scores. La consultation du passé ne consomme aucun crédit de l’expérience.
 
 ### Lire la diversité génétique
 
@@ -52,6 +68,33 @@ La ligne en pointillés de la **Chronologie** indique la proportion moyenne de *
 
 Les fondateurs ont des poids aléatoires très différents et aucune différence de neurones cachés. Quand une lignée se répand, la diversité des poids peut diminuer pendant que la validation du champion augmente. Ces mesures décrivent la population et n’interviennent jamais dans la sélection.
 
+### Comparer les stratégies à budget de calcul égal
+
+Dans **Chronologie → Comparer les populations**, cliquez sur **Comparer les 3 stratégies**, puis **Comparer**. Le raccourci reprend la grille et l’effectif de la chronologie. Il applique le même budget par population et par graine dès G0. Le curseur permet de réduire le plafond affiché. Les courbes utilisent la dernière génération complète qui tient dans cette enveloppe pour chaque essai.
+
+**Avant** et **Après** suivent le même champion, désigné à l’issue de l’examen. Une baisse reste visible. Le gain est calculé avant arrondi. Pour étudier l’ensemble des individus, choisissez **Population · moyenne**. Les autres options isolent un chiffre du champion, une graine ou la diversité des poids transmissibles. Pour Darwin ou un individu sans apprentissage, les deux mesures sont identiques et la validation n’est comptée qu’une fois.
+
+Voici les résultats sur MNIST en 16 × 16 pour 12 individus, 1 000 MMAC par population et par graine, les graines 42, 43 et 44, les réglages initiaux et aucune correction. Les taux portent sur 250 dessins de validation. Les coûts sont les moyennes par essai.
+
+| Stratégie | Génération | Avant | Après | Total (MMAC) | Dont rétropropagation (MMAC) |
+|---|---:|---:|---:|---:|---:|
+| Darwin | G34 à G35 | 31,9 % | 31,9 % | 986,60 | 0 |
+| Lamarck | G22 | 76,9 % | 77,2 % | 994,67 | 91,06 |
+| Baldwin | G21 à G22 | 28,7 % | 36,1 % | 983,42 | 90,10 |
+
+Dans cet essai, le champion de Lamarck naît avec une grande partie des acquis des générations précédentes. Chez Baldwin, le gain au cours de la dernière vie est plus important. Ces résultats dépendent du budget, des données et des réglages.
+
+#### Que paie chaque élève ?
+
+Le panneau **Décomposer le budget de calcul** utilise les conventions suivantes. Soit `L` le nombre de connexions présentes, `H` celles dont la source est un neurone caché, `V` le nombre d’images de validation, `S` celui des images de sélection et `B` le nombre d’images d’un lot.
+
+- Chaque individu paie `(S + V) × L` pour les examens finaux.
+- Pour chaque élève, on ajoute `V × L` pour la validation de naissance.
+- Par lot et par élève, on ajoute `B × L` pour la propagation et `B × (L + H)` pour la rétropropagation. On accumule le gradient de chaque poids et on renvoie l’erreur aux neurones cachés. Les pixels restent fixes.
+- Chaque mise à jour ajoute `L` avec SGD ou `3 × L` avec Adam, qui actualise deux moyennes avant de corriger les poids. Le modèle compte les MAC des liens. Les opérations scalaires telles que les divisions et les racines carrées en sont exclues.
+
+À la naissance, un réseau MNIST en 16 × 16 possède 2 560 liens directs et aucun lien issu d’un neurone caché. Douze fondateurs coûtent 27,34 MMAC avec Darwin. Avec quatre lots de 32 images pour tous les individus et SGD, la première génération coûte 43,01 MMAC. Le comparateur refuse tout plafond insuffisant pour examiner les fondateurs des trois populations.
+
 ### Comparer deux ou trois populations
 
 Sélectionnez **MNIST**, puis **Chronologie → Comparer les populations**. Gardez le même effectif pour isoler l’effet de la résolution. Cliquez sur **Comparer**. Chaque population part de zéro pour chaque graine, sans changer l’expérience principale. À graine et génération égales, les images de sélection et les déformations sont identiques avant réduction. La validation porte sur les mêmes 250 dessins. Le champion est le premier au score de sélection.
@@ -60,7 +103,7 @@ Sélectionnez **MNIST**, puis **Chronologie → Comparer les populations**. Gard
 2. **Génération** compare les champions après autant de générations. La courbe s’arrête à la dernière génération atteinte par tous les essais. Comparez la validation globale ou par chiffre à la diversité des poids ou des neurones cachés.
 3. **Évaluations** aligne le nombre de réseaux évalués par essai, fondateurs et copies compris. Avec 1 200 évaluations, 12 individus atteignent G99 et 24 atteignent G49. Le curseur ne propose que les multiples communs exacts aux effectifs. Le coût de ces évaluations varie avec les réseaux.
 
-Voici un essai MNIST à 1 000 MMAC par population et par graine, avec 12 individus, les graines 42, 43 et 44, la reproduction par défaut et aucune correction. Les coûts et les taux de validation sont des moyennes sur ces trois essais.
+Voici un essai MNIST avec Darwin à 1 000 MMAC par population et par graine, avec 12 individus, les graines 42, 43 et 44, la reproduction par défaut et aucune correction. Les coûts et les taux de validation sont des moyennes sur ces trois essais.
 
 | Grille | Dernière génération | Calcul utilisé | Validation du champion | MAC par prédiction |
 |---|---:|---:|---:|---:|
@@ -150,7 +193,7 @@ Les deux jeux synthétiques sont générés par [train.py](train.py) avec variat
 - [src/evolution.mjs](src/evolution.mjs) implémente la génétique et l’évaluation des graphes. [src/exams.mjs](src/exams.mjs) prépare les examens. [src/timeline.mjs](src/timeline.mjs) pilote le classement, la généalogie et la lecture. [src/performance.mjs](src/performance.mjs) affiche les courbes et la matrice.
 - [src/selection.mjs](src/selection.mjs) calcule les probabilités et tire les deux parents. [src/reproduction.mjs](src/reproduction.mjs) compare les probabilités aux enfants et aux copies enregistrés dans la chronologie.
 - [src/trials.mjs](src/trials.mjs) exécute les essais et aligne les budgets. [src/comparison.mjs](src/comparison.mjs) pilote le comparateur.
-- [src/network.mjs](src/network.mjs) contient le calcul numérique, les gradients et Adam.
+- [src/learning.mjs](src/learning.mjs) gère les lots, la rétropropagation et le coût de l’apprentissage des graphes évolutifs. [src/network.mjs](src/network.mjs) contient le calcul numérique des réseaux denses du cours.
 - [src/diagram.mjs](src/diagram.mjs), [src/drawing.mjs](src/drawing.mjs) et [src/replay.mjs](src/replay.mjs) gèrent le réseau, le dessin et la relecture.
 - [src/app.mjs](src/app.mjs) coordonne les sessions, les contrôles et les mises à jour.
 - [data/models.json](data/models.json) conserve les données et les références. [build.py](build.py) les intègre avec les sources dans **Digits.html**. Modifiez les sources puis reconstruisez le fichier autonome.
@@ -160,7 +203,7 @@ Pour reconstruire uniquement l’interface, la bibliothèque standard de Python 
 ```bash
 python3 build.py
 node test.cjs
-node --test tests/evolution.mjs tests/mnist.mjs
+node --test tests/evolution.mjs tests/mnist.mjs tests/learning.mjs
 ```
 
 Les tests Node vérifient les données, les prédictions, les gradients par différences finies, l’entraînement et la normalisation des tracés. Ils comparent aussi les probabilités de reproduction aux fréquences observées sur 20 000 tirages de générations et contrôlent les généalogies. Ils écrivent les 360 vecteurs de probabilités des chiffres dans `pred.json`.
@@ -174,7 +217,7 @@ python -m pip install -r requirements.txt
 python train.py
 python train.py --mnist
 node test.cjs
-node --test tests/evolution.mjs tests/mnist.mjs
+node --test tests/evolution.mjs tests/mnist.mjs tests/learning.mjs
 ```
 
 Pour tester les interactions dans Chrome, lancez `python3 -m http.server 8726 --bind 127.0.0.1` puis, dans un autre terminal à la racine du dépôt, avec Node.js et npm :
@@ -190,6 +233,8 @@ npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/pop
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/mnist.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/comparison.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/energy.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/learning.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/strategies.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/performance.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/corrections.js
 npx --yes --package @playwright/cli playwright-cli close

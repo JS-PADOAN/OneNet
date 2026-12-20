@@ -60,7 +60,7 @@
 @media (min-width: 700px) {
   #populationLab #trialGroups { margin: 10px 0 }
   #populationLab > p { margin-block: 6px }
-  #populationLab #trialInsights { margin-bottom: 0 }
+  #populationLab #trialInsight { margin-bottom: 0 }
   #populationLab #trialPlots canvas { height: clamp(112px, 15vh, 154px) }
   #populationLab #trialTools { padding-block: 8px }
   #populationLab #trialProgress { margin: 8px 0 }
