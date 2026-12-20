@@ -602,5 +602,14 @@
         ]
       ]
     }
+  },
+  "classic_vs_cascade8": {
+    "classic_saving_percent": 11.877622325203308,
+    "interval_95": [
+      7.2815953307288295,
+      13.91322990503873
+    ],
+    "wins": 25,
+    "rounds": 30
   }
 }

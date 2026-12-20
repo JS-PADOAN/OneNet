@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 
 from benchmark import summarize
-from early_benchmark import classifiers
+from early_benchmark import classifiers, paired_gain
 from runtime import HERE, Model, compile_runtime, load, reference, split
 
 
@@ -87,6 +87,13 @@ class InferenceTest(unittest.TestCase):
         self.assertEqual(self.model.macs, [3520, 6656, 8768, 150336, 150336])
         self.assertEqual(summarize(self.model, *self.val)["correct"], 250)
         self.assertEqual(summarize(self.model, *self.dev)["correct"], 2723)
+
+    def test_paired_energy_comparison(self):
+        samples = {"classic": [[1., .3], [2., .3]] * 3, "cascade8": [[2., .1], [4., .1]] * 3}
+        self.assertEqual(paired_gain(samples), dict(classic_saving_percent=50.,
+                         interval_95=[50., 50.], wins=6, rounds=6))
+        samples["classic"][0][0] = 0
+        self.assertIsNone(paired_gain(samples))
 
     def test_routing(self):
         x = np.concatenate((self.val[0], self.dev[0]))
