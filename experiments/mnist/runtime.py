@@ -1,0 +1,134 @@
+"""Native CPU evaluation of the OneNet reference or a frozen MNIST cascade."""
+import ctypes as ct
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+DATA = HERE.parents[1] / "data"
+MODES = ("full", "avg", "max", "0", "1", "2", "3")
+
+
+def split():
+    with np.load(DATA / "mnist.npz") as data:
+        x, y = data["x_train"], data["y_train"]
+    # Same 25 first occurrences per class as src/lessons.mjs::courseSplit.
+    valid = np.sort(np.concatenate([np.flatnonzero(y == k)[:25] for k in range(10)]))
+    pool = np.setdiff1d(np.arange(len(y)), valid)
+    return [(x[i], y[i]) for i in (pool[:-2750], pool[-2750:], valid)]
+
+
+def reference():
+    weights = json.loads((DATA / "mnist-model.json").read_text())["weights"]
+    return [dict(side=28, mode="full", threshold=0, layers=[
+        (0, 0, 0, w, b) for w, b in zip(weights[::2], weights[1::2])
+    ])]
+
+
+def save(stages, path):
+    config, arrays = [], {}
+    for i, stage in enumerate(stages):
+        desc = dict(stage, layers=[])
+        for j, (stride, pad, pool, w, b) in enumerate(stage["layers"]):
+            desc["layers"].append([stride, pad, pool])
+            arrays[f"w{i}_{j}"] = np.asarray(w, np.float32)
+            arrays[f"b{i}_{j}"] = np.asarray(b, np.float32)
+        config.append(desc)
+    np.savez_compressed(path, config=json.dumps(config), **arrays)
+
+
+def load(path):
+    with np.load(path, allow_pickle=False) as data:
+        stages = json.loads(data["config"].item())
+        for i, stage in enumerate(stages):
+            stage["layers"] = [
+                (*opts, data[f"w{i}_{j}"], data[f"b{i}_{j}"])
+                for j, opts in enumerate(stage["layers"])
+            ]
+    return stages
+
+
+class Layer(ct.Structure):
+    _fields_ = [(k, ct.c_int) for k in ("inputs", "outputs", "stride", "pad", "pool")] + [
+        ("weights", ct.c_void_p), ("bias", ct.c_void_p)]
+
+
+class Stage(ct.Structure):
+    _fields_ = [("side", ct.c_int), ("mode", ct.c_int), ("count", ct.c_int),
+                ("threshold", ct.c_float), ("layers", ct.POINTER(Layer))]
+
+
+def compile_runtime():
+    mac = sys.platform == "darwin"
+    flags = ["-dynamiclib", "-mcpu=native"] if mac else ["-shared", "-fPIC", "-march=native"]
+    with tempfile.TemporaryDirectory() as temp:
+        target = Path(temp) / "libinfer.so"
+        subprocess.run(["c++", "-std=c++17", "-O3", "-ffast-math", *flags,
+                        str(HERE / "infer.cpp"), "-o", str(target)], check=True)
+        fn = ct.CDLL(str(target)).run
+        fn.argtypes = [ct.POINTER(Stage), ct.c_int, ct.c_void_p, ct.c_int, ct.c_int,
+                       ct.c_void_p, ct.c_void_p, ct.c_void_p]
+        fn.restype = ct.c_int
+    return fn
+
+
+class Model:
+    def __init__(self, fn, stages):
+        if not 1 <= len(stages) <= 255:
+            raise ValueError("Invalid stage count")
+        self.fn = fn
+        self.stages = (Stage * len(stages))()
+        self.macs, self.buffers = [], []
+        for i, stage in enumerate(stages):
+            side = stage["side"]
+            mode = MODES.index(stage["mode"])
+            if not isinstance(side, int) or not 1 <= side <= (14 if mode else 28):
+                raise ValueError("Invalid input shape")
+            layers = (Layer * len(stage["layers"]))()
+            self.stages[i] = Stage(side, mode, len(layers), stage["threshold"], layers)
+            channels, pixels, macs = 1, side * side, 0
+            for j, (stride, pad, pool, w, b) in enumerate(stage["layers"]):
+                w, b = [np.ascontiguousarray(v, dtype=np.float32) for v in (w, b)]
+                self.buffers.extend((w, b))
+                if stride not in (0, 1, 2) or pad not in (0, 1) or pool not in (0, 1):
+                    raise ValueError("Invalid kernel")
+                if stride:
+                    if not side:
+                        raise ValueError("Convolution after dense layer")
+                    shape = (3, 3, channels, b.size)
+                    side = (side + 2 * pad - 3) // stride + 1
+                    pixels = side * side
+                    if side < (2 if pool else 1):
+                        raise ValueError("Invalid filter size")
+                else:
+                    channels *= pixels
+                    pixels, side = 1, 0
+                    shape = (channels, b.size)
+                if (w.shape != shape or b.ndim != 1 or b.size * pixels > 16384
+                        or not np.isfinite(w).all() or not np.isfinite(b).all()):
+                    raise ValueError("Invalid parameters")
+                macs += pixels * w.size
+                layers[j] = Layer(channels, b.size, stride, pad, pool, w.ctypes.data, b.ctypes.data)
+                channels = b.size
+                if stride and pool:
+                    side //= 2
+                    pixels = side * side
+            if side or channels != 10:
+                raise ValueError("Expected ten logits")
+            self.macs.append(macs)
+
+    def evaluate(self, images, repeats=1):
+        x = np.ascontiguousarray(images, dtype=np.uint8)
+        if not 0 < len(x) < 2**21 or x.shape[1:] != (28, 28) or not 0 < repeats < 2**31:
+            raise ValueError("Expected MNIST images and positive repetitions")
+        labels, exits = np.empty(len(x), np.uint8), np.empty(len(x), np.uint8)
+        stats = np.empty(2, np.float64)
+        status = self.fn(self.stages, len(self.stages), x.ctypes.data, len(x), repeats,
+                         labels.ctypes.data, exits.ctypes.data, stats.ctypes.data)
+        if status:
+            raise ValueError("Unsupported channel count")
+        return labels, exits, stats
