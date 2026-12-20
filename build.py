@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 MODULES = ("network", "images", "themes", "diagram", "drawing", "replay", "lessons", "course", "exams",
            "selection", "learning", "evolution", "performance", "corrections", "reproduction", "trials",
-           "comparison", "energy", "timeline", "app")
+           "learningControls", "comparison", "energy", "timeline", "app")
 
 
 def mnist_bundle():
@@ -33,7 +33,7 @@ def mnist_bundle():
 def build():
     template = (ROOT / "viewer.html").read_text(encoding="utf-8")
     css = "\n".join((ROOT / f"src/{name}.css").read_text(encoding="utf-8")
-                    for name in ("style", "course", "timeline", "performance", "reproduction", "comparison"))
+                    for name in ("style", "course", "timeline", "performance", "reproduction", "comparison", "learning"))
     models = (ROOT / "data/models.json").read_text(encoding="utf-8")
     json.loads(models)
     mnist_model = (ROOT / "data/mnist-model.json").read_text(encoding="utf-8")

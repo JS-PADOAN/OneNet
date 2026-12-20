@@ -1,0 +1,49 @@
+import { DEFAULT_LESSON, STRATEGIES } from './learning.mjs'
+import { points } from './performance.mjs'
+
+export const strategyNotes = {
+  darwin: 'Les individus sont évalués avec leurs poids de naissance. Seules la reproduction et les mutations font évoluer le réseau.',
+  lamarck: 'Les individus apprennent avant la sélection. Ils transmettent leurs poids corrigés à leurs descendants.',
+  baldwin: 'Les individus apprennent avant la sélection. Ils transmettent leurs poids de naissance et chaque enfant doit réapprendre.'
+}
+
+export function strategyOptions(select) {
+  select.replaceChildren(...Object.entries(STRATEGIES).map(([id, name]) => new Option(name, id)))
+}
+
+export function gainText(before, after) {
+  const d = after - before, abs = Math.abs(d)
+  if (abs < 1e-12) return '0,0 pt'
+  const value = abs < .0005 ? '< 0,1' : points(abs)
+  return (d < 0 ? '−' : '+') + value + (abs >= .02 ? ' pts' : ' pt')
+}
+
+export function lessonControls(get, id) {
+  const box = get(id)
+  box.append(get('lessonTemplate').content.cloneNode(true))
+  const fields = Array.from(box.querySelectorAll('input, select'))
+  const read = () => Object.fromEntries(fields.map(f => [f.name, f.name === 'optimizer' ? f.value :
+    f.validity.valid && f.value ? +f.value : DEFAULT_LESSON[f.name]]))
+  function describe() {
+    const { steps, batch, optimizer, share } = read()
+    box.querySelector('summary').textContent = 'Apprentissage · ' + steps + ' × ' + batch + ' images · ' +
+      (optimizer === 'adam' ? 'Adam' : 'SGD') + ' · ' + share + ' %'
+  }
+  box.oninput = e => {
+    if (e.target.name === 'optimizer') box.querySelector('[name=rate]').value = e.target.value === 'adam' ? .01 : .1
+    describe()
+  }
+  box.addEventListener('invalid', () => { box.open = true }, true)
+  return {
+    read,
+    set(plan) {
+      fields.forEach(f => { f.value = plan[f.name] })
+      box.open = false
+      describe()
+    },
+    show(visible, disabled = false) {
+      box.hidden = !visible
+      fields.forEach(f => { f.disabled = !visible || disabled })
+    }
+  }
+}

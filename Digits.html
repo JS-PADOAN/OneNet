@@ -1293,6 +1293,46 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   .trialValues span::before { width: 12px }
   #populationLab h2 svg { display: none }
 }
+
+#strategyButton { font-size: 12px; font-weight: 580; gap: 3px; white-space: nowrap; padding: 4px 6px;
+  color: var(--secondary); border-radius: 6px; background: color-mix(in srgb, currentColor 9%, transparent) }
+#strategyButton:hover { text-decoration: underline }
+#strategyButton svg { width: 13px; height: 13px; color: currentColor }
+#learningStage { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; font-size: 12px; margin-top: 5px; color: var(--soft) }
+#learningStage .switch button { padding: 4px 8px; white-space: nowrap }
+#learningStage b { font-weight: 600 }
+#learningGain { color: var(--secondary); font-weight: 600 }
+#learningGain.loss { color: var(--accent) }
+#trackedBefore::before, #beforeHigh::before { height: 0; background: none; border-top: 2px dotted var(--dim) }
+.matrix-stage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; margin: 6px 0 16px }
+#confusion .matrix-stage p { margin: 0 }
+#matrixPhase { font-size: 12px; padding: 5px 7px; background: var(--panel) }
+#resetEvo { max-width: 530px; max-height: 94dvh }
+#resetEvo > p { font-size: 13px }
+#resetEvo .actions { margin-top: 12px }
+#runStrategy { width: 132px }
+#seedForm > label { margin-block: 10px; font-size: 14px }
+#seedForm p { font-size: 13px }
+#seedForm #strategyHint { color: var(--secondary) }
+#seedForm #gridPreview { margin-top: -5px }
+#learningCosts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; font-size: 13px; padding: 12px; background: var(--bg); border-radius: 8px }
+#learningCosts dd { color: var(--secondary); font-weight: 580 }
+.lessonSettings, #populationLab .lessonSettings { padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); margin: 12px 0; border-radius: 9px }
+.lessonSettings summary { cursor: pointer; color: var(--secondary); font-weight: 550; font-size: 13px }
+.lessonFields { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); margin: 12px 0 }
+#seedForm .lessonFields label, #trialForm .lessonFields label { font-size: 12px; font-weight: 550; margin: 0; display: block; min-width: 0 }
+#seedForm .lessonFields :is(input, select), #trialForm .lessonFields :is(input, select) { margin-top: 4px; display: block; width: 100%; padding: 5px; height: 33px; font-size: 14px; background: var(--panel) }
+@media (max-width: 570px) {
+  #strategyButton { font-size: 11px }
+  #learningStage { gap: 6px }
+  #learningStage > span { width: 100% }
+  #learningStage .switch { width: auto }
+  #learningStage .switch button { padding: 4px; font-size: 10px }
+  #learningStage strong { font-size: 11px }
+  #runStrategy { width: 45% }
+  .lessonFields { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  #learningCosts { font-size: 11px; padding: 6px }
+}
 </style>
 </head>
 <body>
@@ -1381,6 +1421,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
           <select id="dataset" aria-label="Jeu de données"></select>
         </label>
           <button class="evo-only" id="gridButton" aria-haspopup="dialog" title="Changer la résolution d’entrée"><span id="activeGrid"></span><svg><use href="#down"/></svg></button>
+          <button class="evo-only" id="strategyButton" aria-haspopup="dialog" title="Choisir la stratégie d’évolution"><span id="activeStrategy"></span><svg><use href="#down"/></svg></button>
           <button class="evo-only" id="openMnist" title="Ouvrir les 70 000 chiffres de MNIST">MNIST<svg><use href="#arrow"/></svg></button>
         </h1>
         <small id="dataError" role="alert" hidden>Chargement impossible. Ouvre le fichier complet dans un navigateur récent.</small>
@@ -1470,6 +1511,14 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
           <button id="fitness" title="Comprendre le score de sélection" aria-haspopup="dialog"><span id="scoreValue"></span><svg><use href="#help"/></svg></button>
           <span id="validation"></span><span id="geneCount"></span>
         </div>
+        <div id="learningStage" class="evo-only" hidden>
+          <span>Validation</span>
+          <div class="switch" role="group" aria-label="Poids du réseau à inspecter">
+            <button id="atBirth" aria-pressed="false">Avant <b></b></button>
+            <button id="afterLesson" aria-pressed="true">Après <b></b></button>
+          </div>
+          <strong id="learningGain"></strong>
+        </div>
         <div id="plot">
           <canvas id="net" tabindex="0" aria-label="Réseau neuronal. Utilisez les flèches pour inspecter les neurones."></canvas>
           <output id="focus" hidden></output>
@@ -1514,7 +1563,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         <p>Choisis une courbe pour suivre les champions sur les mêmes 25 images par catégorie.</p>
         <div id="classCards" role="group" aria-label="Catégorie à suivre"></div>
         <div id="detailHeading" class="curve-key">
-          <span id="trackedClass"></span><span id="trackedAverage"></span>
+          <span id="trackedBefore" hidden></span><span id="trackedClass"></span><span id="trackedAverage"></span>
         </div>
         <canvas id="classCurve" role="slider" aria-label="Génération sur la courbe de validation" aria-valuemin="0" tabindex="0"></canvas>
         <small id="trackingHint"></small>
@@ -1524,7 +1573,12 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
           <h2><svg><use href="#weightIcon"/></svg>Matrice de confusion</h2>
           <select id="matrixMember" aria-label="Individu à examiner"></select>
         </div>
-        <p id="matrixSummary"></p>
+        <div class="matrix-stage">
+          <p id="matrixSummary"></p>
+          <select id="matrixPhase" aria-label="Étape de la matrice" hidden>
+            <option value="birth">Avant apprentissage</option><option value="after">Après apprentissage</option>
+          </select>
+        </div>
         <div class="matrix-key"><span>Attendu ↓</span><span>Prédiction du réseau →</span><span>Réussite</span></div>
         <table id="confusionMatrix" aria-label="Images de validation, catégorie attendue en ligne et prédiction en colonne"></table>
         <div class="pair-detail">
@@ -1554,7 +1608,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
           <select id="moments" aria-label="Moments clés"></select>
         </div>
         <div class="curve-key">
-          <span id="high"></span><span id="average" title="Validation moyenne des individus"></span>
+          <span id="beforeHigh" hidden></span><span id="high"></span><span id="average" title="Validation moyenne des individus"></span>
           <button id="diversity" aria-haspopup="dialog" title="Comment mesure-t-on la diversité génétique ?"><span id="diversityValue"></span><svg><use href="#help"/></svg></button>
           <button id="energy" aria-haspopup="dialog" title="Voir le coût de calcul"><svg><use href="#bolt"/></svg><b id="totalCost"></b></button>
         </div>
@@ -1798,20 +1852,42 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
       <dt>Depuis la génération 0</dt><dd id="cumulativeCost"></dd>
     </dl>
     <p id="energyFormula"></p>
+    <dl id="learningCosts" hidden>
+      <dt>Examen et validation finale</dt><dd id="evalCost"></dd>
+      <dt>Validation avant apprentissage</dt><dd id="baselineCost"></dd>
+      <dt>Propagation des lots</dt><dd id="practiceCost"></dd>
+      <dt>Rétropropagation</dt><dd id="backpropCost"></dd>
+      <dt>Mise à jour des poids</dt><dd id="updateCost"></dd>
+    </dl>
+    <p id="costLesson" hidden></p>
     <p>Ce coût théorique donne un indice de l’effort énergétique. On compte chaque lien présent une fois par image, même si le signal est nul. Le calcul exclut les biais, les activations, les mutations, la préparation des images et l’affichage. La consommation réelle en joules dépend de la machine.</p>
     <details class="energyModel" id="individualEnergy"></details>
   </dialog>
+  <template id="lessonTemplate">
+    <summary></summary>
+    <div class="lessonFields">
+      <label>Lots par vie<input name="steps" type="number" min="1" max="32" required></label>
+      <label>Images par lot<input name="batch" type="number" min="1" max="128" required></label>
+      <label>Optimiseur<select name="optimizer"><option value="sgd">SGD</option><option value="adam">Adam</option></select></label>
+      <label>Taux d’apprentissage<input name="rate" type="number" min="0.0001" max="1" step="any" required></label>
+      <label>Élèves (%)<input name="share" type="number" min="1" max="100" required></label>
+    </div>
+    <small>Chaque lot entraîne une correction des poids. Le taux en règle l’ampleur. Les élèves sont tirés au sort à chaque génération, au moins un par population hybride. Les deux stratégies utilisent les mêmes lots, séparés de l’examen du jour et de la validation.</small>
+  </template>
   <dialog id="resetEvo" aria-labelledby="newTitle">
     <h2 id="newTitle">Nouvelle expérience</h2>
     <p id="resetInfo"></p>
     <form method="dialog" id="seedForm">
+      <label>Stratégie <select id="runStrategy"></select></label>
+      <small id="strategyHint"></small>
+      <details class="lessonSettings" id="runLesson" hidden></details>
       <label>Individus par génération <input type="number" id="populationSize" step="1" required aria-describedby="sizeHint"></label>
-      <small id="sizeHint">De 4 à 64, pour toute l’expérience. Doubler la population double le nombre de réseaux à évaluer et à garder en mémoire.</small>
+      <small id="sizeHint">De 4 à 64 individus, pour toute l’expérience.</small>
       <label>Résolution d’entrée <select id="inputSide"></select></label>
       <div id="gridPreview"><canvas id="gridExample" aria-label="Image vue par le réseau"></canvas><div><strong id="gridInputs"></strong><small id="gridCost"></small></div></div>
       <button id="compareFromReset" type="button" class="quiet" aria-haspopup="dialog">Comparer sans redémarrer<svg><use href="#arrow"/></svg></button>
       <label>Graine aléatoire <input type="number" id="evoSeed" min="0" max="4294967295" required></label>
-      <p>Garde la même graine pour retrouver les mêmes examens avec les mêmes corrections. Tes dessins seront utilisés dès la génération 0. La reproduction reviendra aux réglages par défaut.</p>
+      <p>À graine et corrections identiques, les examens restent les mêmes. Tes dessins sont repris dès G0. La reproduction revient aux réglages par défaut.</p>
       <div class="actions"><button type="button" class="btn" id="cancelReset" autofocus>Annuler</button>
       <button class="btn primary" id="resetRun">Repartir de zéro</button></div>
     </form>
@@ -4319,6 +4395,10 @@ function drawHistory(canvas, tip, index, colors, series, detail = true, tick = k
 function validationCurve(canvas, history, index, label, colors, detail, selected) {
   const series = [[i => history[i].members[0].recall[label], selected ? colors.accent : colors.secondary, false]]
   if (detail) series.unshift([i => history[i].members[0].validation, colors.secondary, true])
+  if (detail && history[0].costs.forward) series.unshift([i => {
+    const m = history[i].members[0]
+    return (m.before ?? m).recall[label]
+  }, colors.dim, [3, 3]])
   drawHistory(canvas, history.length - 1, index, colors, series, detail)
 }
 
@@ -4331,6 +4411,11 @@ class PerformanceView {
     get('performanceView').onclick = () => this.toggle(true)
     get('networkView').onclick = () => this.toggle(false)
     get('matrixMember').onchange = e => timeline.seek(timeline.view.index, +e.target.value)
+    get('matrixPhase').onchange = e => {
+      timeline.stop()
+      timeline.view.phase = e.target.value
+      this.refresh()
+    }
     const chart = get('classCurve')
     const scrub = e => timeline.seek(curveIndex(chart, e.clientX, timeline.tip), 0)
     chart.onpointerdown = e => {
@@ -4412,7 +4497,11 @@ class PerformanceView {
   refresh() {
     const { get, timeline } = this
     if (get('performanceBoard').hidden) return
-    const { view, generation, member } = timeline
+    const { view, generation } = timeline
+    const hybrid = !!view.run.practiceCount
+    const member = view.phase === 'birth' ? timeline.member.before ?? timeline.member : timeline.member
+    get('matrixPhase').hidden = !hybrid
+    get('matrixPhase').value = view.phase
     const { classes } = timeline.dataset
     const champion = generation.members[0]
     view.tracked ??= champion.recall.indexOf(Math.min(...champion.recall))
@@ -4430,9 +4519,11 @@ class PerformanceView {
     const sampleSize = view.run.validation.images.length
     const perClass = sampleSize / n
     get('trackingChampion').textContent = 'Champion #' + champion.id + ' · G' + view.index
-    get('trackedClass').textContent = classes[label] + ' · ' + Math.round(champion.recall[label] * perClass) +
+    get('trackedBefore').hidden = !hybrid
+    get('trackedBefore').textContent = classes[label] + ' avant · ' + classPercent((champion.before ?? champion).recall[label])
+    get('trackedClass').textContent = classes[label] + (hybrid ? ' après' : '') + ' · ' + Math.round(champion.recall[label] * perClass) +
       ' / ' + perClass + ' · ' + classPercent(champion.recall[label])
-    get('trackedAverage').textContent = 'Ensemble · ' + rateText(champion.validation)
+    get('trackedAverage').textContent = (hybrid ? 'Ensemble après · ' : 'Ensemble · ') + rateText(champion.validation)
     get('trackingHint').textContent = timeline.tip
       ? 'Glisse sur la courbe pour revoir une génération. Les flèches du clavier avancent d’un pas.'
       : 'Lance l’évolution avec « Faire évoluer » ou avance de 10 générations pour voir les premières courbes.'
@@ -4466,7 +4557,7 @@ class PerformanceView {
       })
     })
     if (this.lastMember !== member || this.lastLabel !== label || this.lastPrediction !== this.predicted) {
-      this.examples(member, label, this.predicted)
+      this.examples(label, this.predicted)
       this.lastMember = member
       this.lastLabel = label
       this.lastPrediction = this.predicted
@@ -4474,9 +4565,9 @@ class PerformanceView {
     this.draw()
   }
 
-  examples(member, label, predicted) {
+  examples(label, predicted) {
     const { get, timeline } = this, { classes } = timeline.dataset
-    const matches = matchingInputs(member, timeline.view.run.validation, label, predicted)
+    const matches = matchingInputs(timeline.member, timeline.view.run.validation, label, predicted, timeline.view.phase)
     const count = matches.length
     get('pairCount').textContent = classes[label] + ' → ' + classes[predicted] + ' · ' +
       countText(count, label === predicted ? 'réussite' : 'erreur', label === predicted ? 'réussites' : 'erreurs')
@@ -4951,6 +5042,54 @@ class PopulationTrial {
   }
 }
 
+// learningControls.mjs
+const strategyNotes = {
+  darwin: 'Les individus sont évalués avec leurs poids de naissance. Seules la reproduction et les mutations font évoluer le réseau.',
+  lamarck: 'Les individus apprennent avant la sélection. Ils transmettent leurs poids corrigés à leurs descendants.',
+  baldwin: 'Les individus apprennent avant la sélection. Ils transmettent leurs poids de naissance et chaque enfant doit réapprendre.'
+}
+
+function strategyOptions(select) {
+  select.replaceChildren(...Object.entries(STRATEGIES).map(([id, name]) => new Option(name, id)))
+}
+
+function gainText(before, after) {
+  const d = after - before, abs = Math.abs(d)
+  if (abs < 1e-12) return '0,0 pt'
+  const value = abs < .0005 ? '< 0,1' : points(abs)
+  return (d < 0 ? '−' : '+') + value + (abs >= .02 ? ' pts' : ' pt')
+}
+
+function lessonControls(get, id) {
+  const box = get(id)
+  box.append(get('lessonTemplate').content.cloneNode(true))
+  const fields = Array.from(box.querySelectorAll('input, select'))
+  const read = () => Object.fromEntries(fields.map(f => [f.name, f.name === 'optimizer' ? f.value :
+    f.validity.valid && f.value ? +f.value : DEFAULT_LESSON[f.name]]))
+  function describe() {
+    const { steps, batch, optimizer, share } = read()
+    box.querySelector('summary').textContent = 'Apprentissage · ' + steps + ' × ' + batch + ' images · ' +
+      (optimizer === 'adam' ? 'Adam' : 'SGD') + ' · ' + share + ' %'
+  }
+  box.oninput = e => {
+    if (e.target.name === 'optimizer') box.querySelector('[name=rate]').value = e.target.value === 'adam' ? .01 : .1
+    describe()
+  }
+  box.addEventListener('invalid', () => { box.open = true }, true)
+  return {
+    read,
+    set(plan) {
+      fields.forEach(f => { f.value = plan[f.name] })
+      box.open = false
+      describe()
+    },
+    show(visible, disabled = false) {
+      box.hidden = !visible
+      fields.forEach(f => { f.disabled = !visible || disabled })
+    }
+  }
+}
+
 // comparison.mjs
 const trialNumber = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
 const trialLetters = ['A', 'B', 'C']
@@ -5359,9 +5498,9 @@ function recordMilestones(view, generation) {
   }
 }
 
-function createView(dataset, seed, book = new CorrectionBook(dataset), population, side) {
-  const run = new Evolution(dataset, seed, book.items, population, side)
-  const view = { run, book, index: 0, rank: 0, moments: new Map() }
+function createView(dataset, seed, book = new CorrectionBook(dataset), population, side, plan) {
+  const run = new Evolution(dataset, seed, book.items, population, side, plan)
+  const view = { run, book, index: 0, rank: 0, phase: 'after', moments: new Map() }
   recordMilestones(view, run.history[0])
   return view
 }
@@ -5374,6 +5513,7 @@ class Timeline {
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
     this.energy = setupEnergy(get)
+    this.runLesson = lessonControls(get, 'runLesson')
     setupReproduction(this)
     setupComparison(this)
     get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
@@ -5455,8 +5595,17 @@ class Timeline {
       get('gridInputs').textContent = inputs + ' entrées · ' + count.toLocaleString('fr-FR') + ' liens'
       get('gridCost').textContent = macText(count) + ' par image à G0 · Source ' + gridText(this.dataset.side ?? 8)
     }
-    get('newRun').onclick = get('gridButton').onclick = get('resizePopulation').onclick = () => {
+    const strategy = get('runStrategy')
+    strategyOptions(strategy)
+    strategy.onchange = () => {
+      get('strategyHint').textContent = strategyNotes[strategy.value]
+      this.runLesson.show(strategy.value !== 'darwin')
+    }
+    get('newRun').onclick = get('gridButton').onclick = get('strategyButton').onclick = get('resizePopulation').onclick = () => {
       this.stop()
+      strategy.value = this.view.run.plan.strategy
+      this.runLesson.set(this.view.run.plan)
+      strategy.onchange()
       size.value = this.view.run.population
       gridOptions(side, this.dataset, this.view.run.side)
       side.onchange()
@@ -5464,6 +5613,7 @@ class Timeline {
       const history = this.tip ? 'les générations 0 à ' + this.tip : 'la génération initiale'
       get('resetInfo').textContent = 'Cette action remplacera ' + history + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
       get('resetEvo').showModal()
+      get('resetEvo').scrollTop = 0
     }
     get('cancelReset').onclick = () => get('resetEvo').close()
     get('diversity').onclick = () => this.explainDiversity()
@@ -5481,12 +5631,25 @@ class Timeline {
       get('energyFormula').textContent = 'À cette génération, les ' + generation.members.length + ' individus totalisent ' +
         links.toLocaleString('fr-FR') + ' liens. Chacun traite ' + m.outputs * PER_CLASS + ' images en sélection et ' +
         this.view.run.validation.images.length + ' en validation. Les copies repassent les deux examens.'
+      const { costs, cumulative } = generation
+      get('learningCosts').hidden = get('costLesson').hidden = !costs.forward
+      if (costs.forward) {
+        get('evalCost').textContent = formatCost(costs.evaluation)
+        get('baselineCost').textContent = formatCost(costs.baseline)
+        get('practiceCost').textContent = formatCost(costs.forward)
+        get('backpropCost').textContent = formatCost(costs.backward)
+        get('updateCost').textContent = formatCost(costs.update)
+        get('costLesson').textContent = countText(generation.members.filter(m => m.trained).length, 'élève', 'élèves') +
+          ' · ' + this.view.run.practiceCount + ' images par élève. La rétropropagation calcule le gradient de chaque poids et renvoie l’erreur vers les neurones cachés. Depuis G0, elle représente ' +
+          macText(cumulative.backward) + '.'
+      }
       get('energyDetail').showModal()
     }
     get('seedForm').onsubmit = e => {
       e.preventDefault()
       get('resetEvo').close()
-      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value))
+      const plan = { ...this.runLesson.read(), strategy: strategy.value }
+      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value, plan))
       this.load(this.dataset)
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
@@ -5499,7 +5662,7 @@ class Timeline {
   explainDiversity() {
     this.stop()
     const { get } = this, { members, index, diversity } = this.generation
-    const n = members.length, champion = genome(members[0]), select = get('pairMember')
+    const n = members.length, champion = genome(members[0], 'inherited'), select = get('pairMember')
     get('diversityTitle').textContent = 'Diversité génétique · G' + index
     get('geneticPairs').textContent = 'On compare les ' + n + ' individus deux par deux. Chaque pourcentage est la moyenne des ' +
       (n * (n - 1) / 2).toLocaleString('fr-FR') + ' paires possibles.'
@@ -5509,7 +5672,7 @@ class Timeline {
     select.replaceChildren(...members.slice(1).map((m, i) => new Option('#' + m.id + ' · Rang ' + (i + 2), i + 1)))
     select.value = this.view.rank || n - 1
     select.onchange = () => {
-      const peer = genome(members[+select.value])
+      const peer = genome(members[+select.value], 'inherited')
       const { weights, neurons } = geneticDiversity([champion, peer])
       const count = champion.direct.length
       get('pairResult').textContent = 'Poids différents · ' + Math.round(weights * count) + ' sur ' + count +
@@ -5550,6 +5713,7 @@ class Timeline {
     if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
     this.view = this.views.get(dataset)
     this.get('activeGrid').textContent = gridText(this.view.run.side)
+    this.get('activeStrategy').textContent = STRATEGIES[this.view.run.plan.strategy]
     this.get('populationCount').textContent = this.view.run.population
     this.buttons = this.generation.members.map((_, rank) => {
       const row = document.createElement('button')
@@ -5647,11 +5811,20 @@ class Timeline {
     get('generation').textContent = index
     get('netTitle').textContent = 'Individu #' + m.id
     get('netIcon').querySelector('use').setAttribute('href', this.view.rank === 0 ? '#crown' : '#network')
-    get('scoreValue').textContent = 'Score ' + points(m.fitness) + ' / 100'
+    const hybrid = !!this.view.run.practiceCount
+    get('scoreValue').textContent = (m.trained ? 'Score après ' : 'Score ') + points(m.fitness) + ' / 100'
+    get('learningStage').hidden = !hybrid
+    get('validation').hidden = hybrid
+    get('atBirth').querySelector('b').textContent = rateText((m.before ?? m).validation)
+    get('afterLesson').querySelector('b').textContent = rateText(m.validation)
+    get('learningGain').textContent = m.trained ? gainText(m.before.validation, m.validation) : 'Sans apprentissage'
+    get('learningGain').classList.toggle('loss', m.trained && m.before.validation > m.validation)
     get('validation').textContent = 'Validation ' + rateText(m.validation)
     get('validation').title = this.view.run.validation.images.length + ' exemples réservés'
     get('geneCount').textContent = m.connections + ' liens · ' + countText(m.hidden, 'neurone caché', 'neurones cachés')
-    get('high').textContent = 'Validation du champion ' + rateText(members[0].validation)
+    get('beforeHigh').hidden = !hybrid
+    get('beforeHigh').textContent = 'Champion avant ' + rateText((members[0].before ?? members[0]).validation)
+    get('high').textContent = (hybrid ? 'Après ' : 'Validation du champion ') + rateText(members[0].validation)
     get('average').textContent = 'Moyenne ' + rateText(mean)
     get('diversityValue').textContent = 'Diversité ' + rateText(this.generation.diversity.weights)
     get('totalCost').textContent = macText(this.generation.spent)
@@ -5708,6 +5881,7 @@ class Timeline {
       graph.origins[key] = colors[color]
       return counts[key] ? '<span><i style="background:var(--' + color + ')"></i>' + label + ' · ' + counts[key] + '</span>' : ''
     }).join('')
+    if (this.view.run.practiceCount) this.get('geneKey').prepend('À la naissance · ')
   }
 
   narrate() {
@@ -5759,7 +5933,12 @@ class Timeline {
       parents.append(button)
     }
     parents.append(' · G' + (index - 1))
-    get('evoHint').textContent = inherited ?
+    if (run.practiceCount) {
+      if (inherited) get('story').textContent = 'Copie des poids ' + (run.plan.strategy === 'baldwin' ?
+        'de naissance' : 'finaux') + ' de #' + parent.id + '. Cette copie passe ensuite son propre examen.'
+      if (m.focus) get('story').textContent += ' L’apprentissage peut ensuite modifier les autres poids.'
+    }
+    get('evoHint').textContent = inherited && !run.practiceCount ?
       'Même réseau, nouvel examen. Son score peut varier, sa validation reste identique.' :
       (delta ? (delta > 0 ? '+' : '−') + countText(Math.abs(delta), 'réussite', 'réussites') : 'Autant de réussites') +
         ' sur ' + run.validation.images.length + ' en validation par rapport à #' + parent.id + '.'
@@ -5793,6 +5972,7 @@ class Timeline {
     for (const [value, color, dash] of [
       [g => g.diversity.weights, colors.mutation, [4, 3]],
       [g => g.mean, colors.secondary, []],
+      ...(run.practiceCount ? [[g => (g.members[0].before ?? g.members[0]).validation, colors.dim, [3, 3]]] : []),
       [g => g.members[0].validation, colors.accent, []]
     ]) {
       ctx.setLineDash(dash)
@@ -5938,7 +6118,12 @@ function render() {
     evolving ? reduceImage(input, timeline.view.run.side) : input
   const target = training ? data.targets[idx] : +$('target').value
   const blank = !x.some(Boolean)
-  const graph = evolving ? inspectGenome(timeline.member, x, target) : null
+  const phase = evolving && showGenes ? 'birth' : timeline.view?.phase
+  const graph = evolving ? inspectGenome(timeline.member, x, target, phase) : null
+  if (graph) {
+    $('atBirth').setAttribute('aria-pressed', phase === 'birth')
+    $('afterLesson').setAttribute('aria-pressed', phase === 'after')
+  }
   if (graph && showGenes) timeline.inheritance(graph)
   const values = graph?.layers ?? (blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x))
   if (blank && graph) values.forEach(layer => layer.fill(0))
@@ -5978,6 +6163,13 @@ function direction(back, genes = false) {
 $('forward').onclick = () => direction(false)
 $('inheritance').onclick = () => direction(false, true)
 $('backward').onclick = () => direction(true)
+for (const [id, phase] of [['atBirth', 'birth'], ['afterLesson', 'after']]) {
+  $(id).onclick = () => {
+    timeline.stop()
+    timeline.view.phase = phase
+    direction(reverse)
+  }
+}
 $('target').onchange = () => { stopDemo(); render() }
 $('target').onpointerdown = stopDemo
 

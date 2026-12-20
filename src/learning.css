@@ -1,0 +1,39 @@
+#strategyButton { font-size: 12px; font-weight: 580; gap: 3px; white-space: nowrap; padding: 4px 6px;
+  color: var(--secondary); border-radius: 6px; background: color-mix(in srgb, currentColor 9%, transparent) }
+#strategyButton:hover { text-decoration: underline }
+#strategyButton svg { width: 13px; height: 13px; color: currentColor }
+#learningStage { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; font-size: 12px; margin-top: 5px; color: var(--soft) }
+#learningStage .switch button { padding: 4px 8px; white-space: nowrap }
+#learningStage b { font-weight: 600 }
+#learningGain { color: var(--secondary); font-weight: 600 }
+#learningGain.loss { color: var(--accent) }
+#trackedBefore::before, #beforeHigh::before { height: 0; background: none; border-top: 2px dotted var(--dim) }
+.matrix-stage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; margin: 6px 0 16px }
+#confusion .matrix-stage p { margin: 0 }
+#matrixPhase { font-size: 12px; padding: 5px 7px; background: var(--panel) }
+#resetEvo { max-width: 530px; max-height: 94dvh }
+#resetEvo > p { font-size: 13px }
+#resetEvo .actions { margin-top: 12px }
+#runStrategy { width: 132px }
+#seedForm > label { margin-block: 10px; font-size: 14px }
+#seedForm p { font-size: 13px }
+#seedForm #strategyHint { color: var(--secondary) }
+#seedForm #gridPreview { margin-top: -5px }
+#learningCosts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; font-size: 13px; padding: 12px; background: var(--bg); border-radius: 8px }
+#learningCosts dd { color: var(--secondary); font-weight: 580 }
+.lessonSettings, #populationLab .lessonSettings { padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); margin: 12px 0; border-radius: 9px }
+.lessonSettings summary { cursor: pointer; color: var(--secondary); font-weight: 550; font-size: 13px }
+.lessonFields { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); margin: 12px 0 }
+#seedForm .lessonFields label, #trialForm .lessonFields label { font-size: 12px; font-weight: 550; margin: 0; display: block; min-width: 0 }
+#seedForm .lessonFields :is(input, select), #trialForm .lessonFields :is(input, select) { margin-top: 4px; display: block; width: 100%; padding: 5px; height: 33px; font-size: 14px; background: var(--panel) }
+@media (max-width: 570px) {
+  #strategyButton { font-size: 11px }
+  #learningStage { gap: 6px }
+  #learningStage > span { width: 100% }
+  #learningStage .switch { width: auto }
+  #learningStage .switch button { padding: 4px; font-size: 10px }
+  #learningStage strong { font-size: 11px }
+  #runStrategy { width: 45% }
+  .lessonFields { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  #learningCosts { font-size: 11px; padding: 6px }
+}
