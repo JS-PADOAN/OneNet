@@ -18,18 +18,39 @@ Le menu **Thèmes** propose Terre cuite (par défaut), Jardin, Hibiscus, Cacao e
 
 ## Neuroévolution
 
-Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, chaque fondateur possède toutes les connexions directes des pixels de la grille vers les sorties, des poids aléatoires et aucun neurone caché. Le mode explore des graphes acycliques avec des liens directs et des branches de profondeurs différentes. Il ne charge aucun poids de référence. **Darwin** est la stratégie initiale. Cliquez sur son nom près de la résolution pour choisir **Lamarck** ou **Baldwin**.
+Choisissez **Neuroévolution**, sélectionnez **Classique** ou **Spatial 3D**, puis cliquez sur **Faire évoluer**. En classique, à la génération 0, chaque fondateur possède toutes les connexions directes des pixels de la grille vers les sorties, des poids aléatoires et aucun neurone caché. Le mode explore des graphes acycliques avec des liens directs et des branches de profondeurs différentes. Il ne charge aucun poids de référence. **Darwin** est la stratégie initiale. Cliquez sur son nom près de la résolution pour choisir **Lamarck** ou **Baldwin**.
 
 - **+1**, **+10** et **+100** avancent dans le temps. La vitesse de lecture va de 0,5 à 50 générations par seconde, selon les performances du navigateur. La flèche de retour au début conserve l’historique.
 - **Population** affiche l’effectif, 12 par défaut. Cliquez sur ce nombre pour démarrer une expérience avec 4 à 64 individus par génération. L’effectif reste fixe jusqu’au prochain redémarrage. Le calcul et la mémoire nécessaires augmentent avec le nombre d’individus.
-- Sélectionnez une ligne de la **Population** pour mettre en pause et voir les scores, la prédiction, les activations et les gradients d’un individu. **Dessiner** permet d’essayer votre propre entrée. **Population** ramène au classement en conservant le dessin.
+- Sélectionnez une ligne de la **Population** pour mettre en pause et voir les scores, la prédiction et les activations d’un individu. Le mode classique montre aussi les gradients. **Dessiner** permet d’essayer votre propre entrée. **Population** ramène au classement en conservant le dessin.
 - Sous **Population**, ouvrez **Reproduction**. Sélectionnez le dernier réseau puis cliquez sur **Tirer les parents** pour comparer sa probabilité à sa descendance réelle. Les numéros des enfants ouvrent leur réseau. Les flèches permettent de consulter les tirages déjà effectués. Dans **Moments clés**, « Champion issu du dernier classé » apparaît dès que le dernier d’une génération devient l’un des parents du champion suivant.
-- **Héritage** compare les poids de naissance aux poids transmissibles des parents, avant tout apprentissage de l’enfant. La légende distingue les poids identiques à un seul parent, ceux communs aux deux et ceux nouveaux ou modifiés. Elle exclut les biais et les liens supprimés.
+- En classique, **Héritage** compare les poids de naissance aux poids transmissibles des parents, avant tout apprentissage de l’enfant. La légende distingue les poids identiques à un seul parent, ceux communs aux deux et ceux nouveaux ou modifiés. Elle exclut les biais et les liens supprimés.
 - Les numéros des parents ouvrent leur génération. **Revoir la lignée** remonte à un fondateur puis rejoue une branche jusqu’à l’individu choisi. À chaque fourche, on suit le parent le mieux classé. Les autres branches restent accessibles via les numéros des parents.
 - La **Chronologie** affiche la réussite du champion et la moyenne de la population sur les mêmes images de validation à chaque génération. Le curseur et les **Moments clés** ouvrent des instantanés exacts. La lecture suit par défaut le champion de chaque génération. Elle ne produit de nouveaux descendants qu’une fois le présent atteint.
 - Dans **Performances**, choisissez par exemple **8**. Chaque point mesure la part des 25 vrais 8 reconnus par le champion de cette génération. La courbe verte en tirets indique sa réussite sur les 250 images. Avec apprentissage, les pointillés bruns montrent sa réussite sur les 8 à la naissance. Faites glisser le curseur sur la courbe ou utilisez les flèches du clavier. Les dix miniatures partagent la même échelle de 0 à 100 %.
 - La **Matrice de confusion** porte sur l’individu sélectionné dans la liste. Les courbes à côté restent celles des champions. La ligne 8 et la colonne 1 indiquent combien de 8 ont été lus comme des 1. Choisissez une case, puis une vignette pour ouvrir l’image dans le réseau et examiner sa prédiction. La diagonale regroupe les bonnes réponses.
-- Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. La reproduction à l’identique suppose la même résolution, le même effectif, la même graine, les mêmes réglages d’apprentissage et de reproduction et les mêmes corrections aux mêmes générations.
+- Chaque jeu conserve en mémoire une expérience par architecture, limitée à 1 000 générations. Les deux chronologies partagent les corrections du jeu. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le mode et le jeu courants. La graine 42 est utilisée par défaut. La reproduction à l’identique suppose la même résolution, le même effectif, la même graine, les mêmes réglages d’apprentissage et de reproduction et les mêmes corrections aux mêmes générations.
+
+### Voir les signaux en 3D
+
+Dans **Spatial 3D → Réseau**, faites tourner le cube à la souris, au doigt ou avec les flèches du clavier. Sélectionnez un neurone dans le volume ou dans la liste pour suivre son activité, sa position, son seuil, sa mémoire et sa plasticité. Le curseur sous le cube parcourt les cycles d’une seule prédiction. **Pause** fige les signaux et la flèche avance d’une étape. La vitesse va de × 0,5 à × 4.
+
+Le moteur enregistre les activations réelles de l’individu affiché et les rejoue au ralenti, y compris pendant l’évolution. Le disque intérieur représente l’activité du neurone. L’anneau indique la contribution de sa mémoire au cycle suivant. Les points suivent jusqu’à 18 des contributions les plus fortes, avec une couleur par signe. Le panneau de prédiction indique le résultat final pendant toute la lecture.
+
+**Darwin 3D** évolue par sélection, croisement et mutation, sans entraînement individuel. Un fondateur possède 16 neurones et utilise quatre cycles. Les descendants peuvent avoir de 8 à 24 neurones et de 2 à 8 cycles. Les positions, la portée des liens, les poids, les seuils et les paramètres de mémoire sont héréditaires. Les déplacements, naissances et disparitions entraînent un nouveau calcul du voisinage.
+
+- Chaque pixel envoie sa valeur à deux neurones proches. La distance utilise les deux axes de l’image et la profondeur pondérée par 0,16. Les poids sont normalisés pour chaque récepteur. Son entrée constante est cette moyenne pondérée diminuée du seuil.
+- Au premier cycle, chaque état est l’entrée bornée entre 0 et 1. Ensuite, chaque neurone reçoit les états précédents de ses deux plus proches voisins en 3D et d’un troisième choisi par un rang héréditaire. Le poids de chaque lien est divisé par `1 + distance`.
+- Chaque neurone ajoute à son entrée les trois contributions et sa mémoire `(mémoire + plasticité × état) × état`, puis borne le résultat entre 0 et 1. Tous les états changent ensemble. La plasticité module temporairement la mémoire. Aucune modification ne passe d’une image à la suivante.
+- Les sorties lisent le dernier état de chaque neurone et appliquent softmax. Pour `P` pixels, `N` neurones, `C` classes et `T` cycles, on compte `2P + N(C + 4)` liens et `2P + NC + 5N(T − 1)` MAC par image. Sur les chiffres en 8 × 8, un fondateur a 352 liens et utilise 528 MAC.
+
+### Comparer le classique et la 3D
+
+Dans **Chronologie → Comparer les populations**, cliquez sur **Classique / 3D** puis **Comparer**. Le raccourci reprend l’effectif et la résolution de l’expérience courante. Il oppose Darwin à Darwin 3D avec les mêmes graines et le même plafond de calcul. Les architectures ont des génomes initiaux différents. Pour intégrer Lamarck ou Baldwin, changez la stratégie de A ou ajoutez une troisième population.
+
+Comparez la validation des champions, la moyenne de chaque population et la diversité des neurones. Passez de **Calcul égal** à **Génération** ou **Évaluations**. Les cartes sous les courbes indiquent les liens, la taille du génome encodé et les MAC d’une prédiction. Le temps cumulé porte sur la création et l’évaluation des générations terminées depuis G0, hors affichage et pauses. Il dépend du navigateur et de la charge de la machine.
+
+La [note de recherche sur les dimensions supérieures](docs/recherche-dimensions.md) donne les résultats sur deux jeux et propose de tester 4, 8 et 16 coordonnées par neurone.
 
 ### Comment distinguer les progrès d’un individu et ceux de sa lignée ?
 
@@ -53,7 +74,7 @@ Dans **Neuroévolution**, choisissez **MNIST** ou sélectionnez ce jeu dans le m
 
 En neuroévolution, 25 dessins par chiffre sont réservés à la validation, soit 250 images fixes. Les 59 750 autres alimentent les examens successifs. Les fondateurs partent de poids aléatoires. Cliquez sur **28 × 28** pour régler la résolution d’une nouvelle expérience. Les côtés disponibles sont 4, 6, 8, 12, 14, 16, 20, 24 et 28 pixels dans MNIST, 4, 6 et 8 dans les jeux d’origine. Chaque valeur est une moyenne pondérée par la surface de recouvrement des pixels natifs.
 
-Le bouton éclair de la chronologie explique le coût de calcul. Par convention, un lien présent coûte une multiplication avec addition (**MAC**) par image, même si son signal est nul. Chaque individu, copies incluses, paie les propagations de sélection et de validation finale. Les élèves paient en plus la validation de naissance et l’apprentissage détaillé ci-dessous. Les coûts sont comptés dès G0. Le calcul exclut les biais, activations, mutations, prétraitements, affichages et tests indépendants. Ce modèle permet de comparer le travail théorique des réseaux. Mesurer des joules nécessiterait de connaître le matériel et sa consommation.
+Le bouton éclair de la chronologie explique le coût de calcul. Par convention, chaque utilisation d’un lien classique coûte une multiplication avec addition (**MAC**) par image, même si son signal est nul. Chaque individu, copies incluses, paie les propagations de sélection et de validation finale. Les élèves paient en plus la validation de naissance et l’apprentissage détaillé ci-dessous. Les coûts sont comptés dès G0. Le calcul exclut les biais, activations, mutations, constructions de voisinage, prétraitements, affichages et tests indépendants. Ce modèle permet de comparer le travail théorique des réseaux. Mesurer des joules nécessiterait de connaître le matériel et sa consommation.
 
 Dans le panneau de l’éclair ou sous les résultats du comparateur, **Simuler le coût énergétique** convertit les MAC en joules sous une hypothèse modifiable. La valeur initiale de 1 J par milliard de MAC illustre le calcul sur une machine fictive. Multipliez le nombre de MAC par cette valeur et divisez par un milliard. Le tableau distingue le coût de la population depuis G0 et celui du réseau choisi pour un million de prédictions. Modifier cette hypothèse ne change ni les scores ni la reproduction.
 
@@ -61,9 +82,9 @@ Pour les grandes grilles, le moteur conserve les scores et les lignées de toute
 
 ### Lire la diversité génétique
 
-La ligne en pointillés de la **Chronologie** indique la proportion moyenne de **poids directs différents** entre deux individus distincts. Cliquez sur **Diversité** pour choisir un autre réseau à comparer au champion et voir les deux mesures. Toutes les paires ont la même importance, soit 66 paires à 12 individus et 2 016 à 64.
+La ligne en pointillés de la **Chronologie** indique la proportion moyenne de **poids différents** entre deux individus distincts. En classique, elle compare les poids directs. En 3D, elle compare les poids de sortie des neurones de même numéro. Un neurone absent d’un réseau compte pour autant de différences que de sorties. Cliquez sur **Diversité** pour choisir un autre réseau à comparer au champion et voir les deux mesures. Toutes les paires ont la même importance, soit 66 paires à 12 individus et 2 016 à 64.
 
-- À 8 × 8 sur les chiffres, chaque paire a 640 positions pixel → sortie à comparer. Si 128 valeurs diffèrent, la distance de cette paire vaut 20 %. Un lien coupé vaut zéro. Une petite mutation compte autant qu’un grand changement. Cette mesure exclut les biais et les connexions cachées.
+- En classique à 8 × 8 sur les chiffres, chaque paire a 640 positions pixel → sortie à comparer. Si 128 valeurs diffèrent, la distance de cette paire vaut 20 %. Un lien coupé vaut zéro. Une petite mutation compte autant qu’un grand changement. Cette mesure exclut les biais et les connexions cachées.
 - Pour les **neurones cachés**, on suit les numéros de naissance transmis par les parents. Si un réseau a les neurones 1 et 2, et l’autre 2 et 3, deux numéros sur trois sont propres à un réseau. La distance vaut 66,7 % (distance de Jaccard). Deux réseaux sans neurones cachés ont une distance nulle. Un neurone partagé peut avoir muté depuis sa naissance.
 
 Les fondateurs ont des poids aléatoires très différents et aucune différence de neurones cachés. Quand une lignée se répand, la diversité des poids peut diminuer pendant que la validation du champion augmente. Ces mesures décrivent la population et n’interviennent jamais dans la sélection.
@@ -113,13 +134,13 @@ Voici un essai MNIST avec Darwin à 1 000 MMAC par population et par graine, ave
 
 Une petite grille perd du détail mais permet ici de financer davantage de générations. Déplacez le curseur pour voir si le classement change avec le budget. **Moyenne des 3 essais** permet aussi d’examiner chaque graine. Déplacer le curseur ou cliquer sur un graphique suspend le calcul. **Reprendre** continue l’essai.
 
-Pour isoler l’effet de l’effectif, gardez la même résolution et modifiez le nombre d’individus. La comparaison reprend les réglages de reproduction et les dessins actuels dès G0 et continue jusqu’au budget ou à la génération cible, au plus tard à G1000. Fermer la fenêtre suspend le calcul. Le dernier essai reste en mémoire pour chaque jeu tant que l’expérience, les réglages et les corrections restent inchangés. Le comparateur conserve les mesures de chaque génération et les génomes nécessaires au calcul en cours. Seule la chronologie principale permet d’inspecter chaque individu.
+Pour isoler l’effet de l’effectif, gardez la même résolution et modifiez le nombre d’individus. La comparaison reprend les réglages de reproduction et les dessins actuels dès G0 et continue jusqu’au budget ou à la génération cible, au plus tard à G1000. Fermer la fenêtre suspend le calcul. Le dernier essai reste en mémoire pour chaque jeu et chaque architecture tant que l’expérience, les réglages et les corrections restent inchangés. Le comparateur conserve les mesures de chaque génération et les génomes nécessaires au calcul en cours. Seule la chronologie principale permet d’inspecter chaque individu.
 
 ### Arrêt automatique et bilan
 
 L’**arrêt automatique**, activé par défaut, met l’évolution en pause la première fois que le champion d’une génération reconnaît toutes les images de sélection **et** de validation. Même **+100** s’arrête à cette génération. Le bilan évalue ensuite ce réseau sur les images du test indépendant. Ce dernier résultat n’influence ni le classement ni l’arrêt.
 
-Essayez **Formes géométriques** avec la graine 42, les réglages initiaux et aucune correction. Dans **Moments clés**, le premier 100 % en validation arrive en G16. Le champion reconnaît alors 75 images sur 75 en validation, mais seulement 186 sur 192 en sélection. En G24, le champion n° 291 réussit les deux épreuves. Avec la graine 43, le premier double sans-faute arrive en G98 et le réseau se trompe encore sur une des 120 images du test.
+En mode classique, essayez **Formes géométriques** avec la graine 42, les réglages initiaux et aucune correction. Dans **Moments clés**, le premier 100 % en validation arrive en G16. Le champion reconnaît alors 75 images sur 75 en validation, mais seulement 186 sur 192 en sélection. En G24, le champion n° 291 réussit les deux épreuves. Avec la graine 43, le premier double sans-faute arrive en G98 et le réseau se trompe encore sur une des 120 images du test.
 
 **Explorer le champion** ouvre son réseau. **Continuer l’évolution** repart de la génération la plus récente, sans nouvelle pause automatique pour cette expérience. Le bouton **Bilan** et le repère **Objectif atteint** permettent de retrouver le premier champion qui a réussi les deux épreuves, même si ses descendants régressent. Le bilan reste disponible jusqu’au rechargement ou au remplacement de l’expérience.
 
@@ -137,7 +158,7 @@ Chaque examen inclut au maximum quatre dessins personnels par catégorie, dont l
 
 À chaque génération, tous les réseaux passent le même nouvel examen. Pour les chiffres UCI, 1 187 images d’entraînement sont disponibles après avoir isolé la validation. Le tirage choisit 64 images différentes par classe, dont 16 subissent une rotation (±7,5°), un décalage (±0,35 pixel par axe en 8 × 8, proportionnel à la largeur native) et une variation d’épaisseur (mélange de 0 à 18 % avec une érosion ou une dilatation). Ces transformations laissent les originaux intacts.
 
-Cliquez sur **Score** pour voir le calcul. Le score sur 100 combine la réussite globale (80 %) et le taux de réussite de la classe la moins bien reconnue (20 %). Par exemple, 90 % de réussite globale et 50 % sur la classe la plus faible donnent 82 points. À score égal, la plus petite entropie croisée l’emporte. Un changement d’examen peut faire varier le score d’un même génome.
+Cliquez sur **Score** pour voir le calcul. Le score sur 100 combine la réussite globale (80 %) et le taux de réussite de la classe la moins bien reconnue (20 %). Par exemple, 90 % de réussite globale et 50 % sur la classe la plus faible donnent 82 points. À score égal, le mode classique privilégie la plus petite entropie croisée. En 3D, le classement privilégie d’abord le coût le plus faible en MAC par image, puis la plus petite entropie croisée. Un changement d’examen peut faire varier le score d’un même génome.
 
 Par défaut, on copie le champion et l’individu de plus faible perte s’il est différent. Ces copies repassent l’examen. Les autres individus ont chacun deux parents tirés au sort. Tous les candidats participent à chaque tirage, y compris les derniers du classement. Un réseau sans copie et sans enfant ne fait plus partie de la génération suivante. L’historique permet toujours de l’inspecter.
 
@@ -147,11 +168,11 @@ Au présent, le curseur **Part uniforme** règle la fraction distribuée à part
 
 La colonne **Au moins 1 enfant** tient compte des deux rôles et de tous les croisements, hors copies. Si la chance de participer à un croisement vaut `q`, celle de participer au moins une fois sur `n` croisements vaut `1 − (1 − q)ⁿ`. Par exemple, avec un tirage uniforme et sans copies, chaque parent a 2 chances sur 12 par croisement et environ 88,8 % de chances de participer au moins une fois sur les 12 croisements.
 
-Le croisement combine les poids directs, les biais et les branches cachées en utilisant des identifiants de neurones héritables. L’effet d’une connexion peut dépendre des autres connexions du réseau. Cette interaction entre gènes s’appelle **épistasie**. Donner une chance aux réseaux mal classés permet d’essayer d’autres combinaisons. La réussite d’un descendant ne suffit pas à démontrer une interaction précise.
+En classique, le croisement combine les poids directs, les biais et les branches cachées en utilisant des identifiants de neurones héritables. L’effet d’une connexion peut dépendre des autres connexions du réseau. Cette interaction entre gènes s’appelle **épistasie**. Donner une chance aux réseaux mal classés permet d’essayer d’autres combinaisons. La réussite d’un descendant ne suffit pas à démontrer une interaction précise.
 
-Un tiers de l’effectif, arrondi à l’entier le plus proche, expérimente un **croisement ciblé** à chaque génération. Les cibles alternent entre la sortie la moins bien reconnue par le premier parent et une sortie aléatoire. Avec 12 individus, cela donne deux croisements de chaque type. Seuls les liens directs vers cette sortie et son biais peuvent changer. Le reste du génome vient du premier parent. Après le softmax, les probabilités des autres sorties peuvent elles aussi varier. Dans **Moments clés**, choisissez **Premier croisement ciblé** puis **Héritage** pour observer les liens concernés.
+Un tiers de l’effectif, arrondi à l’entier le plus proche, expérimente un **croisement ciblé** à chaque génération. Les cibles alternent entre la sortie la moins bien reconnue par le premier parent et une sortie aléatoire. Avec 12 individus, cela donne deux croisements de chaque type. Seuls les poids vers cette sortie et son biais peuvent changer. Le reste du génome vient du premier parent. Après le softmax, les probabilités des autres sorties peuvent elles aussi varier. En classique, dans **Moments clés**, choisissez **Premier croisement ciblé** puis **Héritage** pour observer les liens concernés.
 
-Les mutations modifient les poids et les biais, coupent ou rétablissent des liens, ou changent le graphe. Un nouveau neurone peut scinder une connexion existante et acquérir d’autres entrées et sorties. Le cercle autour d’un neurone caché indique sa naissance. Les branches sans chemin entre l’entrée et la sortie sont retirées. Pour préserver la lisibilité, le graphe est limité à 24 neurones cachés sur 5 niveaux. Aucune largeur n’est imposée à un niveau.
+En classique, les mutations modifient les poids et les biais, coupent ou rétablissent des liens, ou changent le graphe. Un nouveau neurone peut scinder une connexion existante et acquérir d’autres entrées et sorties. Le cercle autour d’un neurone caché indique sa naissance. Les branches sans chemin entre l’entrée et la sortie sont retirées. Pour préserver la lisibilité, le graphe est limité à 24 neurones cachés sur 5 niveaux. Aucune largeur n’est imposée à un niveau.
 
 La validation utilise les 25 autres images par classe du découpage du cours. Elle n’intervient jamais dans la sélection. Les exemples du test final servent à l’exploration manuelle et au bilan du champion. Une lignée peut améliorer son classement sans progresser en validation. Les scores ne sont pas directement comparables à ceux du modèle de référence, entraîné et évalué sur d’autres partitions.
 
@@ -191,6 +212,7 @@ Les deux jeux synthétiques sont générés par [train.py](train.py) avec variat
 - [viewer.html](viewer.html) et [src/style.css](src/style.css) définissent la page et la mise en forme.
 - [src/course.mjs](src/course.mjs) présente les activités, [src/lessons.mjs](src/lessons.mjs) gère les expériences numériques et [src/course.css](src/course.css) leur mise en page. [src/themes.mjs](src/themes.mjs) coordonne les palettes CSS et les couleurs des canevas.
 - [src/evolution.mjs](src/evolution.mjs) implémente la génétique et l’évaluation des graphes. [src/exams.mjs](src/exams.mjs) prépare les examens. [src/timeline.mjs](src/timeline.mjs) pilote le classement, la généalogie et la lecture. [src/performance.mjs](src/performance.mjs) affiche les courbes et la matrice.
+- [src/spatial.mjs](src/spatial.mjs) implémente le génome spatial, les mutations, le voisinage et le calcul récurrent. [src/volume.mjs](src/volume.mjs) et [src/spatial.css](src/spatial.css) affichent la propagation et ses commandes.
 - [src/selection.mjs](src/selection.mjs) calcule les probabilités et tire les deux parents. [src/reproduction.mjs](src/reproduction.mjs) compare les probabilités aux enfants et aux copies enregistrés dans la chronologie.
 - [src/trials.mjs](src/trials.mjs) exécute les essais et aligne les budgets. [src/comparison.mjs](src/comparison.mjs) pilote le comparateur.
 - [src/learning.mjs](src/learning.mjs) gère les lots, la rétropropagation et le coût de l’apprentissage des graphes évolutifs. [src/network.mjs](src/network.mjs) contient le calcul numérique des réseaux denses du cours.
@@ -203,7 +225,7 @@ Pour reconstruire uniquement l’interface, la bibliothèque standard de Python 
 ```bash
 python3 build.py
 node test.cjs
-node --test tests/evolution.mjs tests/mnist.mjs tests/learning.mjs
+node --test tests/*.mjs
 ```
 
 Les tests Node vérifient les données, les prédictions, les gradients par différences finies, l’entraînement et la normalisation des tracés. Ils comparent aussi les probabilités de reproduction aux fréquences observées sur 20 000 tirages de générations et contrôlent les généalogies. Ils écrivent les 360 vecteurs de probabilités des chiffres dans `pred.json`.
@@ -217,7 +239,7 @@ python -m pip install -r requirements.txt
 python train.py
 python train.py --mnist
 node test.cjs
-node --test tests/evolution.mjs tests/mnist.mjs tests/learning.mjs
+node --test tests/*.mjs
 ```
 
 Pour tester les interactions dans Chrome, lancez `python3 -m http.server 8726 --bind 127.0.0.1` puis, dans un autre terminal à la racine du dépôt, avec Node.js et npm :
@@ -237,6 +259,8 @@ npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/lea
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/strategies.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/performance.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/corrections.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/spatial.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/spatialComparison.js
 npx --yes --package @playwright/cli playwright-cli close
 ```
 
