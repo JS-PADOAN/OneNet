@@ -1,4 +1,3 @@
-import { reproductionPlan } from './selection.mjs'
 import { LAST_GENERATION } from './evolution.mjs'
 import { points, rateText, countText } from './performance.mjs'
 
@@ -10,7 +9,7 @@ function chanceText(p) {
 export function setupReproduction(timeline) {
   const { get } = timeline
   const dialog = get('breeding')
-  const share = get('uniformShare'), copies = get('keepCopies')
+  const share = get('uniformShare'), copies = get('keepCopies'), memory = get('keepChampion')
   let index, selected, rows
 
   function addCandidate(_, rank) {
@@ -44,7 +43,7 @@ export function setupReproduction(timeline) {
       get('parentResult').textContent = '#' + parent.id + ' · ' + forecast
       return
     }
-    const result = !children.length && !clone ? 'Aucun enfant ni copie. Sa lignée directe s’arrête ici.' :
+    const result = !children.length && !clone ? 'Aucun enfant ni copie à cette génération.' :
       !children.length ? 'Son génome est copié, sans croisement.' :
       'Descendance en G' + (index + 1)
     get('parentResult').textContent = '#' + parent.id + ' · ' + result
@@ -60,12 +59,25 @@ export function setupReproduction(timeline) {
     const next = run.history[index + 1]
     // A recorded draw is always read from the generation it produced. The
     // pending preview uses no random numbers and never changes the history.
-    const plan = next ? next.reproduction : reproductionPlan(members, run.selection)
+    const plan = next ? next.reproduction : run.planFor(run.history[index])
     get('roundLabel').textContent = 'G' + index + ' → G' + (index + 1)
     get('roundBack').disabled = index === 0
     get('roundNext').disabled = index >= Math.min(timeline.tip, LAST_GENERATION - 1)
     get('roundPresent').hidden = get('roundNext').disabled
-    share.disabled = copies.disabled = !!next
+    share.disabled = copies.disabled = memory.disabled = !!next
+    memory.checked = plan.memory
+    const guest = get('guestResult')
+    guest.hidden = !plan.guest
+    if (plan.guest) {
+      const at = run.generationOf(plan.guest)
+      const child = next?.members.find(m => m.parents[1] === plan.guest)
+      guest.textContent = 'Second parent réservé · #' + plan.guest + ' de G' + at +
+        (child ? ' → Voir son enfant #' + child.id : ' → Revoir ce champion')
+      guest.onclick = () => {
+        dialog.close()
+        timeline.visit(child ? index + 1 : at, child?.id ?? plan.guest)
+      }
+    }
     share.value = plan.uniform
     copies.checked = plan.preserve
     get('uniformValue').textContent = plan.uniform + ' %'
@@ -94,7 +106,7 @@ export function setupReproduction(timeline) {
       if (selected === i) showFamily(m, children, clone, next ? null : plan)
     })
     get('drawSummary').textContent = next ?
-      'Tirage enregistré · ' + parents + ' parents distincts · ' + countText(eliminated, 'individu sans descendance', 'individus sans descendance') :
+      'Tirage enregistré · ' + (parents + (plan.guest ? 1 : 0)) + ' parents distincts · ' + countText(eliminated, 'individu sans descendance', 'individus sans descendance') :
       'Tes réglages s’appliquent à ce tirage et aux suivants. Les copies sont comptées à part.'
     get('makeRound').textContent = next ? 'Voir G' + (index + 1) : 'Tirer les parents'
   }
@@ -130,9 +142,10 @@ export function setupReproduction(timeline) {
   get('roundBack').onclick = () => viewRound(index - 1)
   get('roundNext').onclick = () => viewRound(index + 1)
   get('roundPresent').onclick = () => viewRound(Math.min(timeline.tip, LAST_GENERATION - 1))
-  share.oninput = copies.onchange = () => {
+  share.oninput = copies.onchange = memory.onchange = () => {
     if (index !== timeline.tip) return
-    timeline.view.run.selection = { uniform: +share.value, preserve: copies.checked }
+    timeline.view.run.selection = { uniform: +share.value, preserve: copies.checked, memory: memory.checked }
+    timeline.showChampions()
     renderRound()
   }
   get('makeRound').onclick = () => {

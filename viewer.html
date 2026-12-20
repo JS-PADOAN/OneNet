@@ -288,9 +288,14 @@
           <button id="diversity" aria-haspopup="dialog" title="Comment mesure-t-on la diversité génétique ?"><span id="diversityValue"></span><svg><use href="#help"/></svg></button>
           <button id="energy" aria-haspopup="dialog" title="Voir le coût de calcul"><svg><use href="#bolt"/></svg><b id="totalCost"></b></button>
         </div>
-        <canvas id="evoCurve" aria-label="Validation du champion, validation moyenne et diversité des poids directs par génération"></canvas>
+        <canvas id="evoCurve" aria-label="Validation du champion, record des champions, validation moyenne et diversité des poids directs par génération"></canvas>
         <input id="generationSlider" aria-label="Génération à observer" type="range" min="0" max="0" value="0">
         <div class="line time-axis"><span>G0</span><span id="cursorLabel"></span><button id="present">Présent</button></div>
+        <div id="memoryStrip">
+          <button id="validationRecord" title="Revoir le meilleur taux de validation atteint par un champion jusqu’ici"></button>
+          <label><input id="memorySwitch" type="checkbox">Duels entre générations</label>
+          <button id="duelButton" aria-haspopup="dialog"><span></span><svg><use href="#help"/></svg></button>
+        </div>
       </div>
     </section>
     <section class="studio panel" aria-label="Historique d’apprentissage">
@@ -362,6 +367,30 @@
       <p id="lossInsight"></p>
     </section>
   </dialog>
+  <dialog id="duelDialog" aria-labelledby="duelTitle">
+    <form method="dialog" class="line">
+      <h2 id="duelTitle"><svg><use href="#crown"/></svg>Duels entre générations</h2>
+      <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
+    </form>
+    <p id="duelIntro"></p>
+    <div id="duelPair">
+      <button id="formerLeader"></button>
+      <button id="localLeader"></button>
+    </div>
+    <p id="duelVerdict"></p>
+    <button class="btn" id="duelChild"></button>
+    <p id="duelPrice"></p>
+    <section>
+      <h3>Pourquoi le champion peut-il régresser ?</h3>
+      <p>Les images de sélection changent à chaque génération. Pour départager les deux réseaux, on les évalue sur les mêmes images du nouvel examen. L’ancien champion garde ses poids intacts. Le score favorise la réussite globale et la catégorie la plus faible. La perte départage les ex æquo.</p>
+      <p>Si l’ancien gagne, il reste en mémoire et devient le second parent d’un enfant à la génération suivante. On tire le premier dans la population actuelle. Si le nouveau gagne ou fait exactement jeu égal, il prend la relève.</p>
+      <p>Le record suit la meilleure validation des champions depuis G0. Il peut seulement monter. Ces images restent en dehors de la sélection, donc la réussite d’un nouveau champion peut baisser.</p>
+    </section>
+    <div class="actions">
+      <button id="duelRecord" class="btn"></button>
+      <button id="compareMemory" class="btn primary">Comparer avec et sans duels<svg><use href="#arrow"/></svg></button>
+    </div>
+  </dialog>
   <dialog id="breeding" aria-labelledby="breedingTitle">
     <div class="line">
       <h2 id="breedingTitle"><svg><use href="#dna"/></svg>Reproduction</h2>
@@ -382,10 +411,12 @@
       </div>
       <div>
         <label><input id="keepCopies" type="checkbox">Conserver les meilleurs</label>
+        <label><input id="keepChampion" type="checkbox">Duels entre générations</label>
         <small id="roundSize"></small>
       </div>
     </div>
     <p id="drawMix"></p>
+    <button id="guestResult" class="quiet" hidden></button>
     <div id="oddsScroll"><table id="odds">
       <thead><tr>
         <th>Individu</th><th>Score</th><th>Perte</th><th>1ᵉʳ parent</th>
@@ -403,10 +434,10 @@
     </div>
     <details>
       <summary>Comment lire ces probabilités ?</summary>
-      <p>« 1ᵉʳ parent » donne la chance de commencer un croisement. Le second parent est tiré avec les mêmes poids, une fois le premier retiré. Tous les candidats reviennent en jeu pour chaque enfant.</p>
+      <p>« 1ᵉʳ parent » donne la chance de commencer un croisement. On tire le second avec les mêmes poids, une fois le premier retiré. Si un ancien champion a remporté son duel, on lui réserve le rôle de second parent pour un seul croisement classique. Les probabilités du tableau en tiennent compte.</p>
       <p>« Au moins 1 enfant » réunit les deux rôles et tous les croisements de la génération. Plusieurs réseaux peuvent avoir des enfants, les pourcentages de cette colonne peuvent donc dépasser 100 % au total.</p>
       <p>La part uniforme donne la même chance à chacun. Le reste est réparti à égalité entre le classement au score et celui à la perte, où la plus petite valeur arrive en tête. Dans chaque classement, le poids diminue de moitié quand on descend d’un douzième de la population, soit un rang sur 12 ou deux sur 24. Les ex æquo se partagent les poids de leurs places.</p>
-      <p>« Conserver les meilleurs » copie le champion et, s’il est différent, le réseau de perte minimale. Un réseau peut être copié sans avoir été tiré comme parent. Sans enfant ni copie, sa lignée directe s’arrête ici.</p>
+      <p>« Conserver les meilleurs » copie le champion et, s’il est différent, le réseau de perte minimale. Un réseau peut être copié sans avoir été tiré comme parent. Le gagnant du duel reste disponible pour un prochain croisement même s’il n’a pas d’enfant dans cette génération.</p>
       <p>Un gène peu utile chez un parent peut devenir précieux avec d’autres gènes. C’est le principe de l’épistasie. Une fois le tirage fait, choisis un enfant puis « Héritage » pour observer ce qu’il a reçu de chaque parent.</p>
     </details>
   </dialog>
@@ -448,6 +479,7 @@
             <label>Stratégie<select id="strategyA" aria-label="Stratégie A"></select></label>
             <label>Taux de mutation<select id="mutationA" aria-label="Taux de mutation A"></select></label>
           </div>
+          <label class="armMemory"><input type="checkbox" id="memoryA" aria-label="Duels entre générations A">Duels entre générations</label>
         </div>
         <div class="armB" id="groupB">
           <strong>B</strong><canvas id="previewB" aria-label="Grille B"></canvas>
@@ -458,6 +490,7 @@
             <label>Stratégie<select id="strategyB" aria-label="Stratégie B"></select></label>
             <label>Taux de mutation<select id="mutationB" aria-label="Taux de mutation B"></select></label>
           </div>
+          <label class="armMemory"><input type="checkbox" id="memoryB" aria-label="Duels entre générations B">Duels entre générations</label>
         </div>
         <div class="armC" id="groupC">
           <strong>C</strong><canvas id="previewC" aria-label="Grille C"></canvas>
@@ -468,6 +501,7 @@
             <label>Stratégie<select id="strategyC" aria-label="Stratégie C"></select></label>
             <label>Taux de mutation<select id="mutationC" aria-label="Taux de mutation C"></select></label>
           </div>
+          <label class="armMemory"><input type="checkbox" id="memoryC" aria-label="Duels entre générations C">Duels entre générations</label>
         </div>
       </div>
       <details class="lessonSettings" id="trialLesson" hidden></details>
@@ -529,7 +563,7 @@
           <thead><tr><th>Depuis G0</th></tr></thead>
           <tbody></tbody>
         </table>
-        <p>Pour chaque élève, on mesure la validation à la naissance. Sur chaque image d’apprentissage, on compte une MAC par lien pour la propagation, puis une par lien pour calculer son gradient. Il faut aussi une MAC par lien issu d’un neurone caché pour lui renvoyer l’erreur. Les pixels restent fixes.</p>
+        <p>Pour un duel, on compte un examen de sélection supplémentaire pour le champion conservé. Pour chaque élève, on mesure la validation à la naissance. Sur chaque image d’apprentissage, on compte une MAC par lien pour la propagation, puis une par lien pour calculer son gradient. Il faut aussi une MAC par lien issu d’un neurone caché pour lui renvoyer l’erreur. Les pixels restent fixes.</p>
         <p>À la fin de chaque lot, on compte une MAC par poids avec SGD, trois avec Adam pour les deux moyennes et la correction. Tous les individus passent ensuite l’examen de sélection et la validation finale. Darwin utilise une seule mesure de validation pour les deux courbes.</p>
       </details>
       <details class="energyModel" id="trialEnergy"></details>
@@ -630,6 +664,7 @@
     <p id="energyFormula"></p>
     <dl id="learningCosts" hidden>
       <dt>Examen et validation finale</dt><dd id="evalCost"></dd>
+      <dt id="duelCostLabel" hidden>Examen de l’ancien champion</dt><dd id="duelCost" hidden></dd>
       <dt>Validation avant apprentissage</dt><dd id="baselineCost"></dd>
       <dt>Propagation des lots</dt><dd id="practiceCost"></dd>
       <dt>Rétropropagation</dt><dd id="backpropCost"></dd>
@@ -659,13 +694,15 @@
       <details class="lessonSettings" id="runLesson" hidden></details>
       <label>Taux de mutation <select id="mutationMode"></select></label>
       <small id="mutationHint"></small>
+      <label id="memoryChoice">Duels entre générations <input type="checkbox" id="runMemory"></label>
+      <small>Si un ancien champion bat le nouveau sur le même examen, il participe au croisement suivant.</small>
       <label>Individus par génération <input type="number" id="populationSize" step="1" required aria-describedby="sizeHint"></label>
       <small id="sizeHint">De 4 à 64 individus, pour toute l’expérience.</small>
       <label>Résolution d’entrée <select id="inputSide"></select></label>
       <div id="gridPreview"><canvas id="gridExample" aria-label="Image vue par le réseau"></canvas><div><strong id="gridInputs"></strong><small id="gridCost"></small></div></div>
       <button id="compareFromReset" type="button" class="quiet" aria-haspopup="dialog">Comparer sans redémarrer<svg><use href="#arrow"/></svg></button>
       <label>Graine aléatoire <input type="number" id="evoSeed" min="0" max="4294967295" required></label>
-      <p>À graine et corrections identiques, les examens restent les mêmes. Tes dessins sont repris dès G0. La reproduction revient aux réglages par défaut.</p>
+      <p>À graine et corrections identiques, les examens restent les mêmes. Tes dessins sont repris dès G0. La part uniforme et les copies reviennent aux réglages par défaut.</p>
       <div class="actions"><button type="button" class="btn" id="cancelReset" autofocus>Annuler</button>
       <button class="btn primary" id="resetRun">Repartir de zéro</button></div>
     </form>
@@ -687,6 +724,7 @@
     <p>Une lignée peut-elle apprendre à moins muter ? Clique sur « Taux fixes », puis « Essayer les taux héréditaires ». Repars de zéro pour donner à chaque fondateur ses propres taux. Avance de dix générations, ouvre « Taux héréditaires » et sélectionne un enfant issu d’un croisement. Clique sur un taux, puis sur le parent qui l’a transmis. Qu’est-ce qui a changé ?</p>
     <p>Avec « Comparer les deux modes », garde les mêmes réseaux de départ et le même budget de calcul. Dans « Validation et mutations », suis le taux moyen des poids directs. Une baisse du taux s’accompagne-t-elle toujours d’une meilleure réussite ? Change de graine pour vérifier.</p>
     <p>Choisis Lamarck puis un individu. Alterne « Avant » et « Après » pour comparer ses prédictions sur le même dessin. Dans « Performances », compare sa matrice aux deux étapes. La courbe en pointillés bruns montre le champion à sa naissance, avant la leçon de cette génération.</p>
+    <p>Clique sur l’écart à côté d’« Après ». Les erreurs corrigées et les nouvelles erreurs peuvent se compenser. Choisis l’une de ces images, puis alterne « Avant » et « Après ». De combien la probabilité du bon chiffre a-t-elle changé ? Le chiffre arrivé en tête a-t-il changé aussi ?</p>
     <p>Dans « Comparer les populations », clique sur « Comparer les 3 stratégies » puis sur « Comparer ». Les fondateurs partent avec les mêmes poids pour chaque graine. Lamarck et Baldwin apprennent sur les mêmes lots. À G0, leurs résultats coïncident. Passe à G1 pour voir l’effet de l’héritage.</p>
     <p>Reviens à « Calcul égal ». Combien de générations chaque population peut-elle financer ? « Décomposer le budget de calcul » détaille le coût de la validation de naissance, de la propagation des lots, de la rétropropagation et des mises à jour. Pour voir le gain moyen de tous les individus, choisis « Population · moyenne ».</p>
     <p>Choisis « MNIST » pour explorer 70 000 chiffres de 28 × 28 pixels. La pastille de résolution ouvre un aperçu de la grille que reçoit le réseau. En passant de 28 × 28 à 14 × 14, tu divises le nombre de pixels et le coût des connexions initiales par quatre. Les petits jeux de 8 × 8 permettent de descendre à 6 × 6 ou 4 × 4.</p>
@@ -695,7 +733,10 @@
     <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. La perte départage les ex æquo.</p>
     <p>Sur les 250 images de validation de MNIST, 225 bonnes réponses donnent exactement 10 % d’erreur. Il en faut 226 pour passer en dessous. « Moments clés » retrouve la première génération qui franchit ce seuil. Un champion ultérieur peut faire moins bien, car le classement utilise l’examen de sélection.</p>
     <p>Par défaut, l’évolution se met en pause dès que le champion réussit toutes les images de sélection et de validation à la même génération. Le bilan mesure ensuite sa réussite sur le test indépendant. Décoche « Arrêt auto » pour laisser défiler les générations. Dans les deux cas, « Bilan » retrouve ce champion et « Moments clés » distingue le premier 100 % en validation de l’objectif atteint. Si tu continues, la pause automatique ne se répète pas pendant cette expérience.</p>
-    <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois. Sans copie ni enfant, un individu disparaît de la génération suivante.</p>
+    <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement ordinaire, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois.</p>
+    <p>Pour retrouver un champion, clique sur « Record des champions ». Le trait en tirets suit la meilleure validation finale des champions jusqu’à la génération affichée. Les 250 images de validation de MNIST ne servent jamais à choisir les parents.</p>
+    <p>Essaie « Duels entre générations » dans la chronologie. Un ancien champion repasse le même examen de sélection que les nouveaux, sans changer ses poids. S’il bat le champion actuel, il reste en mémoire et devient le second parent d’un enfant à la génération suivante. Avec Darwin, sa copie intacte peut déjà faire aussi bien. Avec Lamarck, la copie peut régresser en apprenant.</p>
+    <p>Avec MNIST en 16 × 16, Lamarck, taux fixes, 12 individus et graine 42, active les duels dès G0 et avance de 100 générations. Dans « Moments clés », ouvre « Premier croisement entre générations ». Clique sur chaque parent pour retrouver son réseau. Le bouton du duel permet de comparer les deux modes à calcul égal.</p>
     <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>
     <p>La courbe « Diversité » compare les poids directs de toutes les paires d’individus. Ouvre sa légende pour voir aussi les neurones cachés qu’ils ont hérités et comparer un individu au champion. Une diversité élevée signifie que les réseaux diffèrent, même s’ils se trompent tous sur la même image.</p>
     <p>Choisis MNIST, ouvre « Comparer les populations » et garde 12 individus par population. Lance la comparaison à 1 000 MMAC. Combien de générations chaque grille a-t-elle pu financer ? Déplace le curseur pour réduire le budget et regarde si le classement change. Choisis ensuite un seul chiffre ou une seule graine.</p>

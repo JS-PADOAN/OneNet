@@ -13,6 +13,7 @@ import { setupEnergy } from './energy.mjs'
 import { STRATEGIES } from './learning.mjs'
 import { lessonControls, strategyNotes, strategyOptions, gainText } from './learningControls.mjs'
 import { setupMutations } from './mutationControls.mjs'
+import { setupChampions } from './champions.mjs'
 
 const errorThresholdLabel = 'Moins de 10 % d’erreur en validation'
 
@@ -26,6 +27,9 @@ export function recordMilestones(view, generation) {
   if (generation.personal) record('Premier examen avec tes dessins', winner)
   record('Premier neurone caché', members.find(m => m.hidden))
   record('Premier croisement ciblé', members.find(m => m.focus?.weakest))
+  const guest = generation.reproduction?.guest
+  if (guest) record('Premier croisement entre générations', members.find(m => m.parents[1] === guest))
+  if (generation.duel?.retained) record('Premier duel gagné par un ancien champion', winner)
   if (index && winner.parents.length === 2 && winner.parents.includes(view.run.history[index - 1].members.at(-1).id)) {
     record('Champion issu du dernier classé', winner)
   }
@@ -66,6 +70,7 @@ export class Timeline {
     setupMutations(this)
     setupReproduction(this)
     setupComparison(this)
+    this.showChampions = setupChampions(this)
     get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
     get('genBack').onclick = () => this.seek(this.view.index - 1)
     get('genNext').onclick = () => { this.stop(); this.move(); this.refresh() }
@@ -156,6 +161,7 @@ export class Timeline {
       this.stop()
       strategy.value = this.view.run.plan.strategy
       get('mutationMode').value = this.view.run.plan.mutation
+      get('runMemory').checked = this.view.run.selection.memory
       get('mutationMode').onchange()
       this.runLesson.set(this.view.run.plan)
       strategy.onchange()
@@ -185,6 +191,10 @@ export class Timeline {
         links.toLocaleString('fr-FR') + ' liens. Chacun traite ' + m.outputs * PER_CLASS + ' images en sélection et ' +
         this.view.run.validation.images.length + ' en validation. Les copies repassent les deux examens.'
       const { costs, cumulative } = generation
+      if (costs.duel) get('energyFormula').textContent += ' L’ancien champion repasse seulement la sélection. Son duel ajoute ' +
+        formatCost(costs.duel) + ' au total de cette génération.'
+      get('duelCost').hidden = get('duelCostLabel').hidden = !costs.duel
+      get('duelCost').textContent = formatCost(costs.duel ?? 0)
       get('learningCosts').hidden = get('costLesson').hidden = !costs.forward
       if (costs.forward) {
         get('evalCost').textContent = formatCost(costs.evaluation)
@@ -202,7 +212,9 @@ export class Timeline {
       e.preventDefault()
       get('resetEvo').close()
       const plan = { ...this.runLesson.read(), strategy: strategy.value, mutation: get('mutationMode').value }
-      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value, plan))
+      const next = createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value, plan)
+      next.run.selection.memory = get('runMemory').checked
+      this.views.set(this.dataset, next)
       this.load(this.dataset)
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
@@ -393,6 +405,7 @@ export class Timeline {
       row.querySelector('b').textContent = points(individual.fitness)
     })
     this.revealRank()
+    this.showChampions()
     this.narrate()
     const select = get('moments')
     if (select.options.length !== this.view.moments.size + 1 || this.lastRun !== this.view.run) {
@@ -420,8 +433,7 @@ export class Timeline {
 
   inheritance(graph) {
     const m = this.member
-    const previous = this.view.run.history[this.view.index - 1]
-    const parents = m.parents.map(id => previous.members.find(member => member.id === id))
+    const parents = m.parents.map(id => this.view.run.parent(id))
     const counts = classifyInheritance(graph, parents)
     const keys = {
       first: ['accent', 'Parent #' + m.parents[0]],
@@ -450,7 +462,7 @@ export class Timeline {
       const end = this.branch.length - 1
       const descendant = run.history[end].members[this.branch[end]]
       get('origin').textContent = 'Lignée de #' + descendant.id
-      get('story').textContent = !index ? 'Voici son ancêtre fondateur. La lecture suit le parent le mieux classé à chaque croisement.' :
+      get('story').textContent = !index ? 'Voici son ancêtre fondateur. La lecture suit le parent le mieux classé de la génération précédente.' :
         m.parents.length === 1 ? 'Copie intacte de #' + m.parents[0] + '. Son génome a franchi la sélection.' :
         'Croisement de #' + m.parents.join(' et #') + ' · ' + (m.events.join(', ') || 'mutation des poids') + '.'
       get('evoHint').textContent = 'Génération ' + index + ' sur ' + end + ' · rang ' + (rank + 1) + ' sur ' + run.population
@@ -479,15 +491,23 @@ export class Timeline {
         'était un point faible de #' + parent.id : 'a été tirée au sort') +
         '. Seuls ses liens directs et son biais peuvent changer. Les autres sorties gardent leurs poids.'
     }
+    const mixed = m.parents.some(id => run.generationOf(id) !== index - 1)
+    if (mixed) {
+      get('origin').textContent = 'Croisement entre générations'
+      get('story').textContent = 'Le champion #' + m.parents[1] + ' a gagné le duel en G' + (index - 1) +
+        '. Cet enfant combine ses poids ' + (run.plan.strategy === 'baldwin' ? 'de naissance' : 'finaux') +
+        ' avec ceux de #' + parent.id + ' avant mutation.'
+    }
     parents.append(inherited ? 'Parent ' : 'Parents ')
     for (const id of m.parents) {
       const button = document.createElement('button')
-      button.textContent = '#' + id
-      button.title = 'Inspecter le parent en génération ' + (index - 1)
-      button.onclick = () => this.visit(index - 1, id)
+      const at = run.generationOf(id)
+      button.textContent = '#' + id + (mixed ? ' · G' + at : '')
+      button.title = 'Inspecter le parent en génération ' + at
+      button.onclick = () => this.visit(at, id)
       parents.append(button)
     }
-    parents.append(' · G' + (index - 1))
+    if (!mixed) parents.append(' · G' + (index - 1))
     if (run.practiceCount) {
       if (inherited) get('story').textContent = 'Copie des poids ' + (run.plan.strategy === 'baldwin' ?
         'de naissance' : 'finaux') + ' de #' + parent.id + '. Cette copie passe ensuite son propre examen.'
@@ -527,6 +547,7 @@ export class Timeline {
     for (const [value, color, dash] of [
       [g => g.diversity.weights, colors.mutation, [4, 3]],
       [g => g.mean, colors.secondary, []],
+      [g => g.record.validation, colors.ink, [7, 5]],
       ...(run.practiceCount ? [[g => (g.members[0].before ?? g.members[0]).validation, colors.dim, [3, 3]]] : []),
       [g => g.members[0].validation, colors.accent, []]
     ]) {

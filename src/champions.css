@@ -1,0 +1,39 @@
+#memoryStrip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px;
+  margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); color: var(--soft) }
+#memoryStrip label, #trialGroups .armMemory { display: flex; align-items: center; gap: 6px; cursor: pointer }
+#validationRecord, #duelButton { gap: 5px; font-weight: 580; min-height: 22px }
+#validationRecord { color: var(--ink); margin-right: auto }
+#validationRecord::before { content: ''; width: 14px; border-top: 2px dashed currentColor }
+#duelButton, #guestResult { color: var(--secondary) }
+#duelButton svg { width: 14px; height: 14px }
+#duelButton:hover, #validationRecord:hover, #guestResult:hover { text-decoration: underline }
+#memorySwitch, #seedForm #runMemory, #keepChampion, #trialGroups .armMemory input {
+  width: 15px; height: 15px; margin: 0; flex: none; cursor: pointer }
+#trialGroups .armMemory { grid-column: 1 / -1; margin-top: 4px; font-weight: 480 }
+#keepChampion:disabled, #memorySwitch:disabled { cursor: default }
+#guestResult { text-align: left; font-size: 13px; padding: 5px 0 9px }
+#breeding .breeding-options label + label { margin-top: 5px }
+#duelDialog { width: min(94%, 630px); max-height: 94dvh; padding: clamp(14px, 2vw, 24px); font-size: 14px }
+#duelDialog p { line-height: 1.5; text-wrap: pretty; margin-block: 10px }
+#duelPair { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-block: 14px }
+#duelPair button { display: grid; text-align: left; gap: 6px; color: var(--soft); border: 1px solid var(--line);
+  padding: 12px; background: var(--bg); border-radius: 12px; font-size: 13px }
+#duelPair .winner { color: var(--secondary); border-color: currentColor; background: color-mix(in srgb, currentColor 6%, var(--panel)) }
+#duelPair strong { font-size: clamp(16px, 3vw, 23px); font-weight: 600 }
+#duelPair button:hover { border-color: var(--accent) }
+#duelVerdict { font-weight: 580; color: var(--secondary) }
+#duelPrice { color: var(--dim); font-size: 12px }
+#duelDialog section { padding: 14px; border-radius: 10px; background: var(--bg); font-size: 13px; margin-block: 15px }
+#duelDialog h3 { margin: 0; font-size: 15px; font-weight: 600 }
+#duelDialog section p:last-child { margin-bottom: 0 }
+#duelDialog .actions { justify-content: space-between; gap: 8px; flex-wrap: wrap }
+#duelDialog .btn { font-size: 13px; white-space: normal }
+#duelChild { color: var(--accent); text-align: left; padding-block: 7px }
+@media (max-width: 580px) {
+  #duelDialog { font-size: 13px }
+  #duelDialog h2 { font-size: 16px }
+  #duelPair button { padding: 9px; font-size: 12px }
+  #duelDialog .actions .btn { width: 100% }
+  #memoryStrip { font-size: 11px; gap: 6px }
+  #validationRecord { width: 100%; justify-content: flex-start }
+}

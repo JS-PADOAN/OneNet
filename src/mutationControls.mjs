@@ -65,8 +65,8 @@ export function setupMutations(timeline) {
         'Ce taux reste fixe. Il s’applique seulement quand la mutation est possible.'
       return
     }
-    const { run, index } = timeline.view
-    const parents = m.parents.map(id => run.history[index - 1].members.find(p => p.id === id))
+    const { run } = timeline.view
+    const parents = m.parents.map(id => run.parent(id))
     const donor = parents[(m.secondParentMask >> RATE_KEYS.indexOf(key)) & 1]
     if (!donor) {
       origin.textContent = 'Ce fondateur reçoit un taux initial autour de la référence de ' + mutationPercent(FIXED_RATES[key]) + '.'
@@ -77,8 +77,9 @@ export function setupMutations(timeline) {
       button.className = 'btn'
       button.classList.toggle('donor', p === donor)
       button.textContent = '#' + p.id + ' · ' + mutationPercent(p.rates[key])
-      button.title = 'Revoir le parent en G' + (index - 1)
-      button.onclick = () => { timeline.visit(index - 1, p.id); render() }
+      const at = run.generationOf(p.id)
+      button.title = 'Revoir le parent en G' + at
+      button.onclick = () => { timeline.visit(at, p.id); render() }
       family.append(button)
     }
     const from = mutationPercent(donor.rates[key]), to = mutationPercent(m.rates[key])
