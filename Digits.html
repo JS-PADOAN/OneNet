@@ -1652,6 +1652,205 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
 @media (max-width: 500px) {
   #trialCosts .trialProfile, #trialCosts .trialElapsed { grid-column: 1/-1 }
 }
+
+/* One image, five independent networks. Warm links pass the signal on,
+   the secondary colour marks the one network that makes the decision. */
+#cascadeLab { padding-bottom: 12px }
+#cascadeLab .intro p { color: var(--dim); margin-top: 7px }
+#cascadeLab .intro .btn { padding-inline: 14px; min-width: 0 }
+#cascadeLab .intro .primary { min-width: 115px }
+#casLoading { color: var(--dim) }
+.cas-path { padding-bottom: 0 }
+.cas-flow {
+  display: grid; align-items: center; gap: clamp(14px, 2vw, 36px);
+  grid-template-columns: clamp(134px, 11vw, 170px) 1fr clamp(115px, 10vw, 158px);
+}
+.cas-input, .cas-answer { text-align: center }
+.cas-flow strong { font-weight: 600 }
+.cas-input .quiet { font-size: 12px; gap: 4px }
+#casPad {
+  margin: 8px 0 11px; aspect-ratio: 1; background:
+    radial-gradient(circle, #ffffff2a .8px, transparent 1px) center / 7.1428% 7.1428%, var(--chalk);
+  border-radius: 12px; cursor: crosshair; touch-action: none;
+}
+.cas-input > span { display: inline-flex; gap: 6px; align-items: center; color: var(--dim); font-size: 12px }
+.cas-input > span svg { width: 14px }
+#casStages {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-width: 0;
+  --bridge: clamp(18px, 2vw, 40px); gap: var(--bridge);
+}
+.cas-stage {
+  --signal: var(--accent);
+  position: relative; flex-direction: column; padding: 14px 0; gap: 0; min-width: 0;
+  border: 1px solid transparent; border-radius: 14px;
+}
+.cas-stage[data-status="exit"] { --signal: var(--secondary) }
+.cas-stage[data-status="off"] { --signal: var(--dim) }
+.cas-stage[aria-pressed=true], .cas-stage:hover {
+  background: color-mix(in srgb, var(--signal) 6%, var(--panel));
+  border-color: color-mix(in srgb, var(--signal) 35%, var(--panel));
+}
+.cas-stage[aria-pressed=true] { border-color: color-mix(in srgb, var(--signal) 58%, var(--panel)) }
+.cas-stage > svg {
+  color: var(--signal); width: calc(var(--bridge) - 4px); height: 22px;
+  position: absolute; top: 44%; left: calc(100% + 3px); transform: translateY(-50%);
+}
+.cas-stage:not([data-status="pass"]) > svg { color: var(--line) }
+.cas-stage:last-child > svg { display: none }
+.cas-name { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; font-weight: 600 }
+.cas-name b {
+  display: grid; place-items: center; border-radius: 50%; width: 22px; height: 22px;
+  background: color-mix(in srgb, var(--signal) 12%, var(--panel)); color: var(--signal); font-size: 12px;
+}
+.cas-stage canvas { width: 96%; height: auto; margin: 12px 0; max-width: 185px; flex: 1; object-fit: contain }
+.cas-vote { color: var(--signal); font-weight: 640; font-size: 15px; letter-spacing: -.025em }
+.cas-stage[data-status="off"] .cas-vote { font-weight: 500; font-size: 13px; line-height: 22px }
+.cas-stage[data-status="off"] canvas { opacity: .46 }
+.cas-margin { font-size: 12px; color: var(--dim); margin-top: 5px }
+.cas-stage > i { height: 4px; background: var(--line); width: 78%; max-width: 125px; margin-top: 7px; border-radius: 8px }
+.cas-stage i i { display: block; height: 100%; background: var(--signal); border-radius: inherit }
+.cas-answer { border-left: 1px solid var(--line); padding-left: 10px }
+#casDigit {
+  display: block; line-height: 1; font-weight: 560; letter-spacing: -.055em;
+  font-size: clamp(74px, 6.6vw, 108px); color: var(--secondary); margin: 16px 0;
+}
+#casTruth { font-size: 13px; color: var(--secondary); font-weight: 550 }
+#casTruth.cas-miss, .cas-answer:has(.cas-miss) #casDigit { color: var(--accent) }
+.cas-strip, .cas-cost, .cas-browse, .cas-frequency { display: flex; align-items: center; gap: 9px }
+.cas-strip {
+  border-top: 1px solid var(--line); margin-top: var(--pad); padding: 12px 0;
+  color: var(--dim); font-size: 13px; flex-wrap: wrap;
+}
+.cas-browse { color: var(--ink); margin-right: 12px; font-weight: 550 }
+.cas-browse span { text-align: center; min-width: 105px }
+#casIndex { width: 68px; padding: 5px 3px 5px 7px; font-size: 13px; font-weight: 550; background: var(--panel) }
+.cas-hint { border-left: 1px solid var(--line); padding-left: 12px; margin-left: 3px }
+@media (max-width: 1230px) { .cas-hint { display: none } }
+.cas-browse .icon { width: 32px; height: 32px; border: 1px solid var(--line) }
+.cas-browse .icon svg { width: 16px }
+.cas-cost { margin-left: auto }
+.cas-cost strong { color: var(--ink); font-size: 14px; font-weight: 590 }
+.cas-cost svg { color: var(--accent); width: 16px }
+.cas-lower { display: grid; grid-template-columns: 1.8fr 1fr; gap: var(--gap); margin-top: var(--gap) }
+.cas-lower .line { gap: 10px; flex-wrap: wrap }
+.cas-detail, .cas-bench { display: flex; flex-direction: column; gap: 15px }
+#casStageCost, .cas-frequency, .cas-note { color: var(--dim); font-size: 12px }
+.cas-analysis, #casFeatures { display: flex; align-items: center; gap: 14px; justify-content: space-evenly }
+.cas-analysis { flex: 1; padding: 4px 0 1px }
+#casFeatures { flex: 1; min-width: 0 }
+#casFeatures > div, .cas-scores { display: grid; justify-items: center; gap: 8px; align-content: start; font-size: 12px; color: var(--soft) }
+#casFeatures small { font-size: 12px }
+#casFeatures canvas {
+  width: auto; max-width: 100%; height: clamp(66px, 6vw, 94px);
+  border-radius: 4px; object-fit: contain; image-rendering: pixelated;
+}
+.cas-scores { width: 36%; border-left: 1px solid var(--line); padding-left: 15px }
+#casLogits { max-width: 310px }
+#casExplanation { color: var(--soft); font-size: 14px; line-height: 1.55 }
+#casAnalysis[hidden] + #casExplanation { flex: 1; display: grid; align-content: center }
+.cas-frequency { border-top: 1px solid var(--line); padding-top: 10px; justify-content: space-between; flex-wrap: wrap }
+.cas-frequency button { color: var(--accent); font-weight: 600 }
+.cas-detail { padding-bottom: calc(var(--pad) - 8px) }
+#casSaving { font-size: 19px; line-height: 22px; color: var(--secondary); letter-spacing: -.035em; font-weight: 650 }
+#casBenchRows { flex: 1; display: grid; align-content: space-evenly; gap: 15px }
+#casBenchRows > div { --bar: var(--dim) }
+#casBenchRows > div + div { --bar: var(--secondary) }
+#casBenchRows .line:last-child { color: var(--dim); font-size: 12px }
+#casBenchRows strong { font-size: 14px; font-weight: 550 }
+#casBenchRows b { color: var(--bar); font-size: 16px; font-weight: 630 }
+.cas-meter { height: 9px; margin: 5px 0; background: var(--muted); border-radius: 5px }
+.cas-meter i { display: block; height: 100%; background: var(--bar); border-radius: inherit }
+.cas-bench > p:not(.cas-note) { font-size: 13px; font-weight: 550; color: var(--soft) }
+.cas-note { margin-top: -10px; line-height: 1.5 }
+#cascadeLab footer { min-height: 52px }
+@media (min-width: 1321px) and (max-width: 1490px) {
+  nav { gap: 20px; margin-left: 32px }
+}
+@media (max-width: 1160px) {
+  #cascadeLab .intro { flex-wrap: wrap }
+  #cascadeLab .intro .actions { gap: 8px }
+  #cascadeLab .intro .btn { padding-inline: 10px }
+  .cas-flow { gap: 10px; grid-template-columns: 123px 1fr 104px }
+  #casStages { --bridge: 16px }
+  .cas-name { font-size: 12px; gap: 4px }
+  .cas-name b { width: 18px; height: 18px }
+  .cas-margin, #casTruth { font-size: 11px }
+  .cas-lower { grid-template-columns: 1.65fr 1fr }
+  #casFeatures canvas { height: 60px }
+  .cas-scores { width: 34%; padding-left: 10px }
+}
+@media (max-width: 980px) {
+  .cas-flow { grid-template-columns: 1fr 1fr; gap: 15px }
+  .cas-input { display: grid; grid-template-columns: 1fr 112px; grid-template-rows: 1fr 1fr; column-gap: 16px }
+  .cas-input .line { align-self: end; justify-content: center; gap: 12px }
+  #casPad { grid-column: 2; grid-row: 1/3; margin: 0 }
+  .cas-input > span { justify-content: center; align-self: start; margin-top: 7px }
+  .cas-answer { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: 45% 55%; align-items: center }
+  .cas-answer strong { align-self: end }
+  #casDigit { grid-column: 1; grid-row: 1/3; margin: 0 }
+  #casTruth { font-size: 13px; align-self: start; margin-top: 8px }
+  #casStages { grid-column: 1/-1 }
+  .cas-stage { padding-block: 9px }
+  .cas-stage canvas { max-width: 136px; margin: 6px 0 }
+  .cas-lower { grid-template-columns: 1fr }
+  .cas-scores { width: 37% }
+  #casFeatures canvas { height: clamp(58px, 9.5vw, 85px) }
+  .cas-strip { justify-content: space-between }
+  .cas-cost { margin-left: 0 }
+  #casRoute { display: none }
+}
+@media (max-width: 760px) {
+  #cascadeLab .intro .actions { flex-wrap: wrap }
+  #cascadeLab .intro .primary { min-width: 0 }
+  .cas-margin { font-size: 10px }
+  #casStages { --bridge: 12px }
+  .cas-vote { font-size: 13px }
+  .cas-stage > svg { width: 14px; left: 100% }
+  .cas-name { flex-direction: column }
+  .cas-browse { margin-right: 0 }
+}
+@media (max-width: 620px) {
+  .cas-analysis { flex-direction: column }
+  .cas-scores { border: none; padding: 0; width: 100% }
+  #casFeatures { width: 100%; gap: 6px }
+  #casFeatures canvas { height: 54px }
+  #casFeatures small, #casFeatures > div { font-size: 11px }
+  #casLogits { max-width: 260px }
+  .cas-strip { justify-content: center; padding: 9px 0 12px }
+  .cas-cost { gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 12px }
+  .cas-cost strong { font-size: 12px }
+  .cas-input { grid-template-columns: 1fr; grid-template-rows: auto auto; justify-items: center }
+  .cas-input .line { gap: 8px; margin-bottom: 4px; font-size: 12px }
+  .cas-input > span { display: none }
+  #casPad { grid-area: 2 / 1; max-width: 124px }
+  .cas-answer { display: block }
+  #casDigit { margin: 8px 0 }
+  #cascadeLab .intro .btn { flex: 1 1 45% }
+  #casStages { display: flex; flex-direction: column; gap: 5px }
+  .cas-stage {
+    display: grid; grid-template-columns: 1fr 22% 37%; grid-template-rows: 1fr auto;
+    padding: 5px 7px; justify-items: center; gap: 0 3px; border-radius: 9px;
+  }
+  .cas-name { grid-row: span 2; flex-direction: row; justify-self: start }
+  .cas-stage canvas { width: 100%; height: 46px; grid-area: 1 / 2 / 3; margin: 0 }
+  .cas-stage > i { display: none }
+  .cas-vote { align-self: end }
+  .cas-margin { align-self: start; margin-top: 0; font-size: 11px }
+  .cas-stage > svg { left: 9px; top: 100%; transform: translateY(-38%) rotate(90deg); height: 14px; z-index: 1 }
+  .cas-detail, .cas-bench { gap: 13px }
+}
+@media (max-width: 430px) {
+  nav { gap: 2px }
+  nav button { font-size: 11px; letter-spacing: -.025em }
+  .cas-stage[data-status="off"] .cas-vote { font-size: 12px }
+}
+@media (max-width: 360px) {
+  nav { height: 52px }
+  nav button { flex-direction: column; font-size: 10px; gap: 1px }
+  nav button svg { display: block; width: 15px }
+  .cas-stage { padding-inline: 2px; grid-template-columns: 38% 19% 40% }
+  .cas-name, .cas-margin { font-size: 10px }
+}
 </style>
 </head>
 <body>
@@ -1682,6 +1881,7 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
     <symbol id="clock" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.4 7M12 7v5l3 2"/></symbol>
     <symbol id="weightIcon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/></symbol>
     <symbol id="wave" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="routeIcon" viewBox="0 0 24 24"><rect x="2" y="3" width="6" height="5" rx="1"/><rect x="9" y="10" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M5 8v4.5h4M12 15v4.5h4"/></symbol>
     <symbol id="lossIcon" viewBox="0 0 24 24"><path d="M3 3v18h18M7 5c1 10 5 11 13 11"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   </svg>
@@ -1698,6 +1898,7 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
         <button id="explorer" aria-pressed="false"><svg><use href="#explore"/></svg>Exploration</button>
         <button id="training" aria-pressed="false"><svg><use href="#tune"/></svg>Entraînement</button>
         <button id="evolution" aria-pressed="false"><svg><use href="#dna"/></svg>Neuroévolution</button>
+        <button id="cascadeMode" aria-pressed="false"><svg><use href="#routeIcon"/></svg>Cascade</button>
       </nav>
       <div class="actions">
         <span class="state" id="state" role="status">Modèle de référence</span>
@@ -2004,6 +2205,78 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
       <div class="train-only" id="split"></div>
       <span class="offline">Calcul local · Hors ligne</span>
     </footer>
+  </main>
+  <main class="wrap" id="cascadeLab" hidden>
+    <div class="intro">
+      <div>
+        <h1>Cascade MNIST</h1>
+        <p>Si les deux meilleurs scores sont trop proches, le réseau passe la main.</p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="casEasy"><svg><use href="#bolt"/></svg>Cas simple</button>
+        <button class="btn" id="casDeep"><svg><use href="#routeIcon"/></svg>Les 5 réseaux</button>
+        <button class="btn" id="casWrong"><svg><use href="#alert"/></svg>Voir une erreur</button>
+        <button class="btn primary" id="casPlay"><svg><use href="#start"/></svg><span>Rejouer</span></button>
+      </div>
+    </div>
+    <p class="panel" id="casLoading" role="status">Chargement des réseaux et des dessins MNIST…</p>
+    <div id="casContent" hidden>
+      <section class="panel cas-path" aria-label="Trajet du chiffre dans les cinq réseaux">
+        <div class="cas-flow">
+          <div class="cas-input">
+            <div class="line"><strong>Entrée</strong><button class="quiet" id="casClear" title="Effacer et dessiner un autre chiffre"><svg><use href="#eraser"/></svg>Effacer</button></div>
+            <canvas id="casPad" width="320" height="320" aria-label="Dessiner un chiffre de 0 à 9"></canvas>
+            <span><svg><use href="#edit"/></svg>Dessine ici</span>
+          </div>
+          <div id="casStages" role="group" aria-label="Sélectionner un réseau pour voir son calcul"></div>
+          <div class="cas-answer" aria-live="polite">
+            <strong>Prédiction</strong>
+            <output id="casDigit">—</output>
+            <span id="casTruth"></span>
+          </div>
+        </div>
+        <div class="cas-strip">
+          <div class="cas-browse">
+            <button id="casPrev" class="icon" aria-label="Dessin MNIST précédent"><svg class="flip"><use href="#arrow"/></svg></button>
+            <label id="casSample">MNIST n° <input id="casIndex" type="number" min="1" max="10000" value="1040" aria-label="Numéro du dessin MNIST"></label>
+            <span id="casPersonal" hidden>Mon dessin</span>
+            <button id="casNext" class="icon" aria-label="Dessin MNIST suivant"><svg><use href="#arrow"/></svg></button>
+          </div>
+          <span id="casRoute"></span><span class="cas-hint">Choisis un réseau pour voir son calcul</span>
+          <div class="cas-cost"><svg><use href="#bolt"/></svg><strong id="casMacs"></strong><span id="casRatio"></span></div>
+        </div>
+      </section>
+      <div class="cas-lower">
+        <section class="panel cas-detail" aria-labelledby="casTitle">
+          <div class="line">
+            <h2><svg><use href="#network"/></svg><span id="casTitle"></span></h2>
+            <span id="casStageCost"></span>
+          </div>
+          <div class="cas-analysis" id="casAnalysis">
+            <div id="casFeatures"></div>
+            <div class="cas-scores">
+              <span>Scores de sortie</span>
+              <canvas id="casLogits" width="600" height="230" role="img"></canvas>
+            </div>
+          </div>
+          <p id="casExplanation"></p>
+          <div class="cas-frequency">
+            <span id="casFrequency"></span>
+            <button class="quiet" id="casExit">Voir un exemple<svg><use href="#arrow"/></svg></button>
+          </div>
+        </section>
+        <section class="panel cas-bench" aria-labelledby="casBenchTitle">
+          <div class="line">
+            <h2 id="casBenchTitle"><svg><use href="#bolt"/></svg>Énergie par image</h2>
+            <strong id="casSaving"></strong>
+          </div>
+          <div id="casBenchRows"></div>
+          <p>Test officiel · 10 000 images</p>
+          <p class="cas-note">Énergie CPU estimée sur Apple M4 en C++, médiane de 30 mesures. Le navigateur affiche le calcul théorique en MAC.</p>
+        </section>
+      </div>
+      <footer><span id="casValidation"></span><span class="offline">Calcul local · Hors ligne</span></footer>
+    </div>
   </main>
   <dialog id="corrections" aria-labelledby="correctionTitle">
     <form method="dialog" class="line"><h2 id="correctionTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
@@ -2446,6 +2719,10 @@ body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
     <div class="line"><h2 id="guideTitle">Guide du laboratoire</h2><button class="icon" aria-label="Fermer" id="dismiss"><svg><use href="#close"/></svg></button></div>
     <h3>Suivre le cours</h3>
     <p>Les sept leçons sont accessibles dans l’ordre de ton choix. Chaque leçon propose une expérience. Le bouton de fin de leçon marque ta progression. Le thème et le parcours sont enregistrés dans ce navigateur si le stockage local est disponible. Les activités du cours ne modifient pas tes modèles.</p>
+    <h3 id="casHelp">Explorer la cascade MNIST</h3>
+    <p>Choisis un exemple ou dessine directement sur le carré. Chaque réseau appelé repart des mêmes pixels. Il propose le chiffre au meilleur score. Si l’écart avec le deuxième atteint son seuil, il décide. Sinon, le réseau suivant essaie à son tour. Le cinquième tranche toujours.</p>
+    <p>Les points regroupent les neurones des couches denses. Les plaques représentent les cartes des convolutions. Sélectionne une étape pour voir ses activations et les dix scores bruts. « Rejouer » ralentit le trajet. « Voir un exemple » ouvre un dessin pour lequel ce réseau donne la réponse finale.</p>
+    <p>Une MAC compte une multiplication avec addition. Le coût affiché pour un dessin cumule les réseaux sollicités. Les microjoules indiquent une moyenne mesurée séparément sur les 10 000 images officielles. La validation de 250 dessins a servi au choix du modèle.</p>
     <h3 id="evoHelp">Suivre la neuroévolution</h3>
     <p>« Classique » et « Spatial 3D » ont chacun leur chronologie. Tu peux passer de l’un à l’autre sans perdre ta population. Les deux utilisent les corrections du jeu courant.</p>
     <h3>Voir un signal traverser le volume</h3>
@@ -8358,6 +8635,414 @@ class SpatialView {
   }
 }
 
+// cascadeView.mjs
+// The overview groups dense neurons by position. The inspector below it
+// retains every activation, including every pooled convolution channel.
+function denseOverview(ctx, stage, step, color, theme) {
+  const count = stage.layers.length + 1
+  const columns = []
+  for (let l = 0; l < count; l++) {
+    const n = l ? stage.layers[l - 1].bias.length : stage.side ** 2
+    const values = step?.layers[l].values
+    const rows = l === 0 ? 9 : l === count - 1 ? 10 : n === 48 ? 11 : 8
+    const x = 14 + l * 122 / (count - 1)
+    const group = Array.from({ length: rows }, (_, i) => {
+      const first = Math.floor(i * n / rows), last = Math.floor((i + 1) * n / rows)
+      let value = 0
+      if (step) {
+        if (l === count - 1) value = Math.exp(values[i] - values[step.digit])
+        else for (let j = first; j < last; j++) value += values[j]
+      }
+      return { x, y: 58 + (i - (rows - 1) / 2) * 10, value, first, last }
+    })
+    const max = Math.max(.00001, ...group.map(p => p.value))
+    group.forEach(p => { p.activity = p.value / max })
+    columns.push(group)
+  }
+  ctx.strokeStyle = color
+  for (let l = 1; l < columns.length; l++) {
+    const layer = stage.layers[l - 1]
+    const edges = []
+    let max = 0
+    for (const a of columns[l - 1]) {
+      for (const b of columns[l]) {
+        let signal = 0
+        if (step) {
+          for (let i = a.first; i < a.last; i++) {
+            for (let j = b.first; j < b.last; j++) {
+              signal += Math.abs(step.layers[l - 1].values[i] * layer.weights[i * layer.bias.length + j])
+            }
+          }
+        }
+        max = Math.max(max, signal)
+        edges.push({ a, b, signal })
+      }
+    }
+    for (const { a, b, signal } of edges) {
+      const strength = max ? signal / max * (.3 + .7 * b.activity) : 0
+      ctx.globalAlpha = .075 + .65 * strength
+      ctx.lineWidth = .65 + strength * 1.15
+      ctx.beginPath()
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(b.x, b.y)
+      ctx.stroke()
+    }
+  }
+  for (const column of columns) {
+    for (const p of column) {
+      ctx.globalAlpha = 1
+      ctx.fillStyle = theme.panel
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, 3.1 + p.activity, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = color
+      ctx.globalAlpha = .09 + .91 * Math.sqrt(p.activity)
+      ctx.fill()
+      ctx.lineWidth = 1.2
+      ctx.globalAlpha = .52 + .48 * p.activity
+      ctx.stroke()
+    }
+  }
+}
+
+// Draw stacked, oblique planes. The front plane shows the most active map.
+function convOverview(ctx, step, color, theme) {
+  ctx.strokeStyle = color
+  ctx.lineWidth = 1.2
+  for (const [i, x, size, depth] of [[0, 5, 37, 1], [1, 49, 31, 4], [2, 96, 24, 5]]) {
+    const map = step?.layers[i]
+    let channel = 0, max = 0
+    if (map) map.values.forEach((v, k) => {
+      if (v > max) { channel = k % map.channels; max = v }
+    })
+    for (let d = depth - 1; d >= 0; d--) {
+      ctx.save()
+      ctx.translate(x + 4 * d, 58 - 3 * d)
+      ctx.transform(.88, .43, 0, 1.48, 0, -.95 * size)
+      ctx.fillStyle = theme.panel
+      ctx.fillRect(0, 0, size, size)
+      ctx.fillStyle = color
+      ctx.globalAlpha = d ? .21 : .08
+      ctx.fillRect(0, 0, size, size)
+      ctx.globalAlpha = .8
+      ctx.strokeRect(0, 0, size, size)
+      if (!d && max) {
+        const unit = size / map.side
+        for (let p = 0; p < map.side ** 2; p++) {
+          ctx.globalAlpha = map.values[p * map.channels + channel] / max
+          ctx.fillRect(p % map.side * unit, Math.floor(p / map.side) * unit, unit, unit)
+        }
+      }
+      ctx.restore()
+    }
+    if (i < 2) {
+      ctx.globalAlpha = .48
+      for (const dy of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(x + .88 * size, 58 + dy * size * .5)
+        ctx.lineTo(i ? 96 : 49, 58 + dy * 11)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = 1
+    }
+  }
+}
+
+function paintStage(canvas, stage, step, theme) {
+  const ctx = canvas.getContext('2d')
+  ctx.setTransform(2, 0, 0, 2, 0, 0)
+  ctx.clearRect(0, 0, 150, 116)
+  ctx.save()
+  const color = !step ? theme.dim : step.stop ? theme.secondary : theme.accent
+  if (stage.layers[0].stride) convOverview(ctx, step, color, theme)
+  else denseOverview(ctx, stage, step, color, theme)
+  ctx.restore()
+}
+
+function paintFeatures(parent, layers, theme) {
+  parent.replaceChildren()
+  layers.slice(0, -1).forEach(({ side, channels, values }, i) => {
+    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d')
+    const tile = side || 1, n = channels || values.length
+    const columns = side ? n === 1 ? 1 : n === 12 ? 4 : 6 : 8
+    const rows = Math.ceil(n / columns)
+    const gap = side ? 3 : 1
+    const span = tile * 4 + gap
+    canvas.width = span * columns - gap
+    canvas.height = span * rows - gap
+    ctx.fillStyle = i ? theme.muted : getComputedStyle(document.documentElement).getPropertyValue('--chalk')
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = i ? theme.secondary : '#fffaf2'
+    const max = i ? Math.max(...values, 1e-8) : 1
+    for (let k = 0; k < values.length; k++) {
+      const c = k % n, p = Math.floor(k / n)
+      ctx.globalAlpha = Math.sqrt(values[k] / max)
+      ctx.fillRect(c % columns * span + p % tile * 4,
+        Math.floor(c / columns) * span + Math.floor(p / tile) * 4, 4, 4)
+    }
+    const group = document.createElement('div')
+    const label = !i ? 'Entrée' : side ? 'Convolution ' + i : 'Couche ' + i
+    const shape = !side ? n + ' neurones' : (n === 1 ? '' : n + ' × ') + side + ' × ' + side
+    const caption = document.createElement('small')
+    caption.textContent = shape
+    canvas.setAttribute('aria-label', label + ' · ' + shape)
+    group.append(label, canvas, caption)
+    parent.append(group)
+  })
+}
+
+const casNumber = (x, places = 0) => x.toLocaleString('fr-FR', {
+  minimumFractionDigits: places, maximumFractionDigits: places
+})
+
+function paintLogits(canvas, step, theme) {
+  const ctx = canvas.getContext('2d')
+  ctx.setTransform(2, 0, 0, 2, 0, 0)
+  ctx.clearRect(0, 0, 300, 115)
+  const min = Math.min(0, ...step.scores), max = Math.max(0, ...step.scores)
+  const unit = 80 / (max - min || 1), base = 6 + max * unit
+  ctx.fillStyle = theme.dim
+  ctx.fillRect(0, base, 300, 1)
+  ctx.textAlign = 'center'
+  for (let i = 0; i < 10; i++) {
+    const x = 30 * i + 15
+    ctx.fillStyle = i === step.digit ? theme.secondary : i === step.runner ? theme.accent : theme.dim
+    ctx.globalAlpha = i === step.digit || i === step.runner ? 1 : .36
+    ctx.fillRect(x - 9, base, 18, -step.scores[i] * unit)
+    ctx.globalAlpha = 1
+    ctx.font = (i === step.digit || i === step.runner ? 'bold ' : '') + '15px system-ui'
+    ctx.fillText(i, x, 109)
+  }
+  const scores = Array.from(step.scores, (v, i) => i + ' → ' + casNumber(v, 3)).join(' · ')
+  canvas.setAttribute('aria-label', scores)
+  canvas.title = scores
+}
+
+class CascadeView {
+  constructor(get, loadMnist) {
+    this.get = get
+    this.loadMnist = loadMnist
+    this.pad = new Drawing(get('casPad'), null, image => {
+      this.index = null
+      this.show(image)
+    }, () => this.pause())
+    this.pad.side = 28
+    get('casClear').onclick = () => {
+      this.index = null
+      this.pad.clear()
+      this.show(null)
+    }
+    get('casPrev').onclick = () => this.example((this.index ?? 0) - 1)
+    get('casNext').onclick = () => this.example((this.index ?? -1) + 1)
+    const index = get('casIndex')
+    index.onchange = () => {
+      if (index.value && index.checkValidity()) this.example(index.valueAsNumber - 1)
+      else index.value = this.index + 1
+    }
+    index.onkeydown = event => {
+      if (event.key === 'Enter') index.blur()
+    }
+    get('casEasy').onclick = () => this.find(1)
+    get('casDeep').onclick = () => this.find(5)
+    get('casWrong').onclick = () => this.find(0)
+    get('casExit').onclick = () => this.find(this.selected + 1)
+    get('casPlay').onclick = () => this.timer ? this.pause() : this.play()
+    this.controls(false)
+  }
+
+  controls(ready) {
+    for (const id of ['casEasy', 'casDeep', 'casWrong', 'casPlay']) this.get(id).disabled = !ready
+  }
+
+  async enter() {
+    const get = this.get
+    get('cascadeLab').hidden = false
+    get('cascadeMode').setAttribute('aria-pressed', true)
+    if (this.model) return this.paint()
+    if (this.loading) return
+    this.loading = true
+    try {
+      this.data = await this.loadMnist()
+      this.model = decodeCascade(JSON.parse(get('cascadeModel').textContent))
+      this.buttons = this.model.stages.map((stage, i) => {
+        const button = document.createElement('button')
+        button.className = 'cas-stage'
+        button.title = 'Afficher le calcul du réseau ' + (i + 1) +
+          (stage.threshold ? ' · seuil ' + casNumber(stage.threshold, 6) : ' · décision finale')
+        button.innerHTML = `<span class="cas-name"><b>${i + 1}</b>${stage.epoch ? 'Convolution' : 'Dense'}</span>
+          <canvas width="300" height="232" aria-hidden="true"></canvas>
+          <span class="cas-vote"></span><span class="cas-margin"></span><i><i></i></i>
+          <svg aria-hidden="true"><use href="#arrow"/></svg>`
+        button.onclick = () => {
+          this.pause()
+          this.visible = this.trace?.steps.length ?? 0
+          this.selected = i
+          this.paint()
+        }
+        return button
+      })
+      get('casStages').replaceChildren(...this.buttons)
+      this.benchmark()
+      this.controls(true)
+      get('casLoading').hidden = true
+      get('casContent').hidden = false
+      this.example(1039)
+    } catch (error) {
+      this.model = null
+      get('casLoading').textContent = 'Chargement impossible. Ferme puis rouvre la vue avec un navigateur récent.'
+      console.error(error)
+    } finally { this.loading = false }
+  }
+
+  leave() {
+    this.pause()
+    this.get('cascadeLab').hidden = true
+    this.get('cascadeMode').setAttribute('aria-pressed', false)
+  }
+
+  example(index) {
+    const n = this.data.samples.length
+    this.index = (index + n) % n
+    this.get('casIndex').value = this.index + 1
+    const input = normalize(this.data.samples[this.index])
+    this.pad.show(input)
+    this.show(input)
+  }
+
+  // Search by the actual prediction and exit. Labels are only used to
+  // select examples for the demo, never as input to a network.
+  find(exit) {
+    const { samples, labels } = this.data
+    const start = this.index ?? -1
+    for (let offset = 1; offset <= samples.length; offset++) {
+      const i = (start + offset) % samples.length
+      const t = cascadeTrace(this.model, normalize(samples[i]))
+      const correct = t.prediction === labels[i]
+      if (exit ? correct && t.steps.length === exit : !correct) return this.example(i)
+    }
+  }
+
+  show(input) {
+    this.pause()
+    this.trace = input?.some(Boolean) ? cascadeTrace(this.model, input) : null
+    this.visible = this.trace?.steps.length ?? 0
+    this.selected = Math.max(0, this.visible - 1)
+    this.get('casPlay').disabled = !this.trace
+    this.paint()
+  }
+
+  play() {
+    const count = this.trace.steps.length
+    if (this.visible === count) this.visible = 0
+    const advance = () => {
+      this.selected = this.visible++
+      if (this.visible < count) this.timer = setTimeout(advance, 1150)
+      else this.timer = null
+      this.paint()
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.buttons[this.selected].querySelector('canvas').animate([
+          { opacity: .14, clipPath: 'inset(0 100% 0 0)' },
+          { opacity: 1, clipPath: 'inset(0 0 0 0)' }
+        ], { duration: 510, easing: 'ease-out' })
+      }
+    }
+    advance()
+  }
+
+  pause() {
+    clearTimeout(this.timer)
+    this.timer = null
+    this.playLabel()
+  }
+
+  playLabel() {
+    const button = this.get('casPlay')
+    button.querySelector('use').setAttribute('href', this.timer ? '#pause' : '#start')
+    button.querySelector('span').textContent = this.timer ? 'Pause' :
+      this.visible < this.trace?.steps.length ? 'Reprendre' : 'Rejouer'
+  }
+
+  paint() {
+    if (!this.model || this.get('cascadeLab').hidden) return
+    const colors = palette(), get = this.get
+    this.playLabel()
+    const steps = this.trace?.steps ?? []
+    const complete = this.visible === steps.length
+    const last = steps[this.visible - 1]
+    this.buttons.forEach((button, i) => {
+      const stage = this.model.stages[i], step = i < this.visible ? steps[i] : null
+      button.dataset.status = !step ? 'off' : step.stop ? 'exit' : 'pass'
+      button.setAttribute('aria-pressed', i === this.selected)
+      paintStage(button.querySelector('canvas'), stage, step, colors)
+      button.querySelector('.cas-vote').textContent = step
+        ? (step.stop ? 'Retient le ' : 'Propose le ') + step.digit
+        : complete && this.trace ? 'Non sollicité' : 'En attente'
+      button.querySelector('.cas-margin').textContent = !step ? casNumber(stage.macs) + ' MAC' :
+        stage.threshold ? 'Écart ' + casNumber(step.gap, 2) + ' / ' + casNumber(stage.threshold, 2) : 'Sans seuil'
+      const ratio = !step ? 0 : step.stop ? 1 : step.gap / stage.threshold
+      button.querySelector('i i').style.width = ratio * 100 + '%'
+    })
+    const known = this.index != null
+    get('casSample').hidden = !known
+    get('casPersonal').hidden = known
+    get('casDigit').textContent = last?.stop ? last.digit : complete ? '—' : '…'
+    const target = known ? this.data.labels[this.index] : null
+    const wrong = last?.stop && known && target !== last.digit
+    get('casTruth').classList.toggle('cas-miss', !!wrong)
+    get('casTruth').textContent = !last ? 'En attente' : !complete ? 'En cours' :
+      !known ? 'Dessin libre' : (wrong ? 'Erreur' : 'Correct') + ' · Cible ' + target
+    get('casRoute').textContent = !last ? 'Trace un chiffre de 0 à 9' :
+      !complete ? 'Lecture · étape ' + this.visible :
+      this.visible === 1 ? '1 réseau sollicité sur 5' : this.visible + ' réseaux sollicités sur 5'
+    get('casMacs').textContent = casNumber(last?.macs ?? 0) + ' MAC'
+    const ref = this.model.test.reference.mean_macs
+    get('casRatio').textContent = !last ? '' : last.macs > ref ?
+      casNumber(last.macs / ref, 1) + ' fois le coût de référence' :
+      casNumber(100 * (1 - last.macs / ref), 1) + ' % de moins que la référence'
+    this.detail(steps[this.selected], colors)
+  }
+
+  detail(step, colors) {
+    const get = this.get, i = this.selected, stage = this.model.stages[i]
+    const kind = stage.epoch ? 'Convolution · époque ' + stage.epoch : 'Couches denses'
+    get('casTitle').textContent = 'Réseau ' + (i + 1) + ' · ' + kind
+    get('casStageCost').textContent = casNumber(stage.macs) + ' MAC'
+    const { exits, n } = this.model.test.cascade
+    get('casFrequency').textContent = 'Décision finale pour ' + casNumber(exits[i]) + ' images sur ' + casNumber(n)
+    get('casAnalysis').hidden = !step
+    if (!step) {
+      get('casExplanation').textContent = this.trace ?
+        'Le réseau ' + this.visible + ' a déjà tranché. Aucun calcul à cette étape pour ce dessin.' :
+        'Dessine un chiffre ou choisis un exemple pour voir les activations.'
+      return
+    }
+    paintFeatures(get('casFeatures'), step.layers, colors)
+    paintLogits(get('casLogits'), step, colors)
+    const describe = digit => digit + ' (' + casNumber(step.scores[digit], 3) + ')'
+    const why = !stage.threshold ? 'Le dernier réseau tranche sans seuil.' :
+      'L’écart de ' + casNumber(step.gap, 3) + (step.stop ? ' atteint le seuil de ' : ' reste sous le seuil de ') +
+      casNumber(stage.threshold, 3) + (step.stop ? '. Le réseau décide.' : '. Le réseau suivant prend le relais.')
+    get('casExplanation').textContent = 'Le ' + describe(step.digit) + ' devance le ' + describe(step.runner) + '. ' + why
+  }
+
+  benchmark() {
+    const get = this.get, { test, validation } = this.model
+    const ref = test.reference.microjoules
+    get('casSaving').textContent = '−' + casNumber(100 * (1 - test.cascade.microjoules / ref), 1) + ' %'
+    get('casBenchRows').replaceChildren()
+    for (const [label, result] of [['Référence', test.reference], ['Cascade', test.cascade]]) {
+      const row = document.createElement('div')
+      row.innerHTML = `<div class="line"><strong>${label}</strong><b>${casNumber(result.microjoules, 2)} µJ</b></div>
+        <div class="cas-meter"><i style="width:${100 * result.microjoules / ref}%"></i></div>
+        <div class="line"><span>${casNumber(100 * result.correct / result.n, 2)} % de réussite</span>
+        <span>${casNumber(result.mean_macs)} MAC</span></div>`
+      get('casBenchRows').append(row)
+    }
+    get('casValidation').textContent = 'Validation OneNet · ' + validation.correct + ' / ' + validation.n +
+      '   ·   Test indépendant · ' + casNumber(test.cascade.correct) + ' / ' + casNumber(test.cascade.n)
+  }
+}
+
 // app.mjs
 const $ = id => document.getElementById(id)
 const format = value => value.toLocaleString('fr-FR')
@@ -8373,6 +9058,15 @@ const sessions = JSON.parse($('models').textContent).map((data, i) => {
 const mnistIndex = sessions.length
 $('dataset').add(new Option('MNIST · 28 × 28', mnistIndex))
 let loadingMnist
+
+// The cascade only needs the original images. Browsing it never replaces
+// the selected dataset, a running population or a personal classifier.
+function mnistImages() {
+  loadingMnist ??= decodeMnist($('mnistData').textContent, JSON.parse($('mnistModel').textContent))
+    .catch(error => { loadingMnist = null; throw error })
+  return loadingMnist
+}
+const cascadeView = new CascadeView($, mnistImages)
 
 const diagram = new Diagram($('net'), $('focus'))
 const replay = new Replay($)
@@ -8584,8 +9278,8 @@ async function changeDataset() {
     $('datasetTitle').textContent = 'Chargement de MNIST…'
     $('openMnist').disabled = true
     try {
-      loadingMnist ??= decodeMnist($('mnistData').textContent, JSON.parse($('mnistModel').textContent)).then(makeSession)
-      sessions[selected] = await loadingMnist
+      const dataset = await mnistImages()
+      sessions[selected] ??= makeSession(dataset)
     } catch (error) {
       loadingMnist = null
       $('dataError').hidden = false
@@ -8637,6 +9331,7 @@ async function changeDataset() {
 
 function mode(trainMode, evolutionMode = false) {
   if (training === trainMode && evolving === evolutionMode && !$('lab').hidden) return
+  exitCascade()
   timeline.stop()
   replay.stop()
   $('learn').setAttribute('aria-pressed', false)
@@ -8666,6 +9361,7 @@ function mode(trainMode, evolutionMode = false) {
 }
 
 function enterCourse() {
+  exitCascade()
   timeline.stop()
   $('evolution').setAttribute('aria-pressed', false)
   stopDemo()
@@ -8679,6 +9375,30 @@ function enterCourse() {
   window.scrollTo(0, 0)
 }
 
+function exitCascade() {
+  cascadeView.leave()
+  if (location.hash === '#cascade') history.replaceState(null, '', location.href.split('#')[0])
+}
+
+function enterCascade() {
+  timeline.stop()
+  volume.clear()
+  stopDemo()
+  pause()
+  replay.stop()
+  for (const id of ['learn', 'evolution', 'training', 'explorer']) $(id).setAttribute('aria-pressed', false)
+  $('lab').hidden = $('course').hidden = $('state').hidden = true
+  document.body.classList.remove('training', 'evolving', 'try-input', 'spatial')
+  cascadeView.enter()
+  if (location.hash !== '#cascade') history.replaceState(null, '', '#cascade')
+  window.scrollTo(0, 0)
+}
+
+$('cascadeMode').onclick = enterCascade
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#cascade') enterCascade()
+  else if (!$('cascadeLab').hidden) enterCourse()
+})
 $('learn').onclick = enterCourse
 $('dataset').onchange = changeDataset
 $('openMnist').onclick = () => {
@@ -8820,6 +9540,13 @@ $('guide').onclick = () => {
   stopDemo()
   replay.stop()
   $('manual').showModal()
+  if (!$('cascadeLab').hidden) {
+    cascadeView.pause()
+    $('chart').hidden = true
+    $('provenance').textContent = 'MNIST · Yann LeCun, Corinna Cortes et Christopher J. C. Burges, CC BY-SA 3.0.'
+    $('casHelp').scrollIntoView({ block: 'start' })
+    return
+  }
   $('provenance').textContent = $('split').textContent + '. ' + (data.side === 28
     ? 'MNIST · Yann LeCun, Corinna Cortes et Christopher J. C. Burges, CC BY-SA 3.0. Les images natives de 28 × 28 pixels sont réduites localement pour les expériences.'
     : data === sessions[0].data
@@ -8856,6 +9583,7 @@ document.onkeydown = e => {
 }
 
 setupThemes($, () => {
+  if (!$('cascadeLab').hidden) cascadeView.paint()
   if (!$('lab').hidden) {
     if (evolving && timeline.spatial) volume.paint()
     else if (evolving && showGenes) render()
@@ -8877,7 +9605,8 @@ setupCourse($, sessions[0].data, () => {
   if (!$('wrong').disabled) $('wrong').click()
   direction(true)
 })
-enterCourse()
+if (location.hash === '#cascade') enterCascade()
+else enterCourse()
   </script>
 </body>
 </html>

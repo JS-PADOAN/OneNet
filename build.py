@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 MODULES = ("network", "images", "cascade", "themes", "diagram", "drawing", "replay", "lessons", "course", "exams",
            "selection", "mutations", "learning", "spatial", "spatialLearning", "evolution", "performance", "corrections", "reproduction", "trials",
-           "learningControls", "mutationControls", "comparison", "energy", "champions", "timeline", "volume", "app")
+           "learningControls", "mutationControls", "comparison", "energy", "champions", "timeline", "volume", "cascadeView", "app")
 
 
 def mnist_bundle():
@@ -71,7 +71,7 @@ def cascade_bundle():
 def build():
     template = (ROOT / "viewer.html").read_text(encoding="utf-8")
     css = "\n".join((ROOT / f"src/{name}.css").read_text(encoding="utf-8")
-                    for name in ("style", "course", "timeline", "performance", "reproduction", "comparison", "learning", "mutations", "champions", "spatial"))
+                    for name in ("style", "course", "timeline", "performance", "reproduction", "comparison", "learning", "mutations", "champions", "spatial", "cascade"))
     models = (ROOT / "data/models.json").read_text(encoding="utf-8")
     json.loads(models)
     mnist_model = (ROOT / "data/mnist-model.json").read_text(encoding="utf-8")

@@ -36,6 +36,7 @@
     <symbol id="clock" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.4 7M12 7v5l3 2"/></symbol>
     <symbol id="weightIcon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/></symbol>
     <symbol id="wave" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="routeIcon" viewBox="0 0 24 24"><rect x="2" y="3" width="6" height="5" rx="1"/><rect x="9" y="10" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M5 8v4.5h4M12 15v4.5h4"/></symbol>
     <symbol id="lossIcon" viewBox="0 0 24 24"><path d="M3 3v18h18M7 5c1 10 5 11 13 11"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   </svg>
@@ -52,6 +53,7 @@
         <button id="explorer" aria-pressed="false"><svg><use href="#explore"/></svg>Exploration</button>
         <button id="training" aria-pressed="false"><svg><use href="#tune"/></svg>Entraînement</button>
         <button id="evolution" aria-pressed="false"><svg><use href="#dna"/></svg>Neuroévolution</button>
+        <button id="cascadeMode" aria-pressed="false"><svg><use href="#routeIcon"/></svg>Cascade</button>
       </nav>
       <div class="actions">
         <span class="state" id="state" role="status">Modèle de référence</span>
@@ -358,6 +360,78 @@
       <div class="train-only" id="split"></div>
       <span class="offline">Calcul local · Hors ligne</span>
     </footer>
+  </main>
+  <main class="wrap" id="cascadeLab" hidden>
+    <div class="intro">
+      <div>
+        <h1>Cascade MNIST</h1>
+        <p>Si les deux meilleurs scores sont trop proches, le réseau passe la main.</p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="casEasy"><svg><use href="#bolt"/></svg>Cas simple</button>
+        <button class="btn" id="casDeep"><svg><use href="#routeIcon"/></svg>Les 5 réseaux</button>
+        <button class="btn" id="casWrong"><svg><use href="#alert"/></svg>Voir une erreur</button>
+        <button class="btn primary" id="casPlay"><svg><use href="#start"/></svg><span>Rejouer</span></button>
+      </div>
+    </div>
+    <p class="panel" id="casLoading" role="status">Chargement des réseaux et des dessins MNIST…</p>
+    <div id="casContent" hidden>
+      <section class="panel cas-path" aria-label="Trajet du chiffre dans les cinq réseaux">
+        <div class="cas-flow">
+          <div class="cas-input">
+            <div class="line"><strong>Entrée</strong><button class="quiet" id="casClear" title="Effacer et dessiner un autre chiffre"><svg><use href="#eraser"/></svg>Effacer</button></div>
+            <canvas id="casPad" width="320" height="320" aria-label="Dessiner un chiffre de 0 à 9"></canvas>
+            <span><svg><use href="#edit"/></svg>Dessine ici</span>
+          </div>
+          <div id="casStages" role="group" aria-label="Sélectionner un réseau pour voir son calcul"></div>
+          <div class="cas-answer" aria-live="polite">
+            <strong>Prédiction</strong>
+            <output id="casDigit">—</output>
+            <span id="casTruth"></span>
+          </div>
+        </div>
+        <div class="cas-strip">
+          <div class="cas-browse">
+            <button id="casPrev" class="icon" aria-label="Dessin MNIST précédent"><svg class="flip"><use href="#arrow"/></svg></button>
+            <label id="casSample">MNIST n° <input id="casIndex" type="number" min="1" max="10000" value="1040" aria-label="Numéro du dessin MNIST"></label>
+            <span id="casPersonal" hidden>Mon dessin</span>
+            <button id="casNext" class="icon" aria-label="Dessin MNIST suivant"><svg><use href="#arrow"/></svg></button>
+          </div>
+          <span id="casRoute"></span><span class="cas-hint">Choisis un réseau pour voir son calcul</span>
+          <div class="cas-cost"><svg><use href="#bolt"/></svg><strong id="casMacs"></strong><span id="casRatio"></span></div>
+        </div>
+      </section>
+      <div class="cas-lower">
+        <section class="panel cas-detail" aria-labelledby="casTitle">
+          <div class="line">
+            <h2><svg><use href="#network"/></svg><span id="casTitle"></span></h2>
+            <span id="casStageCost"></span>
+          </div>
+          <div class="cas-analysis" id="casAnalysis">
+            <div id="casFeatures"></div>
+            <div class="cas-scores">
+              <span>Scores de sortie</span>
+              <canvas id="casLogits" width="600" height="230" role="img"></canvas>
+            </div>
+          </div>
+          <p id="casExplanation"></p>
+          <div class="cas-frequency">
+            <span id="casFrequency"></span>
+            <button class="quiet" id="casExit">Voir un exemple<svg><use href="#arrow"/></svg></button>
+          </div>
+        </section>
+        <section class="panel cas-bench" aria-labelledby="casBenchTitle">
+          <div class="line">
+            <h2 id="casBenchTitle"><svg><use href="#bolt"/></svg>Énergie par image</h2>
+            <strong id="casSaving"></strong>
+          </div>
+          <div id="casBenchRows"></div>
+          <p>Test officiel · 10 000 images</p>
+          <p class="cas-note">Énergie CPU estimée sur Apple M4 en C++, médiane de 30 mesures. Le navigateur affiche le calcul théorique en MAC.</p>
+        </section>
+      </div>
+      <footer><span id="casValidation"></span><span class="offline">Calcul local · Hors ligne</span></footer>
+    </div>
   </main>
   <dialog id="corrections" aria-labelledby="correctionTitle">
     <form method="dialog" class="line"><h2 id="correctionTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
@@ -800,6 +874,10 @@
     <div class="line"><h2 id="guideTitle">Guide du laboratoire</h2><button class="icon" aria-label="Fermer" id="dismiss"><svg><use href="#close"/></svg></button></div>
     <h3>Suivre le cours</h3>
     <p>Les sept leçons sont accessibles dans l’ordre de ton choix. Chaque leçon propose une expérience. Le bouton de fin de leçon marque ta progression. Le thème et le parcours sont enregistrés dans ce navigateur si le stockage local est disponible. Les activités du cours ne modifient pas tes modèles.</p>
+    <h3 id="casHelp">Explorer la cascade MNIST</h3>
+    <p>Choisis un exemple ou dessine directement sur le carré. Chaque réseau appelé repart des mêmes pixels. Il propose le chiffre au meilleur score. Si l’écart avec le deuxième atteint son seuil, il décide. Sinon, le réseau suivant essaie à son tour. Le cinquième tranche toujours.</p>
+    <p>Les points regroupent les neurones des couches denses. Les plaques représentent les cartes des convolutions. Sélectionne une étape pour voir ses activations et les dix scores bruts. « Rejouer » ralentit le trajet. « Voir un exemple » ouvre un dessin pour lequel ce réseau donne la réponse finale.</p>
+    <p>Une MAC compte une multiplication avec addition. Le coût affiché pour un dessin cumule les réseaux sollicités. Les microjoules indiquent une moyenne mesurée séparément sur les 10 000 images officielles. La validation de 250 dessins a servi au choix du modèle.</p>
     <h3 id="evoHelp">Suivre la neuroévolution</h3>
     <p>« Classique » et « Spatial 3D » ont chacun leur chronologie. Tu peux passer de l’un à l’autre sans perdre ta population. Les deux utilisent les corrections du jeu courant.</p>
     <h3>Voir un signal traverser le volume</h3>

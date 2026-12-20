@@ -1,6 +1,8 @@
 # MNIST et énergie d’inférence
 
-La cascade retenue reconnaît **250 dessins sur 250** dans la validation OneNet et **9 858 sur 10 000** dans le test officiel. Elle réduit de **50,5 %** l’énergie CPU médiane par image par rapport au modèle de référence sur l’Apple M4 utilisé ici. Elle reste expérimentale et s’utilise indépendamment de `Digits.html`.
+La cascade retenue reconnaît **250 dessins sur 250** dans la validation OneNet et **9 858 sur 10 000** dans le test officiel. Elle réduit de **50,5 %** l’énergie CPU médiane par image par rapport au modèle de référence sur l’Apple M4 utilisé ici.
+
+La [vue Cascade de OneNet](../../Digits.html#cascade) embarque les poids de cette expérience. Le moteur JavaScript reproduit la prédiction et le réseau de sortie du moteur C++ pour chacun des 10 000 dessins officiels. Les mesures d’énergie affichées proviennent du banc d’essai C++.
 
 ## Résultat sur les 10 000 images de test
 
