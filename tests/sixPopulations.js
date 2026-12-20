@@ -67,7 +67,7 @@ async page => {
     check(!bad.length, 'overflow ' + width + ' ' + bad)
   }
   await click('volumePreset')
-  check(await group() === 'spatial,lamarck3d,baldwin3d' && await el('mutationC').isDisabled(), '3D preset')
+  check(await group() === 'spatial,lamarck3d,baldwin3d' && await el('mutationC').isEnabled(), '3D preset')
   await el('trialRepeats').selectOption('1')
   await el('trialBudget').fill('35')
   await click('startTrial')

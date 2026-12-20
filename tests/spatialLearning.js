@@ -11,7 +11,7 @@ async page => {
   const go = n => page.waitForFunction(value => document.getElementById('generation').textContent === String(value), n)
   const choose = async strategy => {
     await click('strategyButton')
-    check(await el('mutationMode').isHidden(), 'no direct-link mutation settings in 3D')
+    check(await el('mutationMode').inputValue() === 'fixed' && await el('mutationMode').isEnabled(), '3D control')
     await el('runStrategy').selectOption(strategy)
     check(await el('runLesson').isVisible(), 'lesson settings')
     await click('resetRun')
@@ -21,7 +21,7 @@ async page => {
   await click('evolution')
   await click('spatialMode')
   await choose('lamarck3d')
-  check(await text('activeStrategy') === 'Lamarck 3D' && await el('mutationButton').isHidden(), 'Lamarck 3D')
+  check(await text('activeStrategy') === 'Lamarck 3D' && await el('mutationButton').isVisible(), 'Lamarck 3D')
   await click('energy')
   check(await cost('generationCost') === 9274368 && await cost('backpropCost') === 1228800 &&
     await cost('updateCost') === 11520, 'G0 learning cost')

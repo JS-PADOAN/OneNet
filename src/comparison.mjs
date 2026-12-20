@@ -7,8 +7,8 @@ import { palette } from './themes.mjs'
 import { gridOptions, gridText, reduceImage } from './images.mjs'
 import { normalize } from './network.mjs'
 import { drawThumbnail } from './drawing.mjs'
-import { RATE_KEYS, MUTATION_MODES } from './mutations.mjs'
-import { mutationOptions, mutationPercent, rateLabels, rateScale } from './mutationControls.mjs'
+import { RATE_KEYS, SPATIAL_RATE_KEYS, MUTATION_MODES } from './mutations.mjs'
+import { mutationOptions, mutationPercent, rateLabels, spatialRateLabels, rateScale } from './mutationControls.mjs'
 
 const trialNumber = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
 const trialLetters = ['A', 'B', 'C', 'D', 'E', 'F']
@@ -96,7 +96,6 @@ export function setupComparison(timeline) {
   sixSize.min = MIN_POPULATION
   sixSize.max = MAX_POPULATION
   const mutationPreset = get('mutationPreset'), rate = get('trialRate')
-  rate.replaceChildren(...RATE_KEYS.map(k => new Option(rateLabels[k][0], k)))
   const arms = trialLetters.slice(0, 3).map(letter => {
     const size = get('size' + letter), side = get('side' + letter)
     const strategy = get('strategy' + letter)
@@ -136,7 +135,6 @@ export function setupComparison(timeline) {
 
   function preview() {
     const data = timeline.dataset
-    for (const arm of arms) if (isSpatialStrategy(arm.strategy.value)) arm.mutation.value = 'fixed'
     const { sizes, sides, strategies, mutations, learning } = settings()
     const six = count === 6
     const costs = strategies.map((strategy, i) => founderCost(data,
@@ -183,7 +181,7 @@ export function setupComparison(timeline) {
     limit.disabled = running || mode.value === 'energy'
     arms.forEach(({ size, side, strategy, mutation }, i) => {
       size.disabled = side.disabled = strategy.disabled = running || count === 6 || i >= count
-      mutation.disabled = strategy.disabled || isSpatialStrategy(strategy.value)
+      mutation.disabled = strategy.disabled
     })
     lesson.show(count === 6 || arms.slice(0, count).some(a => usesLesson(a.strategy.value)), running)
     start.textContent = running ? 'Pause' : !same ? 'Comparer' : trial.done ? 'Terminé' : 'Reprendre'
@@ -251,7 +249,7 @@ export function setupComparison(timeline) {
       const generation = generationRange(value)
       const attempts = last === value.index ? trialNumber((value.index + 1) * size) + ' évaluations' : 'selon la graine'
       const strategy = STRATEGIES[trial.plans[i].strategy]
-      const method = evolvingRates || trial.plans[i].mutation === 'evolving' ?
+      const method = trial.plans.some(p => p.mutation === 'evolving') ?
         'Taux ' + MUTATION_MODES[trial.plans[i].mutation].toLowerCase() + ' · ' : ''
       box.firstChild.textContent = trialLetters[i] + ' · ' + (hybrid || trial.spatial ? strategy + ' · ' : '') +
         method + size + ' individus · ' + generation + (hybrid ? '' : ' · ' + attempts)
@@ -361,9 +359,13 @@ export function setupComparison(timeline) {
       new Option(spatial ? 'Diversité des neurones' : 'Neurones cachés', 'neurons'))
     metric.setAttribute('aria-label', spatial ? 'Mesure de population' : 'Mesure de diversité')
     get('trialDiversity').setAttribute('aria-label', spatial ? 'Validation moyenne ou diversité des neurones' : 'Diversité des populations')
-    rate.value = 'direct'
+    const keys = spatial ? SPATIAL_RATE_KEYS : RATE_KEYS
+    const labels = spatial ? spatialRateLabels : rateLabels
+    rate.replaceChildren(...keys.map(k => new Option(labels[k][0], k)))
     hybrid = trial?.plans.some(p => usesLesson(p.strategy)) ?? false
-    evolvingRates = !spatial && !!trial?.plans.some(p => p.mutation === 'evolving')
+    // Similar names can denote different events in the two architectures.
+    evolvingRates = !!trial?.plans.some(p => p.mutation === 'evolving') &&
+      trial.plans.every(p => isSpatialStrategy(p.strategy) === spatial)
     get('trialLedger').hidden = get('trialTarget').hidden = !hybrid
     viewMode.hidden = six || (!hybrid && !evolvingRates)
     viewMode.options[0].hidden = viewMode.options[0].disabled = !hybrid
@@ -408,7 +410,6 @@ export function setupComparison(timeline) {
     const { view, dataset } = timeline
     const { population, selection, side, plan } = view.run
     const strategyIds = timeline.spatial ? SPATIAL_STRATEGIES : CLASSIC_STRATEGIES
-    mutationPreset.hidden = timeline.spatial
     spatialPreset.title = 'Comparer ' + STRATEGIES[CLASSIC_STRATEGIES[strategyIds.indexOf(plan.strategy)]] +
       ' en classique et en 3D à grille et effectif identiques'
     const { uniform, preserve } = selection
@@ -484,7 +485,7 @@ export function setupComparison(timeline) {
     const strategies = group ?? [CLASSIC_STRATEGIES[index], SPATIAL_STRATEGIES[index], index === 1 ? 'darwin' : 'lamarck']
     arms.forEach((arm, i) => {
       arm.strategy.value = strategies[i]
-      arm.mutation.value = group === CLASSIC_STRATEGIES ? plan.mutation : 'fixed'
+      arm.mutation.value = plan.mutation
       arm.size.value = population
       arm.side.value = side
     })

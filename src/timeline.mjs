@@ -165,8 +165,6 @@ export class Timeline {
     get('newRun').onclick = get('gridButton').onclick = get('strategyButton').onclick = get('resizePopulation').onclick = () => {
       this.stop()
       strategyOptions(strategy, this.spatial)
-      get('mutationMode').disabled = this.spatial
-      get('mutationMode').parentElement.hidden = get('mutationHint').hidden = this.spatial
       strategy.value = this.view.run.plan.strategy
       get('mutationMode').value = this.view.run.plan.mutation
       get('mutationMode').onchange()
@@ -305,7 +303,6 @@ export class Timeline {
       (spatial ? 'de sortie' : 'directs') + ' par génération')
     this.get('activeGrid').textContent = gridText(this.view.run.side)
     this.get('activeStrategy').textContent = STRATEGIES[this.view.run.plan.strategy]
-    this.get('mutationButton').hidden = spatial
     this.get('activeMutation').textContent = this.view.run.plan.mutation === 'fixed' ? 'Taux fixes' : 'Taux héréditaires'
     this.get('populationCount').textContent = this.view.run.population
     this.buttons = this.generation.members.map((_, rank) => {
