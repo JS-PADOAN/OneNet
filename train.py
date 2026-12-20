@@ -1,15 +1,15 @@
-"""Train the three reference models and export disjoint train/test sets."""
+"""Train the original models or regenerate the native MNIST reference."""
 import json
+import sys
 
 import numpy as np
-from scipy.ndimage import shift
-from sklearn.datasets import load_digits
-from sklearn.model_selection import train_test_split
 
 from build import ROOT, build
 
 
 def digits():
+    from sklearn.datasets import load_digits
+    from sklearn.model_selection import train_test_split
     x, y = load_digits(return_X_y=True)
     return train_test_split(x / 16, y, test_size=360, stratify=y, random_state=42)
 
@@ -27,6 +27,7 @@ SYMBOLS = {
 
 
 def synthetic(classes, seed):
+    from sklearn.model_selection import train_test_split
     rng = np.random.default_rng(seed)
     y, x = np.indices((8, 8)) - 3.5
     images, labels = [], []
@@ -50,10 +51,11 @@ def synthetic(classes, seed):
                             stratify=labels, random_state=seed)
 
 
-def train(name, classes, split, epochs, augment=False):
+def train(name, classes, split, epochs, augment=False, mnist=False):
     base, T, labels, t = split
     X, y = base, labels
     if augment:
+        from scipy.ndimage import shift
         images = base.reshape(-1, 8, 8)
         X = np.vstack([base] + [
             shift(images, (0, i, j), order=1, mode='grid-constant').reshape(-1, 64)
@@ -63,7 +65,7 @@ def train(name, classes, split, epochs, augment=False):
     Y = np.eye(len(classes))[y]
     rng = np.random.default_rng(42)
     params = []
-    for a, b in [(64, 32), (32, 16), (16, len(classes))]:
+    for a, b in [(X.shape[1], 32), (32, 16), (16, len(classes))]:
         params.extend([rng.normal(size=(a, b)) * np.sqrt(2 / a), np.zeros(b)])
     W, b, V, c, U, d = params
 
@@ -79,7 +81,7 @@ def train(name, classes, split, epochs, augment=False):
     step = 0
     history = []
     checkpoints = [U.round(7).tolist()]
-    batches = 90 if augment else 15
+    batches = 469 if mnist else 90 if augment else 15
     for _ in range(epochs):
         for idx in np.array_split(rng.permutation(len(X)), batches):
             x = X[idx]
@@ -103,13 +105,27 @@ def train(name, classes, split, epochs, augment=False):
     probs = forward(T)[2]
     correct = int((probs.argmax(1) == t).sum())
     print(f"{name}: {correct}/{len(t)}")
-    return dict(name=name, classes=classes, checkpoints=checkpoints,
-                weights=[a.tolist() for a in params], history=history, correct=correct,
-                samples=(T*16).astype(int).tolist(), labels=t.tolist(),
-                train=(base*16).astype(int).tolist(), targets=labels.tolist())
+    model = dict(name=name, classes=classes, checkpoints=checkpoints,
+                 weights=[a.tolist() for a in params], history=history, correct=correct)
+    if not mnist:
+        model.update(samples=(T*16).astype(int).tolist(), labels=t.tolist(),
+                     train=(base*16).astype(int).tolist(), targets=labels.tolist())
+    return model
+
+
+def train_mnist():
+    with np.load(ROOT / "data/mnist.npz", allow_pickle=False) as raw:
+        split = (raw["x_train"].reshape(-1, 784) / 255, raw["x_test"].reshape(-1, 784) / 255,
+                 raw["y_train"], raw["y_test"])
+    model = train("MNIST", list("0123456789"), split, 12, mnist=True)
+    (ROOT / "data/mnist-model.json").write_text(json.dumps(model, separators=(',', ':')), encoding="utf-8")
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--mnist"]:
+        train_mnist()
+        build()
+        sys.exit(0)
     shapes = ["Cercle", "Carré", "Triangle"]
     operators = ["+", "−", "×", "="]
     models = [

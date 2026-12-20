@@ -9,6 +9,11 @@ export function parameterCount(sizes) {
 }
 
 export function normalize(image) {
+  if (image instanceof Uint8Array && image.length === 784) {
+    const values = new Float32Array(image.length)
+    for (let i = 0; i < image.length; i++) values[i] = image[i] / 255
+    return values
+  }
   return Float64Array.from(image, pixel => pixel / 16)
 }
 
@@ -63,7 +68,7 @@ export function evaluate(weights, images, labels) {
   const errors = []
   let loss = 0
   images.forEach((image, i) => {
-    const p = forward(weights, image).at(-1)
+    const p = forward(weights, image instanceof Uint8Array ? normalize(image) : image).at(-1)
     if (best(p) !== labels[i]) errors.push(i)
     loss -= Math.log(Math.max(p[labels[i]], Number.MIN_VALUE))
   })
@@ -101,9 +106,9 @@ function snapshot(weights) {
 
 export class Trainer {
   constructor(dataset, hidden, rate, epochs) {
-    const sizes = [64, ...hidden, dataset.classes.length]
+    const sizes = [dataset.train[0].length, ...hidden, dataset.classes.length]
     this.random = randomStream(42)
-    this.images = dataset.train.map(normalize)
+    this.images = dataset.side === 28 ? dataset.train : dataset.train.map(normalize)
     this.labels = dataset.targets
     this.order = this.images.map((_, i) => i)
     this.rate = rate
@@ -122,8 +127,13 @@ export class Trainer {
 
   get done() { return this.history.length >= this.epochs }
 
+  input(index) {
+    const image = this.images[index]
+    return image instanceof Uint8Array ? normalize(image) : image
+  }
+
   accumulate(index) {
-    const values = forward(this.weights, this.images[index])
+    const values = forward(this.weights, this.input(index))
     const deltas = backward(this.weights, values, this.labels[index])
     for (let l = 0; l < values.length - 1; l++) {
       const x = values[l], d = deltas[l + 1]

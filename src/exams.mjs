@@ -1,4 +1,5 @@
 import { normalize } from './network.mjs'
+import { reduceImage } from './images.mjs'
 
 export const PER_CLASS = 64
 const VARIANTS = 16
@@ -7,17 +8,18 @@ const VARIANTS = 16
 // to a full pixel. Blend with a local dilation or erosion to vary the stroke.
 export function varyStroke(image, angle, dx, dy, thickness) {
   const c = Math.cos(angle), s = Math.sin(angle)
-  const read = (x, y) => x < 0 || x >= 8 || y < 0 || y >= 8 ? 0 : image[y * 8 + x]
+  const side = Math.sqrt(image.length), center = (side - 1) / 2
+  const read = (x, y) => x < 0 || x >= side || y < 0 || y >= side ? 0 : image[y * side + x]
   const sample = (x, y) => {
     const v = read(x, y)
     const extreme = thickness > 0 ? Math.max : Math.min
     const edge = extreme(v, read(x - 1, y), read(x + 1, y), read(x, y - 1), read(x, y + 1))
     return v + Math.abs(thickness) * (edge - v)
   }
-  const result = new Float64Array(64)
-  for (let k = 0; k < 64; k++) {
-    const x = k % 8 - 3.5 - dx, y = Math.floor(k / 8) - 3.5 - dy
-    const u = 3.5 + x * c + y * s, v = 3.5 - x * s + y * c
+  const result = new Float64Array(image.length)
+  for (let k = 0; k < image.length; k++) {
+    const x = k % side - center - dx, y = Math.floor(k / side) - center - dy
+    const u = center + x * c + y * s, v = center - x * s + y * c
     const i = Math.floor(u), j = Math.floor(v), fx = u - i, fy = v - j
     result[k] = (1 - fy) * ((1 - fx) * sample(i, j) + fx * sample(i + 1, j))
       + fy * ((1 - fx) * sample(i, j + 1) + fx * sample(i + 1, j + 1))
@@ -26,11 +28,15 @@ export function varyStroke(image, angle, dx, dy, thickness) {
 }
 
 export class Exams {
-  constructor(fit, seed, corrections = []) {
+  constructor(fit, seed, corrections = [], side = 8) {
     this.seed = seed
+    this.side = side
+    this.shift = .35 * Math.sqrt(fit.train[0].length) / 8
     this.corrections = corrections
     this.pool = fit.classes.map(() => [])
-    fit.train.forEach((image, i) => this.pool[fit.targets[i]].push(normalize(image)))
+    // Keep MNIST as byte views. Normalizing the entire set in every trial
+    // would allocate hundreds of MB per seed and per population.
+    fit.train.forEach((image, i) => this.pool[fit.targets[i]].push(image instanceof Uint8Array ? image : normalize(image)))
   }
 
   // Separate stream for each exam. The draw never depends on which individuals
@@ -56,11 +62,14 @@ export class Exams {
       personal += chosen.length
       for (let i = 0; i < PER_CLASS; i++) {
         const k = i + Math.floor(random() * (pool.length - i))
-        const source = chosen[i < VARIANTS ? i : i - VARIANTS]?.image ?? pool[k]
+        const raw = chosen[i < VARIANTS ? i : i - VARIANTS]?.image ?? pool[k]
+        const source = raw instanceof Uint8Array ? normalize(raw) : raw
         pool[k] = pool[i]
-        images.push(i < VARIANTS
-          ? varyStroke(source, signed(Math.PI / 24), signed(.35), signed(.35), signed(.18))
-          : source)
+        // Apply exactly the same perturbation before projecting to each grid.
+        const image = i < VARIANTS
+          ? varyStroke(source, signed(Math.PI / 24), signed(this.shift), signed(this.shift), signed(.18))
+          : source
+        images.push(reduceImage(image, this.side))
         labels.push(label)
       }
     })
