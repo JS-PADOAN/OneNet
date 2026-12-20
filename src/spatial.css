@@ -1,0 +1,49 @@
+#evolutionModes { display: grid; gap: 5px; flex: none }
+#architectureSwitch { background: var(--panel) }
+#architectureSwitch button, #viewSwitch button { flex: 1 0 auto; min-height: 27px; padding: 5px 9px; font-size: 12px }
+#architectureSwitch [aria-pressed=true] { color: var(--on); background: var(--accent) }
+#architectureSwitch svg { width: 16px; height: 16px }
+body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
+.spatial :is(#net, #focus, #activityKey, #geneKey) { display: none !important }
+#spaceTools { display: flex; align-items: center; gap: 5px }
+#spaceTools select, #signalControls select { background: var(--panel); font-size: 12px; height: 31px; padding: 4px 7px }
+#spaceTools button, #signalControls .icon { width: 31px; height: 31px }
+#spaceTools svg, #signalControls svg { width: 16px; height: 16px }
+.spatial #plot { min-height: clamp(256px, 30vh, 378px); margin-block: 4px }
+#volume { position: absolute; inset: 0; height: 100%; touch-action: none; cursor: grab; border-radius: 6px }
+#volume:active { cursor: grabbing }
+#signals { font-size: 12px; color: var(--soft); display: grid; gap: 7px }
+#signalReadings, #signalKey { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap }
+#signalStage { min-width: 77px; color: var(--ink); font-size: 13px; font-weight: 610 }
+#signalTarget { margin-left: auto; color: var(--secondary) }
+#signalControls { display: flex; align-items: center; gap: 6px }
+#signalPlay { font-size: 12px; padding: 4px 7px; min-height: 31px; min-width: 78px; color: var(--accent); gap: 5px }
+#signalTime { flex: 1; width: 0; margin-left: 6px }
+#signalKey { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px }
+#signalKey span { display: flex; align-items: center; gap: 5px }
+#signalKey span::before { content: ''; width: 12px; height: 3px; border-radius: 2px; background: var(--node) }
+#signalKey span:nth-child(2)::before { background: var(--secondary) }
+#signalKey span:nth-child(3)::before { width: 8px; height: 8px; border: 1.5px solid var(--node); border-radius: 50%; background: transparent }
+#cellDetail { color: var(--dim); text-wrap: pretty; min-height: 1.45em }
+@media (min-width: 981px) and (max-width: 1200px) {
+  #evolutionModes { order: 2; display: flex; gap: 12px }
+  .evolving .intro { flex-wrap: wrap }
+}
+@media (max-width: 760px) {
+  #evolutionModes { display: flex; width: 100%; flex-wrap: wrap; gap: 6px }
+  #evolutionModes .switch { flex: 1 1 220px }
+  #architectureSwitch button, #viewSwitch button { padding: 5px 4px }
+}
+@media (max-width: 570px) {
+  .spatial .graph > .line { flex-direction: row; align-items: center; gap: 4px }
+  .spatial .graph h2 { font-size: 14px; gap: 4px }
+  #spaceTools, #signalControls { gap: 3px }
+  #spaceTools select { max-width: 124px; padding-inline: 3px; font-size: 11px }
+  #signals { font-size: 11px; gap: 5px }
+  #signalKey, #signalReadings { column-gap: 8px }
+  #signalStage { font-size: 12px; min-width: 0 }
+  #signalPlay { min-width: 68px; padding: 4px; font-size: 11px }
+  #signalTime { margin-left: 3px }
+  .spatial #plot { min-height: 224px }
+  .spatial .prediction h2 .space-only { display: none }
+}

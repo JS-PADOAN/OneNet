@@ -2,13 +2,15 @@ import { DEFAULT_LESSON, STRATEGIES } from './learning.mjs'
 import { points } from './performance.mjs'
 
 export const strategyNotes = {
+  spatial: 'Les neurones du volume 3D échangent des signaux en boucle. Les mutations modifient leur position, leurs voisins et leur mémoire.',
   darwin: 'Les individus sont évalués avec leurs poids de naissance. Seules la reproduction et les mutations font évoluer le réseau.',
   lamarck: 'Les individus apprennent avant la sélection. Ils transmettent leurs poids corrigés à leurs descendants.',
   baldwin: 'Les individus apprennent avant la sélection. Ils transmettent leurs poids de naissance et chaque enfant doit réapprendre.'
 }
 
-export function strategyOptions(select) {
-  select.replaceChildren(...Object.entries(STRATEGIES).filter(([id]) => id !== 'spatial').map(([id, name]) => new Option(name, id)))
+export function strategyOptions(select, spatial) {
+  const options = Object.entries(STRATEGIES).filter(([id]) => spatial == null || (id === 'spatial') === spatial)
+  select.replaceChildren(...options.map(([id, name]) => new Option(name, id)))
 }
 
 export function gainText(before, after) {

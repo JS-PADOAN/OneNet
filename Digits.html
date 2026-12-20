@@ -1333,10 +1333,61 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   .lessonFields { grid-template-columns: repeat(2, minmax(0,1fr)) }
   #learningCosts { font-size: 11px; padding: 6px }
 }
+
+#evolutionModes { display: grid; gap: 5px; flex: none }
+#architectureSwitch { background: var(--panel) }
+#architectureSwitch button, #viewSwitch button { flex: 1 0 auto; min-height: 27px; padding: 5px 9px; font-size: 12px }
+#architectureSwitch [aria-pressed=true] { color: var(--on); background: var(--accent) }
+#architectureSwitch svg { width: 16px; height: 16px }
+body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
+.spatial :is(#net, #focus, #activityKey, #geneKey) { display: none !important }
+#spaceTools { display: flex; align-items: center; gap: 5px }
+#spaceTools select, #signalControls select { background: var(--panel); font-size: 12px; height: 31px; padding: 4px 7px }
+#spaceTools button, #signalControls .icon { width: 31px; height: 31px }
+#spaceTools svg, #signalControls svg { width: 16px; height: 16px }
+.spatial #plot { min-height: clamp(256px, 30vh, 378px); margin-block: 4px }
+#volume { position: absolute; inset: 0; height: 100%; touch-action: none; cursor: grab; border-radius: 6px }
+#volume:active { cursor: grabbing }
+#signals { font-size: 12px; color: var(--soft); display: grid; gap: 7px }
+#signalReadings, #signalKey { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap }
+#signalStage { min-width: 77px; color: var(--ink); font-size: 13px; font-weight: 610 }
+#signalTarget { margin-left: auto; color: var(--secondary) }
+#signalControls { display: flex; align-items: center; gap: 6px }
+#signalPlay { font-size: 12px; padding: 4px 7px; min-height: 31px; min-width: 78px; color: var(--accent); gap: 5px }
+#signalTime { flex: 1; width: 0; margin-left: 6px }
+#signalKey { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px }
+#signalKey span { display: flex; align-items: center; gap: 5px }
+#signalKey span::before { content: ''; width: 12px; height: 3px; border-radius: 2px; background: var(--node) }
+#signalKey span:nth-child(2)::before { background: var(--secondary) }
+#signalKey span:nth-child(3)::before { width: 8px; height: 8px; border: 1.5px solid var(--node); border-radius: 50%; background: transparent }
+#cellDetail { color: var(--dim); text-wrap: pretty; min-height: 1.45em }
+@media (min-width: 981px) and (max-width: 1200px) {
+  #evolutionModes { order: 2; display: flex; gap: 12px }
+  .evolving .intro { flex-wrap: wrap }
+}
+@media (max-width: 760px) {
+  #evolutionModes { display: flex; width: 100%; flex-wrap: wrap; gap: 6px }
+  #evolutionModes .switch { flex: 1 1 220px }
+  #architectureSwitch button, #viewSwitch button { padding: 5px 4px }
+}
+@media (max-width: 570px) {
+  .spatial .graph > .line { flex-direction: row; align-items: center; gap: 4px }
+  .spatial .graph h2 { font-size: 14px; gap: 4px }
+  #spaceTools, #signalControls { gap: 3px }
+  #spaceTools select { max-width: 124px; padding-inline: 3px; font-size: 11px }
+  #signals { font-size: 11px; gap: 5px }
+  #signalKey, #signalReadings { column-gap: 8px }
+  #signalStage { font-size: 12px; min-width: 0 }
+  #signalPlay { min-width: 68px; padding: 4px; font-size: 11px }
+  #signalTime { margin-left: 3px }
+  .spatial #plot { min-height: 224px }
+  .spatial .prediction h2 .space-only { display: none }
+}
 </style>
 </head>
 <body>
   <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 2.8 7v10L12 22l9.2-5V7L12 2ZM3 7l9 5 9-5M12 12v10"/></symbol>
     <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7z"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m5 13 4 4 10-10"/></symbol>
@@ -1427,9 +1478,15 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         <small id="dataError" role="alert" hidden>Chargement impossible. Ouvre le fichier complet dans un navigateur récent.</small>
         <div class="metadata"><span id="accuracy"></span><span id="params"></span><span id="structure"></span></div>
       </div>
-      <div id="viewSwitch" class="switch evo-only" role="group" aria-label="Vue de la génération">
-        <button id="networkView" aria-pressed="true"><svg><use href="#network"/></svg>Réseau</button>
-        <button id="performanceView" aria-pressed="false"><svg><use href="#wave"/></svg>Performances</button>
+      <div id="evolutionModes" class="evo-only">
+        <div id="architectureSwitch" class="switch" role="group" aria-label="Architecture de la population">
+          <button id="classicMode" aria-pressed="true"><svg><use href="#dna"/></svg>Classique</button>
+          <button id="spatialMode" aria-pressed="false"><svg><use href="#cube"/></svg>Spatial 3D</button>
+        </div>
+        <div id="viewSwitch" class="switch" role="group" aria-label="Vue de la génération">
+          <button id="networkView" aria-pressed="true"><svg><use href="#network"/></svg>Réseau</button>
+          <button id="performanceView" aria-pressed="false"><svg><use href="#wave"/></svg>Performances</button>
+        </div>
       </div>
       <div class="evo-only" id="evoControls">
         <div class="actions" id="timeControls">
@@ -1501,6 +1558,10 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
       <section class="graph panel">
         <div class="line">
           <h2><svg id="netIcon"><use href="#network"/></svg><span id="netTitle">Réseau neuronal</span></h2>
+          <div class="space-only" id="spaceTools">
+            <select id="spaceCell" aria-label="Neurone à inspecter"></select>
+            <button id="homeCamera" class="icon" aria-label="Rétablir l’angle de vue" title="Rétablir l’angle de vue"><svg><use href="#reset"/></svg></button>
+          </div>
           <div class="switch">
             <button id="forward" aria-pressed="true">Propagation<svg><use href="#arrow"/></svg></button>
             <button id="inheritance" class="evo-only" aria-pressed="false" title="Comparer le poids de chaque lien avec celui des parents">Héritage</button>
@@ -1520,8 +1581,26 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
           <strong id="learningGain"></strong>
         </div>
         <div id="plot">
+          <canvas class="space-only" id="volume" tabindex="0" aria-label="Réseau 3D. Glisse ou utilise les flèches pour tourner. Sélectionne un neurone pour suivre son activation."></canvas>
           <canvas id="net" tabindex="0" aria-label="Réseau neuronal. Utilisez les flèches pour inspecter les neurones."></canvas>
           <output id="focus" hidden></output>
+        </div>
+        <div class="space-only" id="signals">
+          <div id="signalReadings">
+            <strong id="signalStage"></strong>
+            <span id="activityCount"></span>
+            <span id="signalTarget"></span>
+          </div>
+          <div id="signalControls">
+            <button id="signalPlay" class="btn"><svg><use href="#pause"/></svg><span>Pause</span></button>
+            <input id="signalTime" aria-label="Étape de propagation" type="range" min="0" max="5" step="1" value="0">
+            <button id="signalNext" class="icon" title="Étape suivante" aria-label="Étape suivante"><svg><use href="#arrow"/></svg></button>
+            <select id="signalSpeed" aria-label="Vitesse des signaux" title="Vitesse des signaux">
+              <option value="0.5">× 0,5</option><option value="1" selected>× 1</option><option value="2">× 2</option><option value="4">× 4</option>
+            </select>
+          </div>
+          <div id="signalKey"><span>Excitation</span><span>Inhibition</span><span>Anneau · mémoire</span></div>
+          <div id="cellDetail"></div>
         </div>
         <div id="geneKey" hidden></div>
         <div class="legend" id="activityKey">
@@ -1531,7 +1610,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         </div>
       </section>
       <section class="prediction panel explore-only">
-        <h2><svg><use href="#targetIcon"/></svg>Prédiction</h2>
+        <h2><svg><use href="#targetIcon"/></svg>Prédiction<span class="space-only">finale</span></h2>
         <div class="result" aria-live="polite">
           <strong id="num"></strong><div><span id="score"></span>Confiance</div>
         </div>
@@ -1811,8 +1890,9 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   <dialog id="diversityDetail" aria-labelledby="diversityTitle">
     <form method="dialog" class="line"><h2 id="diversityTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p id="geneticPairs"></p>
-    <div class="line"><strong>Poids directs différents</strong><b id="weightDistance"></b></div>
-    <p>Pour chaque lien entre un pixel et une sortie, on compare les deux poids. Même un petit écart compte. Deux liens coupés sont identiques. La courbe en pointillés suit cette mesure.</p>
+    <div class="line"><strong id="weightKind">Poids directs différents</strong><b id="weightDistance"></b></div>
+    <p id="directNote">Pour chaque lien entre un pixel et une sortie, on compare les deux poids. Même un petit écart compte. Deux liens coupés sont identiques. La courbe en pointillés suit cette mesure.</p>
+    <p class="space-only">On compare les poids de sortie des neurones portant le même numéro dans les deux réseaux. Si un neurone manque dans l’un des réseaux, tous ses poids de sortie comptent comme différents.</p>
     <div class="line"><strong>Neurones cachés non partagés</strong><b id="neuronDistance"></b></div>
     <p>Un neurone garde son numéro de naissance chez ses descendants. Parmi les numéros présents dans la paire, quelle part appartient à un seul réseau ? Si aucun des deux n’a de neurone caché, l’écart vaut zéro.</p>
     <section>
@@ -1829,6 +1909,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <dl><dt>Réussite globale</dt><dd id="examOverall"></dd><dt>Catégorie la moins réussie</dt><dd id="examWeakest"></dd></dl>
     <p>La réussite globale compte pour 80 % du score et la catégorie la moins réussie pour 20 %. Un réseau a donc intérêt à progresser sur ses points faibles.</p>
     <strong id="examFormula"></strong>
+    <p class="space-only">À score égal, le réseau 3D qui utilise le moins de MAC par image passe devant. Si les coûts sont égaux, la plus petite perte l’emporte.</p>
     <p id="examValidation"></p>
     <p>Les 25 images de validation par catégorie restent fixes. Elles permettent de comparer deux générations et ne comptent jamais dans le classement.</p>
   </dialog>
@@ -1860,7 +1941,8 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
       <dt>Mise à jour des poids</dt><dd id="updateCost"></dd>
     </dl>
     <p id="costLesson" hidden></p>
-    <p>Ce coût théorique donne un indice de l’effort énergétique. On compte chaque lien présent une fois par image, même si le signal est nul. Le calcul exclut les biais, les activations, les mutations, la préparation des images et l’affichage. La consommation réelle en joules dépend de la machine.</p>
+    <p class="space-only" id="spaceCost"></p>
+    <p>Ce coût théorique compte chaque utilisation d’un poids, même si le signal est nul. Il exclut les biais, les activations, les mutations, la construction du voisinage, la préparation des images et l’affichage. La consommation réelle en joules dépend de la machine.</p>
     <details class="energyModel" id="individualEnergy"></details>
   </dialog>
   <template id="lessonTemplate">
@@ -5315,13 +5397,15 @@ class PopulationTrial {
 
 // learningControls.mjs
 const strategyNotes = {
+  spatial: 'Les neurones du volume 3D échangent des signaux en boucle. Les mutations modifient leur position, leurs voisins et leur mémoire.',
   darwin: 'Les individus sont évalués avec leurs poids de naissance. Seules la reproduction et les mutations font évoluer le réseau.',
   lamarck: 'Les individus apprennent avant la sélection. Ils transmettent leurs poids corrigés à leurs descendants.',
   baldwin: 'Les individus apprennent avant la sélection. Ils transmettent leurs poids de naissance et chaque enfant doit réapprendre.'
 }
 
-function strategyOptions(select) {
-  select.replaceChildren(...Object.entries(STRATEGIES).filter(([id]) => id !== 'spatial').map(([id, name]) => new Option(name, id)))
+function strategyOptions(select, spatial) {
+  const options = Object.entries(STRATEGIES).filter(([id]) => spatial == null || (id === 'spatial') === spatial)
+  select.replaceChildren(...options.map(([id, name]) => new Option(name, id)))
 }
 
 function gainText(before, after) {
@@ -5756,8 +5840,14 @@ function recordMilestones(view, generation) {
   if (index && winner.parents.length === 2 && winner.parents.includes(view.run.history[index - 1].members.at(-1).id)) {
     record('Champion issu du dernier classé', winner)
   }
-  record('Première chaîne de neurones', members.find(m => m.depth >= 2))
-  record('Trois niveaux cachés', members.find(m => m.depth >= 3))
+  if (winner.spatial) {
+    record('Premier déplacement', members.find(m => m.events.some(e => e.startsWith('déplacement'))))
+    record('Premier nouveau voisin', members.find(m => m.events.some(e => e.startsWith('nouveau voisin'))))
+    record('Première naissance', members.find(m => m.events.some(e => e.startsWith('naissance'))))
+  } else {
+    record('Première chaîne de neurones', members.find(m => m.depth >= 2))
+    record('Trois niveaux cachés', members.find(m => m.depth >= 3))
+  }
   record('Premier retrait de neurone', members.find(m => m.events.some(e => e.startsWith('retrait'))))
   for (const threshold of [25, 50, 75, 90, 100]) {
     if (winner.validation >= threshold / 100) record('Validation à ' + threshold + ' %', winner)
@@ -5781,6 +5871,8 @@ class Timeline {
     this.get = get
     this.repaint = repaint
     this.views = new WeakMap()
+    this.spatialViews = new WeakMap()
+    this.spatial = false
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
     this.energy = setupEnergy(get)
@@ -5861,19 +5953,22 @@ class Timeline {
     size.max = MAX_POPULATION
     const side = get('inputSide')
     side.onchange = () => {
-      const inputs = (+side.value) ** 2, count = inputs * this.dataset.classes.length
+      const inputs = (+side.value) ** 2, outputs = this.dataset.classes.length
+      const { connections, macs } = this.spatial ? spatialCost(inputs, outputs) :
+        { connections: inputs * outputs, macs: inputs * outputs }
       drawThumbnail(get('gridExample'), reduceImage(normalize(this.dataset.samples[0]), +side.value))
-      get('gridInputs').textContent = inputs + ' entrées · ' + count.toLocaleString('fr-FR') + ' liens'
-      get('gridCost').textContent = macText(count) + ' par image à G0 · Source ' + gridText(this.dataset.side ?? 8)
+      get('gridInputs').textContent = inputs + ' entrées · ' + connections.toLocaleString('fr-FR') + ' liens'
+      get('gridCost').textContent = macText(macs) + ' par image à G0 · Source ' + gridText(this.dataset.side ?? 8)
     }
     const strategy = get('runStrategy')
-    strategyOptions(strategy)
     strategy.onchange = () => {
       get('strategyHint').textContent = strategyNotes[strategy.value]
-      this.runLesson.show(strategy.value !== 'darwin')
+      this.runLesson.show(usesLesson(strategy.value))
     }
     get('newRun').onclick = get('gridButton').onclick = get('strategyButton').onclick = get('resizePopulation').onclick = () => {
       this.stop()
+      strategyOptions(strategy, this.spatial)
+      strategy.disabled = this.spatial
       strategy.value = this.view.run.plan.strategy
       this.runLesson.set(this.view.run.plan)
       strategy.onchange()
@@ -5882,7 +5977,8 @@ class Timeline {
       side.onchange()
       get('evoSeed').value = this.view.run.seed
       const history = this.tip ? 'les générations 0 à ' + this.tip : 'la génération initiale'
-      get('resetInfo').textContent = 'Cette action remplacera ' + history + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
+      get('resetInfo').textContent = 'Cette action remplacera ' + history + ' du jeu « ' + this.dataset.name +
+        ' » en mode ' + (this.spatial ? 'spatial 3D' : 'classique') + '. Les autres expériences restent intactes.'
       get('resetEvo').showModal()
       get('resetEvo').scrollTop = 0
     }
@@ -5894,11 +5990,16 @@ class Timeline {
       const links = generation.members.reduce((sum, member) => sum + member.connections, 0)
       const formatCost = n => n.toLocaleString('fr-FR') + ' MAC'
       get('unitLabel').textContent = '#' + m.id + ' · par image'
-      get('unitCost').textContent = formatCost(m.connections)
+      get('unitCost').textContent = formatCost(m.macs)
       get('generationLabel').textContent = 'Population · G' + generation.index
       get('generationCost').textContent = formatCost(generation.cost)
       get('cumulativeCost').textContent = formatCost(generation.spent)
-      this.energy.individual([{ label: '#' + m.id, spent: generation.spent, connections: m.connections }])
+      this.energy.individual([{ label: '#' + m.id, spent: generation.spent, connections: m.macs }])
+      if (m.spatial) {
+        get('spaceCost').textContent = 'Pour cet individu, le premier cycle utilise ' + (2 * m.inputs) +
+          ' MAC pour les pixels. Chacun des ' + (m.cycles - 1) + ' cycles suivants utilise ' + (5 * m.hidden) +
+          ' MAC pour les voisins et la mémoire. Les sorties en ajoutent ' + (m.hidden * m.outputs) + '.'
+      }
       get('energyFormula').textContent = 'À cette génération, les ' + generation.members.length + ' individus totalisent ' +
         links.toLocaleString('fr-FR') + ' liens. Chacun traite ' + m.outputs * PER_CLASS + ' images en sélection et ' +
         this.view.run.validation.images.length + ' en validation. Les copies repassent les deux examens.'
@@ -5920,7 +6021,8 @@ class Timeline {
       e.preventDefault()
       get('resetEvo').close()
       const plan = { ...this.runLesson.read(), strategy: strategy.value }
-      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value, plan))
+      const views = this.spatial ? this.spatialViews : this.views
+      views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value, plan))
       this.load(this.dataset)
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
@@ -5938,6 +6040,8 @@ class Timeline {
     get('geneticPairs').textContent = 'On compare les ' + n + ' individus deux par deux. Chaque pourcentage est la moyenne des ' +
       (n * (n - 1) / 2).toLocaleString('fr-FR') + ' paires possibles.'
     get('weightDistance').textContent = rateText(diversity.weights)
+    get('weightKind').textContent = this.spatial ? 'Poids de sortie différents' : 'Poids directs différents'
+    get('directNote').hidden = this.spatial
     get('neuronDistance').textContent = rateText(diversity.neurons)
     get('pairLabel').textContent = 'Compare le champion #' + members[0].id + ' avec'
     select.replaceChildren(...members.slice(1).map((m, i) => new Option('#' + m.id + ' · Rang ' + (i + 2), i + 1)))
@@ -5945,7 +6049,7 @@ class Timeline {
     select.onchange = () => {
       const peer = genome(members[+select.value], 'inherited')
       const { weights, neurons } = geneticDiversity([champion, peer])
-      const count = champion.direct.length
+      const count = this.spatial ? spatialDistance(champion, peer).total : champion.direct.length
       get('pairResult').textContent = 'Poids différents · ' + Math.round(weights * count) + ' sur ' + count +
         ' (' + rateText(weights) + '). Neurones cachés non partagés · ' + rateText(neurons) + '.'
     }
@@ -5977,12 +6081,25 @@ class Timeline {
     get('goalDialog').showModal()
   }
 
-  load(dataset) {
+  load(dataset, spatial = this.spatial) {
     this.stop()
     this.branch = null
     this.dataset = dataset
-    if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
-    this.view = this.views.get(dataset)
+    this.spatial = spatial
+    const views = spatial ? this.spatialViews : this.views
+    if (!views.has(dataset)) {
+      // Share corrections, but never the population, RNG or timeline.
+      const other = (spatial ? this.views : this.spatialViews).get(dataset)
+      const view = createView(dataset, other?.run.seed ?? 42, other?.book, other?.run.population, other?.run.side,
+        { strategy: spatial ? 'spatial' : 'darwin' })
+      if (other) view.run.selection = { ...other.run.selection }
+      views.set(dataset, view)
+    }
+    this.view = views.get(dataset)
+    this.get('classicMode').setAttribute('aria-pressed', !spatial)
+    this.get('spatialMode').setAttribute('aria-pressed', spatial)
+    this.get('evoCurve').setAttribute('aria-label', 'Validation du champion, validation moyenne et diversité des poids ' +
+      (spatial ? 'de sortie' : 'directs') + ' par génération')
     this.get('activeGrid').textContent = gridText(this.view.run.side)
     this.get('activeStrategy').textContent = STRATEGIES[this.view.run.plan.strategy]
     this.get('populationCount').textContent = this.view.run.population
@@ -6173,6 +6290,12 @@ class Timeline {
       return
     }
     if (!index) {
+      if (m.spatial) {
+        get('origin').textContent = 'Les premiers réseaux 3D'
+        get('story').textContent = run.population + ' réseaux naissent avec ' + m.hidden + ' neurones chacun. Chaque pixel alimente deux neurones proches. Ils échangent des signaux pendant ' + m.cycles + ' cycles avant la prédiction.'
+        get('evoHint').textContent = 'Lance l’évolution pour voir changer les positions, les voisins et le nombre de cycles.'
+        return
+      }
       get('origin').textContent = 'Les origines'
       get('story').textContent = run.population + ' réseaux naissent sans neurone caché. Chacun relie les ' + run.inputs + ' pixels aux ' +
         m.outputs + ' sorties par ' + m.connections + ' poids aléatoires. Lequel laissera des descendants ?'
@@ -6193,7 +6316,7 @@ class Timeline {
       get('origin').textContent = 'Croisement ciblé'
       get('story').textContent = 'La sortie « ' + name + ' » ' + (m.focus.weakest ?
         'était un point faible de #' + parent.id : 'a été tirée au sort') +
-        '. Seuls ses liens directs et son biais peuvent changer. Les autres sorties gardent leurs poids.'
+        '. Seuls ses poids et son biais peuvent changer. Les autres sorties gardent leurs poids.'
     }
     parents.append(inherited ? 'Parent ' : 'Parents ')
     for (const id of m.parents) {
@@ -6258,6 +6381,340 @@ class Timeline {
   }
 }
 
+// volume.mjs
+// A perspective camera around the unit cube. Keep the image and the class
+// labels in screen space so the endpoints remain legible as the cube turns.
+function volumeCamera(width, height, yaw, pitch) {
+  function rotate({ x, y, z }) {
+    x -= .5
+    y -= .5
+    z -= .5
+    const u = x * Math.cos(yaw) - z * Math.sin(yaw)
+    const w = z * Math.cos(yaw) + x * Math.sin(yaw)
+    const v = y * Math.cos(pitch) + w * Math.sin(pitch)
+    const depth = w * Math.cos(pitch) - y * Math.sin(pitch)
+    const scale = 3.8 / (3.8 - depth)
+    return { x: u * scale, y: v * scale, depth, scale }
+  }
+  const corners = Array.from({ length: 8 }, (_, i) => rotate({ x: i & 1, y: i >> 1 & 1, z: i >> 2 }))
+  const bounds = axis => {
+    const values = corners.map(p => p[axis])
+    const lo = Math.min(...values), hi = Math.max(...values)
+    return { center: (lo + hi) / 2, span: hi - lo }
+  }
+  const x = bounds('x'), y = bounds('y')
+  const size = Math.min(width * .58 / x.span, (height - 28) / y.span)
+  const project = p => ({ ...p, x: width * .52 + size * (p.x - x.center), y: height / 2 + size * (p.y - y.center) })
+  return { corners: corners.map(project), point: n => project(rotate(n)) }
+}
+
+const cellNumber = v => v.toFixed(2).replace('.', ',')
+
+class SpatialView {
+  constructor(get, stopEvolution) {
+    this.get = get
+    const canvas = this.canvas = get('volume')
+    const slider = get('signalTime'), select = get('spaceCell')
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    this.playing = !motion.matches
+    this.time = 0
+    this.home()
+    motion.onchange = () => { this.playing = !motion.matches; this.paint() }
+    get('homeCamera').onclick = () => { this.home(); this.paint() }
+    get('signalPlay').onclick = () => {
+      stopEvolution()
+      this.playing = !this.playing
+      if (this.playing && this.time >= +slider.max) this.time = 0
+      this.paint()
+    }
+    const seek = step => {
+      stopEvolution()
+      this.time = step
+      this.playing = false
+      this.paint()
+    }
+    slider.oninput = () => seek(+slider.value)
+    get('signalNext').onclick = () => seek((+slider.value + 1) % (+slider.max + 1))
+    select.onchange = () => { stopEvolution(); this.paint() }
+
+    let drag
+    canvas.onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return
+      canvas.setPointerCapture(e.pointerId)
+      drag = { x: e.clientX, y: e.clientY, yaw: this.yaw, pitch: this.pitch }
+    }
+    canvas.onpointermove = e => {
+      if (!drag || !canvas.hasPointerCapture(e.pointerId)) return
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y
+      if (Math.hypot(dx, dy) < 4 && !drag.moved) return
+      drag.moved = true
+      this.yaw = drag.yaw - dx * .012
+      this.pitch = drag.pitch + dy * .012
+      this.paint()
+    }
+    canvas.onpointerup = e => {
+      if (!drag || !canvas.hasPointerCapture(e.pointerId)) return
+      if (!drag.moved) {
+        const rect = canvas.getBoundingClientRect()
+        let id = '', closest = 18
+        this.points.forEach((p, i) => {
+          const distance = Math.hypot(e.clientX - rect.left - p.x, e.clientY - rect.top - p.y)
+          if (distance < closest) {
+            closest = distance
+            id = String(this.trace.graph.nodes[i].id)
+          }
+        })
+        select.value = select.value === id ? '' : id
+        select.onchange()
+      }
+      drag = null
+    }
+    canvas.onpointercancel = () => { drag = null }
+    canvas.onkeydown = e => {
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home'].includes(e.key)) return
+      e.preventDefault()
+      if (e.key === 'Home') this.home()
+      this.yaw += .15 * ((e.key === 'ArrowLeft') - (e.key === 'ArrowRight'))
+      this.pitch += .15 * ((e.key === 'ArrowDown') - (e.key === 'ArrowUp'))
+      this.paint()
+    }
+    new ResizeObserver(() => this.paint()).observe(canvas)
+    document.addEventListener('visibilitychange', () => this.paint())
+    const observer = new MutationObserver(() => this.paint())
+    for (const dialog of document.querySelectorAll('dialog')) observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
+  }
+
+  home() {
+    this.yaw = 1.23
+    this.pitch = .3
+  }
+
+  clear() {
+    cancelAnimationFrame(this.frame)
+    this.trace = this.member = null
+    this.time = 0
+  }
+
+  display(member, image, classes, evolving) {
+    const trace = this.trace = spatialTrace(member, image)
+    this.classes = classes
+    this.blank = !image.some(Boolean)
+    const slider = this.get('signalTime'), select = this.get('spaceCell')
+    if (member !== this.member) {
+      const current = select.value
+      select.replaceChildren(new Option('Tous les neurones', ''), ...trace.graph.nodes.map(n => new Option('Neurone N' + n.id, n.id)))
+      select.value = [...select.options].some(o => o.value === current) ? current : ''
+      this.member = member
+    }
+    // Keep the clock moving during fast generational playback. A new
+    // drawing or a manually chosen individual starts at the input plane.
+    slider.max = member.cycles + 1
+    if (this.blank) this.time = 0
+    else if (!this.playing) this.time = Math.min(this.time, +slider.max)
+    else if (!evolving) this.time = 0
+    else this.time %= member.cycles + 2
+    for (const id of ['signalPlay', 'signalTime', 'signalNext', 'signalSpeed']) this.get(id).disabled = this.blank
+    this.paint(evolving)
+    return trace
+  }
+
+  paint(continuous = false) {
+    cancelAnimationFrame(this.frame)
+    const { canvas, trace, get } = this
+    if (!trace || !canvas.clientWidth || document.hidden) return
+    this.colors = palette()
+    this.width = canvas.clientWidth
+    this.height = canvas.clientHeight
+    const ratio = Math.min(devicePixelRatio || 1, 2)
+    if (canvas.width !== Math.round(this.width * ratio) || canvas.height !== Math.round(this.height * ratio)) {
+      canvas.width = Math.round(this.width * ratio)
+      canvas.height = Math.round(this.height * ratio)
+    }
+    this.ctx = canvas.getContext('2d')
+    this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    this.camera = volumeCamera(this.width, this.height, this.yaw, this.pitch)
+    this.points = trace.graph.nodes.map(this.camera.point)
+    this.selected = trace.graph.nodes.findIndex(n => n.id === +get('spaceCell').value)
+    const play = get('signalPlay')
+    play.querySelector('use').setAttribute('href', this.playing ? '#pause' : '#start')
+    play.querySelector('span').textContent = this.playing ? 'Pause' : 'Lire'
+    play.setAttribute('aria-label', this.playing ? 'Suspendre les signaux' : 'Lire les signaux')
+    this.step = -1
+    if (!continuous || !this.previous) this.previous = performance.now()
+    const moving = this.playing && !this.blank && !document.querySelector('dialog[open]')
+    const tick = time => {
+      if (moving) {
+        const dt = Math.max(0, Math.min(100, time - this.previous))
+        this.time = (this.time + dt * +get('signalSpeed').value / 650) % (trace.graph.cycles + 2)
+      }
+      this.previous = time
+      const step = Math.floor(this.time)
+      if (step !== this.step) this.stage(step)
+      this.draw(moving ? this.time - step : .5)
+      if (moving) this.frame = requestAnimationFrame(tick)
+    }
+    tick(performance.now())
+  }
+
+  stage(step) {
+    this.step = step
+    const { graph, frames, wiring, image } = this.trace
+    const { get, selected, width, height, points, classes } = this
+    const { cycles, nodes } = graph
+    const state = this.state = frames[Math.min(step, cycles) - 1] ?? new Float64Array(nodes.length)
+    const name = this.blank ? 'En attente' : !step ? 'Entrée' : step > cycles ? 'Sortie finale' : 'Cycle ' + step + ' / ' + cycles
+    get('signalStage').textContent = name
+    get('signalTime').value = step
+    get('signalTime').setAttribute('aria-valuetext', name)
+    get('activityCount').textContent = state.filter(v => v > 0).length + ' / ' + nodes.length + ' actifs'
+    const n = nodes[selected]
+    get('cellDetail').textContent = n ?
+      'N' + n.id + ' · activité ' + cellNumber(state[selected]) + ' · seuil ' + cellNumber(n.threshold) +
+      ' · mémoire ' + cellNumber(n.memory) + ' · plasticité ' + cellNumber(n.plasticity) +
+      ' · (x, y, z) = (' + [n.x, n.y, n.z].map(cellNumber).join(' · ') + ')' :
+      'Glisse pour tourner le réseau. Sélectionne un neurone pour suivre son activité.'
+    const side = Math.sqrt(image.length), cell = this.cell = Math.min(width * .16, 106) / side
+    const stride = Math.min(32, (height - 28) / classes.length)
+    this.outputs = classes.map((_, i) => ({
+      x: width - (classes.length === 3 ? 56 : 27), y: height / 2 + stride * (i - (classes.length - 1) / 2)
+    }))
+    this.pixels = Array.from(image, (_, k) => ({
+      x: width * .105 + (k % side - (side - 1) / 2) * cell,
+      y: height / 2 + (Math.floor(k / side) - (side - 1) / 2) * cell
+    }))
+    // Rank actual signed contributions only when the cycle changes.
+    const feed = [], recurrent = [], output = []
+    const link = (group, a, b, value, i, j) => {
+      if (selected < 0 || selected === i || selected === j) group.push({ a, b, value, strength: Math.abs(value) })
+    }
+    wiring.pixelTargets.forEach((target, k) => {
+      const source = k >> 1
+      link(feed, this.pixels[source], points[target], image[source] * wiring.pixelWeights[k], target)
+    })
+    wiring.sources.forEach((source, k) => {
+      const target = Math.floor(k / 3)
+      link(recurrent, points[source], points[target], state[source] * wiring.weights[k], target, source)
+    })
+    nodes.forEach((node, i) => {
+      node.out.forEach((w, j) => link(output, points[i], this.outputs[j], state[i] * w, i))
+    })
+    this.paths = []
+    for (const group of [feed, recurrent, output]) {
+      const active = !step ? group === feed : step < cycles ? group === recurrent : group === output
+      group.sort((a, b) => b.strength - a.strength)
+      const limit = active ? 36 : 14
+      for (let k = 0; k < Math.min(limit, group.length); k++) {
+        const l = group[k]
+        const power = group[0].strength ? Math.sqrt(l.strength / group[0].strength) : 0
+        this.paths.push({ ...l, power, active, pulse: active && k < 18 && step <= cycles && power > 0 })
+      }
+    }
+    this.paths.sort((a, b) => Number(a.active) - Number(b.active) || a.power - b.power)
+  }
+
+  draw(progress) {
+    const { ctx, width, height, colors: c, trace, selected, points, state, cell, step } = this
+    const { corners } = this.camera
+    const line = (a, b, color, size, alpha) => {
+      ctx.globalAlpha = alpha
+      ctx.strokeStyle = color
+      ctx.lineWidth = size
+      ctx.beginPath()
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(b.x, b.y)
+      ctx.stroke()
+    }
+    const dot = (p, r, color, alpha = 1) => {
+      ctx.globalAlpha = alpha
+      ctx.fillStyle = color
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, r, 0, 2 * Math.PI)
+      ctx.fill()
+    }
+    ctx.clearRect(0, 0, width, height)
+    ctx.lineJoin = ctx.lineCap = 'round'
+    ctx.beginPath()
+    for (const i of [2, 3, 7, 6]) ctx.lineTo(corners[i].x, corners[i].y)
+    ctx.fillStyle = c.muted
+    ctx.globalAlpha = .64
+    ctx.fill()
+    corners.forEach((corner, i) => {
+      for (const mask of [1, 2, 4]) if (!(i & mask)) line(corner, corners[i | mask], c.dim, 1, .32)
+      dot(corner, 1.65, c.dim, .48)
+    })
+    // Project the cells onto the floor to make the depth and rotation legible.
+    ctx.setLineDash([2, 4])
+    points.forEach((p, i) => {
+      if (selected >= 0 && selected !== i) return
+      const ground = this.camera.point({ ...trace.graph.nodes[i], y: 1 })
+      line(p, ground, c.dim, .85, .3)
+      dot(ground, 2, c.dim, .21)
+    })
+    ctx.setLineDash([])
+    for (const path of this.paths) {
+      const { a, b, value, power, active, pulse } = path
+      const color = value < 0 ? c.secondary : c.node
+      line(a, b, active && power ? color : c.dim, active ? .7 + power * 1.75 : .75,
+        active && power ? .18 + power * .62 : .13)
+      if (pulse) {
+        const x = a.x + (b.x - a.x) * progress, y = a.y + (b.y - a.y) * progress
+        dot({ x, y }, 3 + power * 3, color, .18)
+        dot({ x, y }, 1.4 + power * 1.4, color)
+      }
+    }
+    const span = cell * Math.sqrt(trace.image.length), cx = width * .105, cy = height / 2
+    ctx.globalAlpha = 1
+    ctx.fillStyle = c.muted
+    ctx.beginPath()
+    ctx.roundRect(cx - span / 2 - 4, cy - span / 2 - 4, span + 8, span + 8, 6)
+    ctx.fill()
+    ctx.fillStyle = c.ink
+    this.pixels.forEach((p, i) => {
+      ctx.globalAlpha = .045 + .955 * trace.image[i]
+      ctx.fillRect(p.x - cell * .46, p.y - cell * .46, cell * .92, cell * .92)
+    })
+    ctx.font = '12px system-ui'
+    ctx.textAlign = 'center'
+    ctx.globalAlpha = 1
+    ctx.fillStyle = c.dim
+    ctx.fillText('Entrée', cx, cy + span / 2 + 22)
+    const radius = Math.max(4, Math.min(9.5, width / 72))
+    const order = points.map((_, i) => i).sort((a, b) => (a === selected) - (b === selected) || points[a].depth - points[b].depth)
+    for (const i of order) {
+      const p = points[i], v = state[i], n = trace.graph.nodes[i]
+      const r = radius * p.scale * (.88 + .35 * v)
+      const memory = (n.memory + n.plasticity * v) * v
+      if (v) dot(p, r * 2.15, c.node, v * .12)
+      if (memory && step < trace.graph.cycles) {
+        ctx.globalAlpha = .65
+        ctx.strokeStyle = memory > 0 ? c.node : c.secondary
+        ctx.lineWidth = 1 + 2 * Math.abs(memory)
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, r + 3 + progress * 3, 0, 2 * Math.PI)
+        ctx.stroke()
+      }
+      dot(p, r + (i === selected ? 3 : 1), i === selected ? c.ink : c.panel)
+      dot(p, r, v ? c.accent : c.dim, .69 + v * .31)
+      dot(p, r - 1.3, c.panel)
+      if (v) dot(p, Math.max(1.5, (r - 1.35) * Math.sqrt(v)), c.node)
+      if (i === selected) {
+        ctx.fillStyle = c.ink
+        ctx.fillText('N' + n.id, p.x, p.y < 30 ? p.y + r + 16 : p.y - r - 7)
+      }
+    }
+    ctx.textAlign = 'left'
+    this.outputs.forEach((p, i) => {
+      const visible = step > trace.graph.cycles, winner = visible && i === trace.prediction
+      dot(p, winner ? 8 : 5, winner ? c.accent : c.dim)
+      dot(p, winner ? 6.8 : 4, c.panel)
+      if (visible) dot(p, 1 + Math.sqrt(trace.probabilities[i]) * (winner ? 5 : 3), c.node)
+      ctx.fillStyle = winner ? c.accent : c.soft
+      ctx.font = (winner ? 'bold ' : '') + (width < 400 ? 10 : 12) + 'px system-ui'
+      ctx.fillText(this.classes[i], p.x + 10, p.y + 4, width - p.x - 11)
+    })
+  }
+}
+
 // app.mjs
 const $ = id => document.getElementById(id)
 const format = value => value.toLocaleString('fr-FR')
@@ -6277,6 +6734,7 @@ let loadingMnist
 const diagram = new Diagram($('net'), $('focus'))
 const replay = new Replay($)
 const timeline = new Timeline($, render, showValidation)
+const volume = new SpatialView($, () => timeline.stop())
 let session, data, demo, frame, lastPaint
 let showGenes = false, evolving = false, training = false, running = false, reverse = false
 let input, sample, mistake, prediction, validationTarget
@@ -6389,6 +6847,18 @@ function render() {
     evolving ? reduceImage(input, timeline.view.run.side) : input
   const target = training ? data.targets[idx] : +$('target').value
   const blank = !x.some(Boolean)
+  const spatial = evolving && timeline.spatial
+  document.body.classList.toggle('spatial', spatial)
+  if (spatial) {
+    const expected = validationTarget ?? (sample >= 0 && pad.example ? data.labels[sample] : null)
+    $('signalTarget').textContent = expected == null ? 'Dessin' :
+      (validationTarget == null ? 'Cible ' : 'Validation · ') + data.classes[expected]
+    const trace = volume.display(timeline.member, x, data.classes, timeline.playing)
+    prediction = blank ? -1 : trace.prediction
+    showPrediction(trace.probabilities)
+    return
+  }
+  volume.clear()
   const phase = evolving && showGenes ? 'birth' : timeline.view?.phase
   const graph = evolving ? inspectGenome(timeline.member, x, target, phase) : null
   if (graph) {
@@ -6575,6 +7045,13 @@ $('openMnist').onclick = () => {
 $('explorer').onclick = () => mode(false)
 $('training').onclick = () => mode(true)
 $('evolution').onclick = () => mode(false, true)
+for (const [id, spatial] of [['classicMode', false], ['spatialMode', true]]) {
+  $(id).onclick = () => {
+    if (timeline.spatial === spatial) return
+    timeline.load(data, spatial)
+    direction(false)
+  }
+}
 
 // A separate trainer per dataset keeps pauses resumable when switching views.
 function loadConfig() {
@@ -6737,7 +7214,8 @@ document.onkeydown = e => {
 
 setupThemes($, () => {
   if (!$('lab').hidden) {
-    if (evolving && showGenes) render()
+    if (evolving && timeline.spatial) volume.paint()
+    else if (evolving && showGenes) render()
     else diagram.paint()
     if (evolving) {
       timeline.plot()

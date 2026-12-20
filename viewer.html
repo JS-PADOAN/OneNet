@@ -10,6 +10,7 @@
 </head>
 <body>
   <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 2.8 7v10L12 22l9.2-5V7L12 2ZM3 7l9 5 9-5M12 12v10"/></symbol>
     <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7z"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m5 13 4 4 10-10"/></symbol>
@@ -100,9 +101,15 @@
         <small id="dataError" role="alert" hidden>Chargement impossible. Ouvre le fichier complet dans un navigateur récent.</small>
         <div class="metadata"><span id="accuracy"></span><span id="params"></span><span id="structure"></span></div>
       </div>
-      <div id="viewSwitch" class="switch evo-only" role="group" aria-label="Vue de la génération">
-        <button id="networkView" aria-pressed="true"><svg><use href="#network"/></svg>Réseau</button>
-        <button id="performanceView" aria-pressed="false"><svg><use href="#wave"/></svg>Performances</button>
+      <div id="evolutionModes" class="evo-only">
+        <div id="architectureSwitch" class="switch" role="group" aria-label="Architecture de la population">
+          <button id="classicMode" aria-pressed="true"><svg><use href="#dna"/></svg>Classique</button>
+          <button id="spatialMode" aria-pressed="false"><svg><use href="#cube"/></svg>Spatial 3D</button>
+        </div>
+        <div id="viewSwitch" class="switch" role="group" aria-label="Vue de la génération">
+          <button id="networkView" aria-pressed="true"><svg><use href="#network"/></svg>Réseau</button>
+          <button id="performanceView" aria-pressed="false"><svg><use href="#wave"/></svg>Performances</button>
+        </div>
       </div>
       <div class="evo-only" id="evoControls">
         <div class="actions" id="timeControls">
@@ -174,6 +181,10 @@
       <section class="graph panel">
         <div class="line">
           <h2><svg id="netIcon"><use href="#network"/></svg><span id="netTitle">Réseau neuronal</span></h2>
+          <div class="space-only" id="spaceTools">
+            <select id="spaceCell" aria-label="Neurone à inspecter"></select>
+            <button id="homeCamera" class="icon" aria-label="Rétablir l’angle de vue" title="Rétablir l’angle de vue"><svg><use href="#reset"/></svg></button>
+          </div>
           <div class="switch">
             <button id="forward" aria-pressed="true">Propagation<svg><use href="#arrow"/></svg></button>
             <button id="inheritance" class="evo-only" aria-pressed="false" title="Comparer le poids de chaque lien avec celui des parents">Héritage</button>
@@ -193,8 +204,26 @@
           <strong id="learningGain"></strong>
         </div>
         <div id="plot">
+          <canvas class="space-only" id="volume" tabindex="0" aria-label="Réseau 3D. Glisse ou utilise les flèches pour tourner. Sélectionne un neurone pour suivre son activation."></canvas>
           <canvas id="net" tabindex="0" aria-label="Réseau neuronal. Utilisez les flèches pour inspecter les neurones."></canvas>
           <output id="focus" hidden></output>
+        </div>
+        <div class="space-only" id="signals">
+          <div id="signalReadings">
+            <strong id="signalStage"></strong>
+            <span id="activityCount"></span>
+            <span id="signalTarget"></span>
+          </div>
+          <div id="signalControls">
+            <button id="signalPlay" class="btn"><svg><use href="#pause"/></svg><span>Pause</span></button>
+            <input id="signalTime" aria-label="Étape de propagation" type="range" min="0" max="5" step="1" value="0">
+            <button id="signalNext" class="icon" title="Étape suivante" aria-label="Étape suivante"><svg><use href="#arrow"/></svg></button>
+            <select id="signalSpeed" aria-label="Vitesse des signaux" title="Vitesse des signaux">
+              <option value="0.5">× 0,5</option><option value="1" selected>× 1</option><option value="2">× 2</option><option value="4">× 4</option>
+            </select>
+          </div>
+          <div id="signalKey"><span>Excitation</span><span>Inhibition</span><span>Anneau · mémoire</span></div>
+          <div id="cellDetail"></div>
         </div>
         <div id="geneKey" hidden></div>
         <div class="legend" id="activityKey">
@@ -204,7 +233,7 @@
         </div>
       </section>
       <section class="prediction panel explore-only">
-        <h2><svg><use href="#targetIcon"/></svg>Prédiction</h2>
+        <h2><svg><use href="#targetIcon"/></svg>Prédiction<span class="space-only">finale</span></h2>
         <div class="result" aria-live="polite">
           <strong id="num"></strong><div><span id="score"></span>Confiance</div>
         </div>
@@ -484,8 +513,9 @@
   <dialog id="diversityDetail" aria-labelledby="diversityTitle">
     <form method="dialog" class="line"><h2 id="diversityTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p id="geneticPairs"></p>
-    <div class="line"><strong>Poids directs différents</strong><b id="weightDistance"></b></div>
-    <p>Pour chaque lien entre un pixel et une sortie, on compare les deux poids. Même un petit écart compte. Deux liens coupés sont identiques. La courbe en pointillés suit cette mesure.</p>
+    <div class="line"><strong id="weightKind">Poids directs différents</strong><b id="weightDistance"></b></div>
+    <p id="directNote">Pour chaque lien entre un pixel et une sortie, on compare les deux poids. Même un petit écart compte. Deux liens coupés sont identiques. La courbe en pointillés suit cette mesure.</p>
+    <p class="space-only">On compare les poids de sortie des neurones portant le même numéro dans les deux réseaux. Si un neurone manque dans l’un des réseaux, tous ses poids de sortie comptent comme différents.</p>
     <div class="line"><strong>Neurones cachés non partagés</strong><b id="neuronDistance"></b></div>
     <p>Un neurone garde son numéro de naissance chez ses descendants. Parmi les numéros présents dans la paire, quelle part appartient à un seul réseau ? Si aucun des deux n’a de neurone caché, l’écart vaut zéro.</p>
     <section>
@@ -502,6 +532,7 @@
     <dl><dt>Réussite globale</dt><dd id="examOverall"></dd><dt>Catégorie la moins réussie</dt><dd id="examWeakest"></dd></dl>
     <p>La réussite globale compte pour 80 % du score et la catégorie la moins réussie pour 20 %. Un réseau a donc intérêt à progresser sur ses points faibles.</p>
     <strong id="examFormula"></strong>
+    <p class="space-only">À score égal, le réseau 3D qui utilise le moins de MAC par image passe devant. Si les coûts sont égaux, la plus petite perte l’emporte.</p>
     <p id="examValidation"></p>
     <p>Les 25 images de validation par catégorie restent fixes. Elles permettent de comparer deux générations et ne comptent jamais dans le classement.</p>
   </dialog>
@@ -533,7 +564,8 @@
       <dt>Mise à jour des poids</dt><dd id="updateCost"></dd>
     </dl>
     <p id="costLesson" hidden></p>
-    <p>Ce coût théorique donne un indice de l’effort énergétique. On compte chaque lien présent une fois par image, même si le signal est nul. Le calcul exclut les biais, les activations, les mutations, la préparation des images et l’affichage. La consommation réelle en joules dépend de la machine.</p>
+    <p class="space-only" id="spaceCost"></p>
+    <p>Ce coût théorique compte chaque utilisation d’un poids, même si le signal est nul. Il exclut les biais, les activations, les mutations, la construction du voisinage, la préparation des images et l’affichage. La consommation réelle en joules dépend de la machine.</p>
     <details class="energyModel" id="individualEnergy"></details>
   </dialog>
   <template id="lessonTemplate">
