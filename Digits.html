@@ -713,9 +713,21 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #goalDialog p { font-size: 13px }
 }
 #population { min-width: 0 }
+#population > .line { gap: 4px; flex-wrap: wrap }
+#resizePopulation { font: inherit; letter-spacing: inherit; min-height: 28px; gap: 6px }
+#resizePopulation:hover { color: var(--accent) }
+#resizePopulation svg:last-child { width: 14px; margin-left: -4px }
+#populationCount { color: var(--accent); background: var(--tint); padding: 1px 6px; border-radius: 6px; font-size: 13px }
 #tryDrawing, #leader { color: var(--accent); min-height: 28px }
 #leader:disabled { display: none }
-#ranking { display: grid; grid-template-rows: repeat(12, 1fr); flex: 1; margin: 0 -7px; gap: 2px }
+#ranking {
+  position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  --row: 25px; --spacing: 2px;
+  display: grid; grid-auto-rows: minmax(var(--row), 1fr); flex: 1 1 0px; margin: 0 -7px; gap: var(--spacing);
+  min-height: calc(12 * var(--row) + 11 * var(--spacing));
+}
+#ranking:has(:nth-child(13)) { --row: 28px }
+#ranking button:focus-visible { outline-offset: -2px }
 .rank-line {
   display: grid; grid-template-columns: minmax(0, 1fr) 24% minmax(0, 1.28fr);
   gap: 6px; padding: 0 7px; align-items: center; font-size: 13px; line-height: 1.2;
@@ -773,7 +785,16 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 #resetEvo { max-width: 460px }
 #resetEvo .actions { justify-content: flex-end; margin-top: 20px }
 #seedForm label { display: flex; align-items: center; justify-content: space-between; margin-block: 18px }
-#evoSeed { width: 145px }
+#seedForm input { width: 132px }
+#seedForm label { gap: 10px }
+#seedForm label:first-child { margin-bottom: 6px }
+#seedForm small { display: block }
+@media (max-width: 460px) {
+  #resetEvo { padding: 14px }
+  #resetEvo .actions { flex-wrap: wrap; gap: 6px }
+  #seedForm input { width: 45% }
+  #resetEvo .btn { padding-inline: 8px; min-width: 0 }
+}
 @media (max-width: 1320px) {
   nav { gap: 20px; margin-left: 32px }
   .state { display: none }
@@ -808,7 +829,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #timeChart { padding: 14px 0 0; border-top: 1px solid var(--line) }
   .rank-line { min-height: 24px }
   #tryDrawing svg { display: none }
-  #population h2 svg { display: none }
+  #population h2 svg:first-child { display: none }
   #population h2 { font-size: 13px }
   #ranking i { display: none }
   #ranking b { min-width: 0 }
@@ -830,6 +851,9 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #population { padding-inline: 9px }
   #population .line { gap: 6px; flex-wrap: wrap }
   #population .quiet { min-height: 20px; font-size: 11px }
+  #resizePopulation { gap: 4px }
+  #populationCount { font-size: 11px; padding: 0 4px }
+  #ranking { --row: 24px }
   .rank-line { gap: 2px; font-size: 11px; min-height: 21px; padding: 0 3px }
   #ranking, .rank-line.labels { margin-inline: -4px }
   #ranking svg { width: 12px; height: 12px }
@@ -847,7 +871,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 }
 @media (min-width: 1021px) and (max-height: 830px) {
   .evolving #plot { min-height: 235px }
-  #ranking { gap: 1px }
+  #ranking { --row: 22px; --spacing: 1px }
   .rank-line { min-height: 22px }
   .evolving .intro { padding-block: 14px }
   #evoCurve { height: 48px }
@@ -1044,6 +1068,8 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 #keepCopies { cursor: pointer; width: 15px; height: 15px }
 .breeding-options small { display: block; margin: 4px 0 0 23px; font-size: 12px }
 #drawMix { margin: 8px 0; font-size: 12px; color: var(--dim) }
+#oddsScroll { position: relative; overflow-y: auto; max-height: min(41dvh, 390px); scrollbar-width: thin }
+#odds thead th { position: sticky; top: 0; background: var(--panel); box-shadow: 0 1px var(--line) }
 #odds { width: 100%; border-collapse: collapse; font-size: 13px; text-align: right }
 #odds th, #odds td { padding: 4px 7px }
 #odds th { font-weight: 550 }
@@ -1221,7 +1247,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     </div>
     <div class="board">
       <section id="population" class="panel evo-only">
-        <div class="line"><h2><svg><use href="#people"/></svg>Population</h2>
+        <div class="line"><h2><button id="resizePopulation" aria-haspopup="dialog" title="Changer le nombre d’individus"><svg><use href="#people"/></svg>Population <span id="populationCount"></span><svg><use href="#down"/></svg></button></h2>
           <button class="quiet" id="tryDrawing"><svg><use href="#edit"/></svg>Dessiner</button>
         </div>
         <div class="rank-line labels"><span>Individu</span><span title="Neurones cachés">Cachés</span><span>Score / 100</span></div>
@@ -1426,13 +1452,13 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
       </div>
     </div>
     <p id="drawMix"></p>
-    <table id="odds">
+    <div id="oddsScroll"><table id="odds">
       <thead><tr>
         <th>Individu</th><th>Score</th><th>Perte</th><th>1ᵉʳ parent</th>
         <th>Au moins 1 enfant</th><th>Enfants</th><th>Copie</th>
       </tr></thead>
       <tbody id="oddsBody"></tbody>
-    </table>
+    </table></div>
     <div id="familyResult">
       <strong id="parentResult"></strong>
       <div id="offspring"></div>
@@ -1443,9 +1469,9 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     </div>
     <details>
       <summary>Comment lire ces probabilités ?</summary>
-      <p>« 1ᵉʳ parent » donne la chance de commencer un croisement. Le second parent est tiré avec les mêmes poids, une fois le premier retiré. Les douze candidats reviennent en jeu pour chaque enfant.</p>
+      <p>« 1ᵉʳ parent » donne la chance de commencer un croisement. Le second parent est tiré avec les mêmes poids, une fois le premier retiré. Tous les candidats reviennent en jeu pour chaque enfant.</p>
       <p>« Au moins 1 enfant » réunit les deux rôles et tous les croisements de la génération. Plusieurs réseaux peuvent avoir des enfants, les pourcentages de cette colonne peuvent donc dépasser 100 % au total.</p>
-      <p>La part uniforme donne la même chance à chacun. Le reste est réparti à égalité entre le classement au score et celui à la perte, où la plus petite valeur arrive en tête. Dans chaque classement, le poids diminue de moitié par rang. Les ex æquo se partagent les poids de leurs places.</p>
+      <p>La part uniforme donne la même chance à chacun. Le reste est réparti à égalité entre le classement au score et celui à la perte, où la plus petite valeur arrive en tête. Dans chaque classement, le poids diminue de moitié quand on descend d’un douzième de la population, soit un rang sur 12 ou deux sur 24. Les ex æquo se partagent les poids de leurs places.</p>
       <p>« Conserver les meilleurs » copie le champion et, s’il est différent, le réseau de perte minimale. Un réseau peut être copié sans avoir été tiré comme parent. Sans enfant ni copie, sa lignée directe s’arrête ici.</p>
       <p>Un gène peu utile chez un parent peut devenir précieux avec d’autres gènes. C’est le principe de l’épistasie. Une fois le tirage fait, choisis un enfant puis « Héritage » pour observer ce qu’il a reçu de chaque parent.</p>
     </details>
@@ -1470,7 +1496,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   </dialog>
   <dialog id="scoreDetail" aria-labelledby="scoreTitle">
     <form method="dialog" class="line"><h2 id="scoreTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
-    <p>Les douze réseaux passent le même examen. À chaque génération, on tire à nouveau 64 images par catégorie. Sur 16 d’entre elles, on fait varier l’inclinaison, la position et l’épaisseur du trait.</p>
+    <p>Tous les réseaux passent le même examen. À chaque génération, on tire à nouveau 64 images par catégorie. Sur 16 d’entre elles, on fait varier l’inclinaison, la position et l’épaisseur du trait.</p>
     <p id="examDrawings"></p>
     <dl><dt>Réussite globale</dt><dd id="examOverall"></dd><dt>Catégorie la moins réussie</dt><dd id="examWeakest"></dd></dl>
     <p>La réussite globale compte pour 80 % du score et la catégorie la moins réussie pour 20 %. Un réseau a donc intérêt à progresser sur ses points faibles.</p>
@@ -1482,8 +1508,10 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <h2 id="newTitle">Nouvelle expérience</h2>
     <p id="resetInfo"></p>
     <form method="dialog" id="seedForm">
+      <label>Individus par génération <input type="number" id="populationSize" step="1" required aria-describedby="sizeHint"></label>
+      <small id="sizeHint">De 4 à 64, pour toute l’expérience. Doubler la population double le nombre de réseaux à évaluer et à garder en mémoire.</small>
       <label>Graine aléatoire <input type="number" id="evoSeed" min="0" max="4294967295" required></label>
-      <p>Les corrections enregistrées seront utilisées dès la génération 0. Les réglages de reproduction reviennent aux valeurs par défaut. Pour reproduire une expérience, utilise la même graine et applique les mêmes réglages et corrections aux mêmes générations.</p>
+      <p>Garde la même graine pour retrouver les mêmes examens avec les mêmes corrections. Tes dessins seront utilisés dès la génération 0. La reproduction reviendra aux réglages par défaut.</p>
       <div class="actions"><button type="button" class="btn" id="cancelReset" autofocus>Annuler</button>
       <button class="btn primary" id="resetRun">Repartir de zéro</button></div>
     </form>
@@ -1501,13 +1529,13 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <h3>Suivre le cours</h3>
     <p>Les sept leçons sont accessibles dans l’ordre de ton choix. Chaque leçon propose une expérience. Le bouton de fin de leçon marque ta progression. Le thème et le parcours sont enregistrés dans ce navigateur si le stockage local est disponible. Les activités du cours ne modifient pas tes modèles.</p>
     <h3 id="evoHelp">Suivre la neuroévolution</h3>
-    <p>À la génération 0, chacun des 12 réseaux relie les 64 pixels à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
+    <p>Clique sur l’effectif à côté de « Population » pour démarrer avec 4 à 64 individus. À la génération 0, chaque réseau relie les 64 pixels à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
     <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. La perte départage les ex æquo.</p>
     <p>Par défaut, l’évolution se met en pause dès que le champion réussit toutes les images de sélection et de validation à la même génération. Le bilan mesure ensuite sa réussite sur le test indépendant. Décoche « Arrêt auto » pour laisser défiler les générations. Dans les deux cas, « Bilan » retrouve ce champion et « Moments clés » distingue le premier 100 % en validation de l’objectif atteint. Si tu continues, la pause automatique ne se répète pas pendant cette expérience.</p>
-    <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement, on tire deux parents distincts parmi les 12, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois. Sans copie ni enfant, un individu disparaît de la génération suivante.</p>
+    <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois. Sans copie ni enfant, un individu disparaît de la génération suivante.</p>
     <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>
     <p>Une connexion peu utile dans un réseau peut devenir décisive dans un autre. Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
-    <p>Quatre descendants explorent chaque fois une seule sortie. Deux ciblent un point faible du premier parent et deux choisissent une sortie au hasard. Ils recombinent et modifient uniquement ses poids directs et son biais. Les autres descendants peuvent modifier tout le réseau.</p>
+    <p>Environ un tiers de la population explore une seule sortie par réseau. On alterne entre un point faible du premier parent et une sortie au hasard. Ils recombinent et modifient uniquement ses poids directs et son biais. Les autres descendants peuvent modifier tout le réseau.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
     <p>Dans « Performances », suis les champions successifs catégorie par catégorie. Sélectionne une courbe et déplace le curseur pour remonter le temps. La matrice montre les résultats de l’individu choisi. Chaque ligne représente 25 images d’une même catégorie. La diagonale compte les bonnes réponses. Choisis une case puis une image pour inspecter les activations du réseau.</p>
     <p>Dans « Dessiner », trace ton symbole puis choisis « Indiquer la bonne réponse ». Les dessins enregistrés participent aux prochains examens. Chaque catégorie peut inclure jusqu’à quatre dessins personnels et une variante de chacun, toujours parmi les 64 images. « Corrections » permet de les consulter et de les retirer. Les générations passées et la validation restent intactes.</p>
@@ -2993,15 +3021,16 @@ class Exams {
 }
 
 // selection.mjs
-// Give the first rank weight 1, the next 1/2, then 1/4, etc. Ties share
-// the weights of the ranks they occupy, independently of ID or array order.
+// Rank as a fraction of population size. Halving every twelfth preserves
+// the original 12-member draw and keeps even the last rank reachable with
+// a 32-bit random draw at larger sizes. Ties share their occupied ranks.
 function rankWeights(members, key) {
   const order = members.map((_, i) => i).sort((a, b) => key(members[a]) - key(members[b]))
   const weights = []
   for (let start = 0; start < order.length;) {
     let end = start, sum = 0
     do {
-      sum += 2 ** -end
+      sum += 2 ** (-12 * end / order.length)
       end++
     } while (end < order.length && key(members[order[end]]) === key(members[order[start]]))
     for (let i = start; i < end; i++) weights[order[i]] = sum / (end - start)
@@ -3059,6 +3088,8 @@ const INPUTS = 64
 const MAX_NODES = 24
 const MAX_DEPTH = 5
 const POPULATION = 12
+const MIN_POPULATION = 4
+const MAX_POPULATION = 64
 const LAST_GENERATION = 1000
 
 function founder(outputs, random) {
@@ -3363,7 +3394,11 @@ function inspectGenome(member, image, target) {
 }
 
 class Evolution {
-  constructor(data, seed = 42, corrections = []) {
+  constructor(data, seed = 42, corrections = [], population = POPULATION) {
+    if (!Number.isInteger(population) || population < MIN_POPULATION || population > MAX_POPULATION) {
+      throw new RangeError('Population attendue entre ' + MIN_POPULATION + ' et ' + MAX_POPULATION)
+    }
+    this.population = population
     this.seed = seed >>> 0
     this.state = this.seed
     this.random = () => {
@@ -3420,8 +3455,11 @@ class Evolution {
     const parents = prior?.map(genome)
     const reproduction = prior ? reproductionPlan(prior, this.selection) : null
     const random = this.random, members = []
-    for (let slot = 0; slot < POPULATION; slot++) {
-      const id = index * POPULATION + slot + 1
+    // Reserve room for up to two copies. Place targeted crosses in pairs
+    // (slots 2, 3, 6, 7 at the original size) and leave room for graph mutations.
+    let remaining = Math.round(this.population / 3)
+    for (let slot = 0; slot < this.population; slot++) {
+      const id = index * this.population + slot + 1
       if (!prior) {
         members.push(this.measure(id, founder(this.outputs, random), [], []))
       } else if (slot < reproduction.copies.length) {
@@ -3431,10 +3469,10 @@ class Evolution {
       } else {
         const [a, b] = drawParents(reproduction.weights, random)
         const ids = [prior[a].id, prior[b].id]
-        // Four local crosses, two targeting the first parent's weakest class.
-        // Their parents are drawn exactly like those of full-graph crosses.
-        if (slot === 2 || slot === 3 || slot === 6 || slot === 7) {
-          const weakest = slot === 2 || slot === 6
+        if (remaining && slot % 4 >= 2) {
+          // Alternate the odd remaining slot between weak and random targets.
+          const weakest = slot % 2 === 0 && (remaining > 1 || index % 2 === 1)
+          remaining--
           const output = weakest ? prior[a].weakestClass : Math.floor(random() * this.outputs)
           const child = focusCross(parents[a], parents[b], output, random)
           const event = 'variation sur « ' + this.classes[output] + ' »' + (weakest ? ' (point faible)' : ' (tirage au sort)')
@@ -3449,7 +3487,7 @@ class Evolution {
       }
     }
     members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
-    const mean = members.reduce((sum, m) => sum + m.validation, 0) / POPULATION
+    const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const generation = { index, members, mean, personal: this.training.personal, reproduction }
     this.history.push(generation)
     return generation
@@ -3562,7 +3600,6 @@ class PerformanceView {
     const get = this.get
     get('performanceView').onclick = () => this.toggle(true)
     get('networkView').onclick = () => this.toggle(false)
-    for (let i = 0; i < POPULATION; i++) get('matrixMember').add(new Option('', i))
     get('matrixMember').onchange = e => timeline.seek(timeline.view.index, +e.target.value)
     const chart = get('classCurve')
     const scrub = e => {
@@ -3592,12 +3629,16 @@ class PerformanceView {
     this.get('networkView').setAttribute('aria-pressed', !visible)
     this.get('performanceView').setAttribute('aria-pressed', visible)
     if (visible) this.refresh()
-    else if (this.timeline.view) this.timeline.repaint()
+    else if (this.timeline.view) {
+      this.timeline.revealRank()
+      this.timeline.repaint()
+    }
   }
 
   load() {
     const { get, timeline } = this
     const { classes } = timeline.dataset
+    get('matrixMember').replaceChildren(...timeline.generation.members.map((_, i) => new Option('', i)))
     this.lastMember = null
     get('trackingTitle').textContent = classes.length === 10 ? 'Évolution par chiffre' : 'Évolution par catégorie'
     const cards = get('classCards')
@@ -3886,9 +3927,9 @@ function setupReproduction(timeline) {
   const { get } = timeline
   const dialog = get('breeding')
   const share = get('uniformShare'), copies = get('keepCopies')
-  let index, selected
+  let index, selected, rows
 
-  const rows = Array.from({ length: POPULATION }, (_, rank) => {
+  function addCandidate(_, rank) {
     const row = get('oddsBody').insertRow()
     row.innerHTML = '<th scope="row"><button></button></th><td></td><td></td><td></td>' +
       '<td><i></i><b></b></td><td></td><td></td>'
@@ -3897,7 +3938,7 @@ function setupReproduction(timeline) {
       renderRound()
     }
     return row
-  })
+  }
 
   function showFamily(parent, children, clone, pendingPlan) {
     const links = get('offspring')
@@ -3946,7 +3987,7 @@ function setupReproduction(timeline) {
     get('uniformValue').textContent = plan.uniform + ' %'
     get('roundSize').textContent = countText(plan.copies.length, 'copie', 'copies') + ' · ' + plan.crosses + ' croisements'
     const part = String((100 - plan.uniform) / 2).replace('.', ',') + ' %'
-    get('drawMix').textContent = plan.uniform === 100 ? 'Tirage uniforme. Les douze candidats ont la même chance.' :
+    get('drawMix').textContent = plan.uniform === 100 ? 'Tirage uniforme. Les ' + members.length + ' candidats ont la même chance.' :
       plan.uniform + ' % à parts égales · ' + part + ' selon le score · ' + part + ' selon la perte'
     let parents = 0, eliminated = 0
     rows.forEach((row, i) => {
@@ -3983,14 +4024,24 @@ function setupReproduction(timeline) {
       selected = timeline.view.run.history[at].members.findLastIndex(m => parents.includes(m.id))
     }
     renderRound()
+    if (dialog.open) revealCandidate()
+  }
+
+  function revealCandidate() {
+    const box = get('oddsScroll')
+    const row = rows[selected]
+    box.scrollTop = row.offsetTop - (box.clientHeight - row.offsetHeight) / 2
   }
 
   get('reproduction').onclick = () => {
     timeline.stop()
+    get('oddsBody').replaceChildren()
+    rows = timeline.generation.members.map(addCandidate)
     viewRound(Math.min(timeline.view.index, LAST_GENERATION - 1))
     dialog.querySelector('details').open = false
     dialog.showModal()
     dialog.scrollTop = 0
+    revealCandidate()
   }
   get('roundBack').onclick = () => viewRound(index - 1)
   get('roundNext').onclick = () => viewRound(index + 1)
@@ -4042,8 +4093,8 @@ function recordMilestones(view, generation) {
   }
 }
 
-function createView(dataset, seed, book = new CorrectionBook(dataset)) {
-  const run = new Evolution(dataset, seed, book.items)
+function createView(dataset, seed, book = new CorrectionBook(dataset), population) {
+  const run = new Evolution(dataset, seed, book.items, population)
   const view = { run, book, index: 0, rank: 0, moments: new Map() }
   recordMilestones(view, run.history[0])
   return view
@@ -4057,14 +4108,6 @@ class Timeline {
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
     setupReproduction(this)
-    this.buttons = Array.from({ length: POPULATION }, (_, rank) => {
-      const row = document.createElement('button')
-      row.className = 'rank-line'
-      row.innerHTML = '<span></span><span></span><span><i></i><b></b></span>'
-      row.onclick = () => this.seek(this.view.index, rank)
-      get('ranking').append(row)
-      return row
-    })
     get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
     get('genBack').onclick = () => this.seek(this.view.index - 1)
     get('genNext').onclick = () => { this.stop(); this.move(); this.refresh() }
@@ -4106,7 +4149,10 @@ class Timeline {
       this.stop()
       document.body.classList.add('try-input')
     }
-    get('showRoster').onclick = () => document.body.classList.remove('try-input')
+    get('showRoster').onclick = () => {
+      document.body.classList.remove('try-input')
+      this.revealRank()
+    }
     get('fitness').onclick = () => {
       this.stop()
       const m = this.member, count = this.view.run.training.images.length
@@ -4131,9 +4177,13 @@ class Timeline {
       this.seek(Math.round(this.tip * (e.clientX - rect.left) / rect.width))
     }
     new ResizeObserver(() => this.plot()).observe(chart)
-    get('newRun').onclick = () => {
+    const size = get('populationSize')
+    size.min = MIN_POPULATION
+    size.max = MAX_POPULATION
+    get('newRun').onclick = get('resizePopulation').onclick = () => {
       this.stop()
-      get('evoSeed').value = (this.view.run.seed + 1) >>> 0
+      size.value = this.view.run.population
+      get('evoSeed').value = this.view.run.seed
       get('resetInfo').textContent = 'Cette action remplacera les générations 0 à ' + this.tip + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
       get('resetEvo').showModal()
     }
@@ -4141,7 +4191,7 @@ class Timeline {
     get('seedForm').onsubmit = e => {
       e.preventDefault()
       get('resetEvo').close()
-      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book))
+      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value))
       this.load(this.dataset)
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
@@ -4179,6 +4229,15 @@ class Timeline {
     this.dataset = dataset
     if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
     this.view = this.views.get(dataset)
+    this.get('populationCount').textContent = this.view.run.population
+    this.buttons = this.generation.members.map((_, rank) => {
+      const row = document.createElement('button')
+      row.className = 'rank-line'
+      row.innerHTML = '<span></span><span></span><span><i></i><b></b></span>'
+      row.onclick = () => this.seek(this.view.index, rank)
+      return row
+    })
+    this.get('ranking').replaceChildren(...this.buttons)
     this.get('correctionCount').textContent = this.view.book.items.length
     document.body.classList.remove('try-input')
     this.performance.load()
@@ -4188,6 +4247,14 @@ class Timeline {
   visit(index, id) {
     const rank = this.view.run.history[index].members.findIndex(m => m.id === id)
     this.seek(index, rank)
+  }
+
+  revealRank() {
+    const box = this.get('ranking'), row = this.buttons[this.view.rank]
+    if (row.offsetTop < box.scrollTop) box.scrollTop = row.offsetTop
+    else if (row.offsetTop + row.offsetHeight > box.scrollTop + box.clientHeight) {
+      box.scrollTop = row.offsetTop + row.offsetHeight - box.clientHeight
+    }
   }
 
   seek(index, rank) {
@@ -4274,6 +4341,7 @@ class Timeline {
       row.querySelector('i').style.setProperty('--score', individual.fitness * 100 + '%')
       row.querySelector('b').textContent = points(individual.fitness)
     })
+    this.revealRank()
     this.narrate()
     const select = get('moments')
     if (select.options.length !== this.view.moments.size + 1 || this.lastRun !== this.view.run) {
@@ -4333,12 +4401,12 @@ class Timeline {
       get('story').textContent = !index ? 'Voici son ancêtre fondateur. La lecture suit le parent le mieux classé à chaque croisement.' :
         m.parents.length === 1 ? 'Copie intacte de #' + m.parents[0] + '. Son génome a franchi la sélection.' :
         'Croisement de #' + m.parents.join(' et #') + ' · ' + (m.events.join(', ') || 'mutation des poids') + '.'
-      get('evoHint').textContent = 'Génération ' + index + ' sur ' + end + ' · rang ' + (rank + 1) + ' sur ' + POPULATION
+      get('evoHint').textContent = 'Génération ' + index + ' sur ' + end + ' · rang ' + (rank + 1) + ' sur ' + run.population
       return
     }
     if (!index) {
       get('origin').textContent = 'Les origines'
-      get('story').textContent = 'Douze réseaux naissent sans neurone caché. Chacun relie les 64 pixels aux ' +
+      get('story').textContent = run.population + ' réseaux naissent sans neurone caché. Chacun relie les 64 pixels aux ' +
         m.outputs + ' sorties par ' + m.connections + ' poids aléatoires. Lequel laissera des descendants ?'
       get('evoHint').textContent = 'Lance l’évolution ou avance d’une génération avec +1.'
       return

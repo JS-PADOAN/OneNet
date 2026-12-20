@@ -1,12 +1,13 @@
-// Give the first rank weight 1, the next 1/2, then 1/4, etc. Ties share
-// the weights of the ranks they occupy, independently of ID or array order.
+// Rank as a fraction of population size. Halving every twelfth preserves
+// the original 12-member draw and keeps even the last rank reachable with
+// a 32-bit random draw at larger sizes. Ties share their occupied ranks.
 function rankWeights(members, key) {
   const order = members.map((_, i) => i).sort((a, b) => key(members[a]) - key(members[b]))
   const weights = []
   for (let start = 0; start < order.length;) {
     let end = start, sum = 0
     do {
-      sum += 2 ** -end
+      sum += 2 ** (-12 * end / order.length)
       end++
     } while (end < order.length && key(members[order[end]]) === key(members[order[start]]))
     for (let i = start; i < end; i++) weights[order[i]] = sum / (end - start)

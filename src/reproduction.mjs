@@ -1,5 +1,5 @@
 import { reproductionPlan } from './selection.mjs'
-import { POPULATION, LAST_GENERATION } from './evolution.mjs'
+import { LAST_GENERATION } from './evolution.mjs'
 import { points, rateText, countText } from './performance.mjs'
 
 // Do not round a rare event to "impossible", or a likely one to "certain".
@@ -11,9 +11,9 @@ export function setupReproduction(timeline) {
   const { get } = timeline
   const dialog = get('breeding')
   const share = get('uniformShare'), copies = get('keepCopies')
-  let index, selected
+  let index, selected, rows
 
-  const rows = Array.from({ length: POPULATION }, (_, rank) => {
+  function addCandidate(_, rank) {
     const row = get('oddsBody').insertRow()
     row.innerHTML = '<th scope="row"><button></button></th><td></td><td></td><td></td>' +
       '<td><i></i><b></b></td><td></td><td></td>'
@@ -22,7 +22,7 @@ export function setupReproduction(timeline) {
       renderRound()
     }
     return row
-  })
+  }
 
   function showFamily(parent, children, clone, pendingPlan) {
     const links = get('offspring')
@@ -71,7 +71,7 @@ export function setupReproduction(timeline) {
     get('uniformValue').textContent = plan.uniform + ' %'
     get('roundSize').textContent = countText(plan.copies.length, 'copie', 'copies') + ' · ' + plan.crosses + ' croisements'
     const part = String((100 - plan.uniform) / 2).replace('.', ',') + ' %'
-    get('drawMix').textContent = plan.uniform === 100 ? 'Tirage uniforme. Les douze candidats ont la même chance.' :
+    get('drawMix').textContent = plan.uniform === 100 ? 'Tirage uniforme. Les ' + members.length + ' candidats ont la même chance.' :
       plan.uniform + ' % à parts égales · ' + part + ' selon le score · ' + part + ' selon la perte'
     let parents = 0, eliminated = 0
     rows.forEach((row, i) => {
@@ -108,14 +108,24 @@ export function setupReproduction(timeline) {
       selected = timeline.view.run.history[at].members.findLastIndex(m => parents.includes(m.id))
     }
     renderRound()
+    if (dialog.open) revealCandidate()
+  }
+
+  function revealCandidate() {
+    const box = get('oddsScroll')
+    const row = rows[selected]
+    box.scrollTop = row.offsetTop - (box.clientHeight - row.offsetHeight) / 2
   }
 
   get('reproduction').onclick = () => {
     timeline.stop()
+    get('oddsBody').replaceChildren()
+    rows = timeline.generation.members.map(addCandidate)
     viewRound(Math.min(timeline.view.index, LAST_GENERATION - 1))
     dialog.querySelector('details').open = false
     dialog.showModal()
     dialog.scrollTop = 0
+    revealCandidate()
   }
   get('roundBack').onclick = () => viewRound(index - 1)
   get('roundNext').onclick = () => viewRound(index + 1)

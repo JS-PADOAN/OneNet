@@ -1,4 +1,4 @@
-import { matchingInputs, POPULATION } from './evolution.mjs'
+import { matchingInputs } from './evolution.mjs'
 import { palette } from './themes.mjs'
 import { drawThumbnail } from './drawing.mjs'
 
@@ -81,7 +81,6 @@ export class PerformanceView {
     const get = this.get
     get('performanceView').onclick = () => this.toggle(true)
     get('networkView').onclick = () => this.toggle(false)
-    for (let i = 0; i < POPULATION; i++) get('matrixMember').add(new Option('', i))
     get('matrixMember').onchange = e => timeline.seek(timeline.view.index, +e.target.value)
     const chart = get('classCurve')
     const scrub = e => {
@@ -111,12 +110,16 @@ export class PerformanceView {
     this.get('networkView').setAttribute('aria-pressed', !visible)
     this.get('performanceView').setAttribute('aria-pressed', visible)
     if (visible) this.refresh()
-    else if (this.timeline.view) this.timeline.repaint()
+    else if (this.timeline.view) {
+      this.timeline.revealRank()
+      this.timeline.repaint()
+    }
   }
 
   load() {
     const { get, timeline } = this
     const { classes } = timeline.dataset
+    get('matrixMember').replaceChildren(...timeline.generation.members.map((_, i) => new Option('', i)))
     this.lastMember = null
     get('trackingTitle').textContent = classes.length === 10 ? 'Évolution par chiffre' : 'Évolution par catégorie'
     const cards = get('classCards')

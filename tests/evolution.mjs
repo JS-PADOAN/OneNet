@@ -390,3 +390,45 @@ test('personal examples rotate per class, with at most four originals and four v
   }
   assert.equal(seen.size, drawings.length)
 })
+
+test('population size controls births, averages and ancestry without changing the exams', () => {
+  const data = datasets[1]
+  for (const n of [3, 65, 12.5, 0, NaN, '12']) {
+    assert.throws(() => new Evolution(data, 42, [], n), RangeError)
+  }
+  const reference = new Evolution(data)
+  const runs = [4, 5, 12, 19, 64].map(n => new Evolution(data, 42, [], n))
+  for (let index = 0; index <= 5; index++) {
+    if (index) reference.advance()
+    for (const run of runs) {
+      const n = run.population
+      const gen = index ? run.advance() : run.history[0]
+      const { members, mean, reproduction } = gen
+      assert.equal(members.length, n)
+      assert.equal(mean, members.reduce((sum, m) => sum + m.validation, 0) / n)
+      assert.deepEqual(run.training, reference.training)
+      if (n === POPULATION) assert.deepEqual(gen, reference.history[index])
+      assert.deepEqual(members.map(m => m.id).sort((a, b) => a - b),
+        Array.from({ length: n }, (_, i) => index * n + i + 1))
+      if (!index) continue
+      assert.equal(reproduction.crosses + reproduction.copies.length, n)
+      assert.equal(members.filter(m => m.focus).length, Math.round(n / 3))
+      assert.ok(members.some(m => m.parents.length === 2 && !m.focus))
+      for (const m of members) {
+        assert.equal(new Set(m.parents).size, m.parents.length)
+        assert.ok(m.parents.every(id => run.history[index - 1].members.some(p => p.id === id)))
+      }
+      assert.ok(run.lineage(index, n - 1).every(rank => rank >= 0 && rank < n))
+    }
+  }
+})
+
+test('in larger populations rank pressure follows relative position and all ranks are reachable', () => {
+  for (const n of [4, 12, 24, 64]) {
+    const candidates = Array.from({ length: n }, (_, i) => ({ fitness: 1 - i / n, loss: i }))
+    const { weights } = reproductionPlan(candidates, { uniform: 0 })
+    assert.ok(weights.at(-1) > 1 / 4294967296)
+    assert.deepEqual(drawParents(weights, () => 1 - 1 / 4294967296), [n - 1, n - 2])
+    if (n % 12 === 0) assert.equal(weights[n / 12], weights[0] / 2)
+  }
+})

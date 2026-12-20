@@ -1,4 +1,4 @@
-import { Evolution, LAST_GENERATION, POPULATION, assess, classifyInheritance } from './evolution.mjs'
+import { Evolution, LAST_GENERATION, MIN_POPULATION, MAX_POPULATION, assess, classifyInheritance } from './evolution.mjs'
 import { normalize } from './network.mjs'
 import { palette, recall, remember } from './themes.mjs'
 import { PER_CLASS } from './exams.mjs'
@@ -32,8 +32,8 @@ export function recordMilestones(view, generation) {
   }
 }
 
-function createView(dataset, seed, book = new CorrectionBook(dataset)) {
-  const run = new Evolution(dataset, seed, book.items)
+function createView(dataset, seed, book = new CorrectionBook(dataset), population) {
+  const run = new Evolution(dataset, seed, book.items, population)
   const view = { run, book, index: 0, rank: 0, moments: new Map() }
   recordMilestones(view, run.history[0])
   return view
@@ -47,14 +47,6 @@ export class Timeline {
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
     setupReproduction(this)
-    this.buttons = Array.from({ length: POPULATION }, (_, rank) => {
-      const row = document.createElement('button')
-      row.className = 'rank-line'
-      row.innerHTML = '<span></span><span></span><span><i></i><b></b></span>'
-      row.onclick = () => this.seek(this.view.index, rank)
-      get('ranking').append(row)
-      return row
-    })
     get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
     get('genBack').onclick = () => this.seek(this.view.index - 1)
     get('genNext').onclick = () => { this.stop(); this.move(); this.refresh() }
@@ -96,7 +88,10 @@ export class Timeline {
       this.stop()
       document.body.classList.add('try-input')
     }
-    get('showRoster').onclick = () => document.body.classList.remove('try-input')
+    get('showRoster').onclick = () => {
+      document.body.classList.remove('try-input')
+      this.revealRank()
+    }
     get('fitness').onclick = () => {
       this.stop()
       const m = this.member, count = this.view.run.training.images.length
@@ -121,9 +116,13 @@ export class Timeline {
       this.seek(Math.round(this.tip * (e.clientX - rect.left) / rect.width))
     }
     new ResizeObserver(() => this.plot()).observe(chart)
-    get('newRun').onclick = () => {
+    const size = get('populationSize')
+    size.min = MIN_POPULATION
+    size.max = MAX_POPULATION
+    get('newRun').onclick = get('resizePopulation').onclick = () => {
       this.stop()
-      get('evoSeed').value = (this.view.run.seed + 1) >>> 0
+      size.value = this.view.run.population
+      get('evoSeed').value = this.view.run.seed
       get('resetInfo').textContent = 'Cette action remplacera les générations 0 à ' + this.tip + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
       get('resetEvo').showModal()
     }
@@ -131,7 +130,7 @@ export class Timeline {
     get('seedForm').onsubmit = e => {
       e.preventDefault()
       get('resetEvo').close()
-      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book))
+      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value))
       this.load(this.dataset)
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
@@ -169,6 +168,15 @@ export class Timeline {
     this.dataset = dataset
     if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
     this.view = this.views.get(dataset)
+    this.get('populationCount').textContent = this.view.run.population
+    this.buttons = this.generation.members.map((_, rank) => {
+      const row = document.createElement('button')
+      row.className = 'rank-line'
+      row.innerHTML = '<span></span><span></span><span><i></i><b></b></span>'
+      row.onclick = () => this.seek(this.view.index, rank)
+      return row
+    })
+    this.get('ranking').replaceChildren(...this.buttons)
     this.get('correctionCount').textContent = this.view.book.items.length
     document.body.classList.remove('try-input')
     this.performance.load()
@@ -178,6 +186,14 @@ export class Timeline {
   visit(index, id) {
     const rank = this.view.run.history[index].members.findIndex(m => m.id === id)
     this.seek(index, rank)
+  }
+
+  revealRank() {
+    const box = this.get('ranking'), row = this.buttons[this.view.rank]
+    if (row.offsetTop < box.scrollTop) box.scrollTop = row.offsetTop
+    else if (row.offsetTop + row.offsetHeight > box.scrollTop + box.clientHeight) {
+      box.scrollTop = row.offsetTop + row.offsetHeight - box.clientHeight
+    }
   }
 
   seek(index, rank) {
@@ -264,6 +280,7 @@ export class Timeline {
       row.querySelector('i').style.setProperty('--score', individual.fitness * 100 + '%')
       row.querySelector('b').textContent = points(individual.fitness)
     })
+    this.revealRank()
     this.narrate()
     const select = get('moments')
     if (select.options.length !== this.view.moments.size + 1 || this.lastRun !== this.view.run) {
@@ -323,12 +340,12 @@ export class Timeline {
       get('story').textContent = !index ? 'Voici son ancêtre fondateur. La lecture suit le parent le mieux classé à chaque croisement.' :
         m.parents.length === 1 ? 'Copie intacte de #' + m.parents[0] + '. Son génome a franchi la sélection.' :
         'Croisement de #' + m.parents.join(' et #') + ' · ' + (m.events.join(', ') || 'mutation des poids') + '.'
-      get('evoHint').textContent = 'Génération ' + index + ' sur ' + end + ' · rang ' + (rank + 1) + ' sur ' + POPULATION
+      get('evoHint').textContent = 'Génération ' + index + ' sur ' + end + ' · rang ' + (rank + 1) + ' sur ' + run.population
       return
     }
     if (!index) {
       get('origin').textContent = 'Les origines'
-      get('story').textContent = 'Douze réseaux naissent sans neurone caché. Chacun relie les 64 pixels aux ' +
+      get('story').textContent = run.population + ' réseaux naissent sans neurone caché. Chacun relie les 64 pixels aux ' +
         m.outputs + ' sorties par ' + m.connections + ' poids aléatoires. Lequel laissera des descendants ?'
       get('evoHint').textContent = 'Lance l’évolution ou avance d’une génération avec +1.'
       return

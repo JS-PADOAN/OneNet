@@ -18,6 +18,8 @@
 #keepCopies { cursor: pointer; width: 15px; height: 15px }
 .breeding-options small { display: block; margin: 4px 0 0 23px; font-size: 12px }
 #drawMix { margin: 8px 0; font-size: 12px; color: var(--dim) }
+#oddsScroll { position: relative; overflow-y: auto; max-height: min(41dvh, 390px); scrollbar-width: thin }
+#odds thead th { position: sticky; top: 0; background: var(--panel); box-shadow: 0 1px var(--line) }
 #odds { width: 100%; border-collapse: collapse; font-size: 13px; text-align: right }
 #odds th, #odds td { padding: 4px 7px }
 #odds th { font-weight: 550 }

@@ -9,6 +9,8 @@ const INPUTS = 64
 const MAX_NODES = 24
 const MAX_DEPTH = 5
 export const POPULATION = 12
+export const MIN_POPULATION = 4
+export const MAX_POPULATION = 64
 export const LAST_GENERATION = 1000
 
 function founder(outputs, random) {
@@ -313,7 +315,11 @@ export function inspectGenome(member, image, target) {
 }
 
 export class Evolution {
-  constructor(data, seed = 42, corrections = []) {
+  constructor(data, seed = 42, corrections = [], population = POPULATION) {
+    if (!Number.isInteger(population) || population < MIN_POPULATION || population > MAX_POPULATION) {
+      throw new RangeError('Population attendue entre ' + MIN_POPULATION + ' et ' + MAX_POPULATION)
+    }
+    this.population = population
     this.seed = seed >>> 0
     this.state = this.seed
     this.random = () => {
@@ -370,8 +376,11 @@ export class Evolution {
     const parents = prior?.map(genome)
     const reproduction = prior ? reproductionPlan(prior, this.selection) : null
     const random = this.random, members = []
-    for (let slot = 0; slot < POPULATION; slot++) {
-      const id = index * POPULATION + slot + 1
+    // Reserve room for up to two copies. Place targeted crosses in pairs
+    // (slots 2, 3, 6, 7 at the original size) and leave room for graph mutations.
+    let remaining = Math.round(this.population / 3)
+    for (let slot = 0; slot < this.population; slot++) {
+      const id = index * this.population + slot + 1
       if (!prior) {
         members.push(this.measure(id, founder(this.outputs, random), [], []))
       } else if (slot < reproduction.copies.length) {
@@ -381,10 +390,10 @@ export class Evolution {
       } else {
         const [a, b] = drawParents(reproduction.weights, random)
         const ids = [prior[a].id, prior[b].id]
-        // Four local crosses, two targeting the first parent's weakest class.
-        // Their parents are drawn exactly like those of full-graph crosses.
-        if (slot === 2 || slot === 3 || slot === 6 || slot === 7) {
-          const weakest = slot === 2 || slot === 6
+        if (remaining && slot % 4 >= 2) {
+          // Alternate the odd remaining slot between weak and random targets.
+          const weakest = slot % 2 === 0 && (remaining > 1 || index % 2 === 1)
+          remaining--
           const output = weakest ? prior[a].weakestClass : Math.floor(random() * this.outputs)
           const child = focusCross(parents[a], parents[b], output, random)
           const event = 'variation sur « ' + this.classes[output] + ' »' + (weakest ? ' (point faible)' : ' (tirage au sort)')
@@ -399,7 +408,7 @@ export class Evolution {
       }
     }
     members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
-    const mean = members.reduce((sum, m) => sum + m.validation, 0) / POPULATION
+    const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const generation = { index, members, mean, personal: this.training.personal, reproduction }
     this.history.push(generation)
     return generation
