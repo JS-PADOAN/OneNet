@@ -2,6 +2,7 @@ import { architecture, parameterCount, normalize, best, forward, backward, evalu
 import { Timeline } from './timeline.mjs'
 import { inspectGenome } from './evolution.mjs'
 import { Diagram } from './diagram.mjs'
+import { SpatialView } from './volume.mjs'
 import { palette, setupThemes } from './themes.mjs'
 import { setupCourse } from './course.mjs'
 import { Drawing } from './drawing.mjs'
@@ -27,6 +28,7 @@ let loadingMnist
 const diagram = new Diagram($('net'), $('focus'))
 const replay = new Replay($)
 const timeline = new Timeline($, render, showValidation)
+const volume = new SpatialView($, () => timeline.stop())
 let session, data, demo, frame, lastPaint
 let showGenes = false, evolving = false, training = false, running = false, reverse = false
 let input, sample, mistake, prediction, validationTarget
@@ -139,12 +141,24 @@ function render() {
     evolving ? reduceImage(input, timeline.view.run.side) : input
   const target = training ? data.targets[idx] : +$('target').value
   const blank = !x.some(Boolean)
-  const phase = evolving && showGenes ? 'birth' : timeline.view?.phase
-  const graph = evolving ? inspectGenome(timeline.member, x, target, phase) : null
-  if (graph) {
+  const spatial = evolving && timeline.spatial
+  document.body.classList.toggle('spatial', spatial)
+  const phase = evolving && showGenes && !spatial ? 'birth' : timeline.view?.phase
+  if (evolving) {
     $('atBirth').setAttribute('aria-pressed', phase === 'birth')
     $('afterLesson').setAttribute('aria-pressed', phase === 'after')
   }
+  if (spatial) {
+    const expected = validationTarget ?? (sample >= 0 && pad.example ? data.labels[sample] : null)
+    $('signalTarget').textContent = expected == null ? 'Dessin' :
+      (validationTarget == null ? 'Cible ' : 'Validation · ') + data.classes[expected]
+    const trace = volume.display(timeline.member, x, data.classes, timeline.playing, phase)
+    prediction = blank ? -1 : trace.prediction
+    showPrediction(trace.probabilities)
+    return
+  }
+  volume.clear()
+  const graph = evolving ? inspectGenome(timeline.member, x, target, phase) : null
   if (graph && showGenes) timeline.inheritance(graph)
   const values = graph?.layers ?? (blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x))
   if (blank && graph) values.forEach(layer => layer.fill(0))
@@ -325,6 +339,13 @@ $('openMnist').onclick = () => {
 $('explorer').onclick = () => mode(false)
 $('training').onclick = () => mode(true)
 $('evolution').onclick = () => mode(false, true)
+for (const [id, spatial] of [['classicMode', false], ['spatialMode', true]]) {
+  $(id).onclick = () => {
+    if (timeline.spatial === spatial) return
+    timeline.load(data, spatial)
+    direction(false)
+  }
+}
 
 // A separate trainer per dataset keeps pauses resumable when switching views.
 function loadConfig() {
@@ -487,7 +508,8 @@ document.onkeydown = e => {
 
 setupThemes($, () => {
   if (!$('lab').hidden) {
-    if (evolving && showGenes) render()
+    if (evolving && timeline.spatial) volume.paint()
+    else if (evolving && showGenes) render()
     else diagram.paint()
     if (evolving) {
       timeline.plot()

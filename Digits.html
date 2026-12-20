@@ -1294,6 +1294,84 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #populationLab h2 svg { display: none }
 }
 
+#trialPresets { display: flex; gap: 7px; flex-wrap: wrap; margin: 12px 0 8px }
+#trialPresets button {
+  color: var(--soft); background: var(--panel); font-size: 13px; font-weight: 560;
+  border: 1px solid var(--line); padding: 6px 11px; gap: 6px; border-radius: 8px;
+}
+#trialPresets button:hover, #trialPresets button[aria-pressed] { color: var(--accent); background: var(--tint) }
+#trialPresets button[aria-pressed=true] { color: var(--on); background: var(--accent); border-color: var(--accent) }
+#trialPresets svg { width: 16px; height: 16px }
+#sixSetup {
+  display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(132px, 17%)); align-items: center;
+  gap: 5px 16px; padding: 10px 14px; margin: 10px 0; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 12px; color: var(--soft);
+}
+#sixSetup.withPolicy {
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(132px, 17%))
+}
+#sixSetup strong { font-size: 15px; color: var(--ink); font-weight: 600 }
+#sixSetup small { margin-top: 3px }
+#sixSetup #sixEstimate { color: var(--secondary); font-weight: 560 }
+#sixSetup input, #sixSetup select { background: var(--panel) }
+#trialResults .trialSummary { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
+#trialResults .trialSummary :is(th, td) { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--line); font-weight: 580 }
+#trialResults .trialSummary thead { color: var(--soft); background: var(--bg); font-size: 12px }
+#trialResults .trialSummary tr > :last-child { text-align: right }
+#trialResults .trialSummary small { display: inline; margin-left: 9px; font-weight: 450; color: var(--soft) }
+#trialResults .trialSummary small span + span::before { content: ' · ' }
+#trialResults .trialSummary strong { font-weight: 620 }
+#sixProfiles #trialCosts { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; gap: 14px 10px }
+#populationLab #sixProfiles { border-top: 0; margin-top: 0 }
+#twelveSummary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+#twelveSummary .trialSummary small { display: block; margin: 2px 0 0; font-size: 11px }
+#twelveSummary .trialSummary :is(th, td) { padding: 4px 6px }
+.trialValues .fixedLine::before { border-top-style: solid }
+.trialValues .evolvingLine::before { border-top-style: dashed }
+@media (min-width: 721px) and (max-width: 960px) {
+  #twelveSummary table small span { display: block }
+  #twelveSummary table small span + span::before { content: none }
+}
+@media (max-width: 720px) {
+  #twelveSummary { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 950px) {
+  #trialPresets { gap: 4px }
+  #trialPresets button { font-size: 12px; padding: 6px 7px }
+  #trialResults .trialSummary small { display: block; margin: 2px 0 0 }
+}
+@media (max-width: 790px) {
+  #sixProfiles #trialCosts { grid-template-columns: minmax(0, 1fr) }
+  #sixSetup, #sixSetup.withPolicy { grid-template-columns: 1fr 1fr }
+  #sixSetup label:last-child { grid-column: 1/-1 }
+  #sixSetup > div { grid-column: 1/-1 }
+}
+@media (max-width: 650px) {
+  #trialResults .trialSummary small span { display: block }
+  #trialResults .trialSummary small span + span::before { content: none }
+  #trialResults .trialSummary thead span { display: none }
+  #trialPresets { display: grid; grid-template-columns: 1fr 1fr }
+  #trialPresets button { font-size: 11px; padding: 6px 3px; gap: 3px }
+  #trialResults .trialSummary { table-layout: fixed; font-size: 12px }
+  #trialResults .trialSummary :is(th, td) { padding: 5px 3px }
+  #trialResults .trialSummary :is(thead, small) { font-size: 11px }
+  #trialResults .trialSummary tr > :first-child { width: 21% }
+  #trialResults .trialSummary tr > :last-child { width: 22% }
+  #sixSetup { padding: 8px; gap: 6px 10px }
+  #sixSetup label { font-size: 11px }
+}
+@media (max-width: 500px) {
+  #trialTools #plotGroup[hidden] ~ #sixPhase:not([hidden]) ~ #trialSample { grid-column: 1/-1 }
+  #trialResults .trialSummary, #trialResults .trialSummary thead { font-size: 11px }
+  #trialResults .trialSummary small { font-size: 10px }
+}
+@media (max-width: 365px) {
+  #trialPresets svg { display: none }
+  #twelveSummary .trialSummary tr > :first-child { width: 23% }
+  #twelveSummary .trialSummary tr > :last-child { width: 20% }
+  #trialResults .trialSummary :is(th, td) { padding-inline: 1px }
+}
+
 #strategyButton { font-size: 12px; font-weight: 580; gap: 3px; white-space: nowrap; padding: 4px 6px;
   color: var(--secondary); border-radius: 6px; background: color-mix(in srgb, currentColor 9%, transparent) }
 #strategyButton:hover { text-decoration: underline }
@@ -1369,11 +1447,6 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #learningCosts { font-size: 11px; padding: 6px }
 }
 
-#strategyPreset { margin-left: auto }
-#strategyPreset, #mutationPreset { color: var(--secondary); background: color-mix(in srgb, currentColor 8%, transparent);
-  padding: 7px 10px; font-size: 13px; font-weight: 580 }
-#strategyPreset:hover, #mutationPreset:hover { text-decoration: underline }
-#populationLab #toggleThird { margin-left: 4px }
 #trialGroups .armGenetics { display: grid; grid-column: 1/-1; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 8px; margin-top: 2px }
 #trialGroups .armGenetics select { font-weight: 580; color: var(--ink) }
 .trialFilters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
@@ -1402,9 +1475,6 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #trialGroups .armGenetics { grid-column: auto; margin: 0 }
 }
 @media (max-width: 910px) {
-  #strategyPreset, #mutationPreset { order: 2; margin-left: 0; font-size: 12px }
-  #populationLab #toggleThird { order: 3; margin-left: auto; width: auto; font-size: 12px }
-  #labTitle { flex: 1 1 80% }
   #trialCosts b { grid-column: 1 / -1; font-size: 13px }
   #trialLedger th, #trialLedger td { font-size: 11px; padding: 5px 2px; overflow-wrap: anywhere }
   #trialLedger table { table-layout: fixed }
@@ -1487,22 +1557,20 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 }
 @media (max-width: 520px) {
   #mutationMode { width: 48%; padding-inline: 5px }
-  #strategyPreset, #mutationPreset { font-size: 11px; padding: 5px; flex: 1 1 46% }
-  #populationLab #toggleThird { margin-left: 0 }
 }
 
 #memoryStrip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px;
   margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); color: var(--soft) }
-#memoryStrip label, #trialGroups .armMemory { display: flex; align-items: center; gap: 6px; cursor: pointer }
+#memoryStrip label, #trialForm .armMemory { display: flex; align-items: center; gap: 6px; cursor: pointer }
 #validationRecord, #duelButton { gap: 5px; font-weight: 580; min-height: 22px }
 #validationRecord { color: var(--ink); margin-right: auto }
 #validationRecord::before { content: ''; width: 14px; border-top: 2px dashed currentColor }
 #duelButton, #guestResult { color: var(--secondary) }
 #duelButton svg { width: 14px; height: 14px }
 #duelButton:hover, #validationRecord:hover, #guestResult:hover { text-decoration: underline }
-#memorySwitch, #seedForm #runMemory, #keepChampion, #trialGroups .armMemory input {
+#memorySwitch, #seedForm #runMemory, #keepChampion, #trialForm .armMemory input {
   width: 15px; height: 15px; margin: 0; flex: none; cursor: pointer }
-#trialGroups .armMemory { grid-column: 1 / -1; margin-top: 4px; font-weight: 480 }
+#trialForm .armMemory { grid-column: 1 / -1; margin-top: 4px; font-weight: 480 }
 #keepChampion:disabled, #memorySwitch:disabled { cursor: default }
 #guestResult { text-align: left; font-size: 13px; padding: 5px 0 9px }
 #breeding .breeding-options label + label { margin-top: 5px }
@@ -1530,10 +1598,65 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   #memoryStrip { font-size: 11px; gap: 6px }
   #validationRecord { width: 100%; justify-content: flex-start }
 }
+
+#evolutionModes { display: grid; gap: 5px; flex: none }
+#architectureSwitch { background: var(--panel) }
+#architectureSwitch button, #viewSwitch button { flex: 1 0 auto; min-height: 27px; padding: 5px 9px; font-size: 12px }
+#architectureSwitch [aria-pressed=true] { color: var(--on); background: var(--accent) }
+#architectureSwitch svg { width: 16px; height: 16px }
+body:not(.spatial) .space-only, .spatial .graph > .line > .switch,
+.spatial :is(#net, #focus, #activityKey, #geneKey) { display: none !important }
+#spaceTools { display: flex; align-items: center; gap: 5px }
+#spaceTools select, #signalControls select { background: var(--panel); font-size: 12px; height: 31px; padding: 4px 7px }
+#spaceTools button, #signalControls .icon { width: 31px; height: 31px }
+#spaceTools svg, #signalControls svg { width: 16px; height: 16px }
+.spatial #plot { min-height: clamp(256px, 30vh, 378px); margin-block: 4px }
+#volume { position: absolute; inset: 0; height: 100%; touch-action: none; cursor: grab; border-radius: 6px }
+#volume:active { cursor: grabbing }
+#signals { font-size: 12px; color: var(--soft); display: grid; gap: 7px }
+#signalReadings, #signalKey { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap }
+#signalStage { min-width: 77px; color: var(--ink); font-size: 13px; font-weight: 610 }
+#signalTarget { margin-left: auto; color: var(--secondary) }
+#signalControls { display: flex; align-items: center; gap: 6px }
+#signalPlay { font-size: 12px; padding: 4px 7px; min-height: 31px; min-width: 78px; color: var(--accent); gap: 5px }
+#signalTime { flex: 1; width: 0; margin-left: 6px }
+#signalKey { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px }
+#signalKey span { display: flex; align-items: center; gap: 5px }
+#signalKey span::before { content: ''; width: 12px; height: 3px; border-radius: 2px; background: var(--node) }
+#signalKey span:nth-child(2)::before { background: var(--secondary) }
+#signalKey span:nth-child(3)::before { width: 8px; height: 8px; border: 1.5px solid var(--node); border-radius: 50%; background: transparent }
+#cellDetail { color: var(--dim); text-wrap: pretty; min-height: 1.45em }
+@media (min-width: 981px) and (max-width: 1200px) {
+  #evolutionModes { order: 2; display: flex; gap: 12px }
+  .evolving .intro { flex-wrap: wrap }
+}
+@media (max-width: 760px) {
+  #evolutionModes { display: flex; width: 100%; flex-wrap: wrap; gap: 6px }
+  #evolutionModes .switch { flex: 1 1 220px }
+  #architectureSwitch button, #viewSwitch button { padding: 5px 4px }
+}
+@media (max-width: 570px) {
+  .spatial .graph > .line { flex-direction: row; align-items: center; gap: 4px }
+  .spatial .graph h2 { font-size: 14px; gap: 4px }
+  #spaceTools, #signalControls { gap: 3px }
+  #spaceTools select { max-width: 124px; padding-inline: 3px; font-size: 11px }
+  #signals { font-size: 11px; gap: 5px }
+  #signalKey, #signalReadings { column-gap: 8px }
+  #signalStage { font-size: 12px; min-width: 0 }
+  #signalPlay { min-width: 68px; padding: 4px; font-size: 11px }
+  #signalTime { margin-left: 3px }
+  .spatial #plot { min-height: 224px }
+  .spatial .prediction h2 .space-only { display: none }
+}
+#profileNote { margin-top: 10px; line-height: 1.5 }
+@media (max-width: 500px) {
+  #trialCosts .trialProfile, #trialCosts .trialElapsed { grid-column: 1/-1 }
+}
 </style>
 </head>
 <body>
   <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 2.8 7v10L12 22l9.2-5V7L12 2ZM3 7l9 5 9-5M12 12v10"/></symbol>
     <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7z"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m5 13 4 4 10-10"/></symbol>
@@ -1625,9 +1748,15 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         <small id="dataError" role="alert" hidden>Chargement impossible. Ouvre le fichier complet dans un navigateur récent.</small>
         <div class="metadata"><span id="accuracy"></span><span id="params"></span><span id="structure"></span></div>
       </div>
-      <div id="viewSwitch" class="switch evo-only" role="group" aria-label="Vue de la génération">
-        <button id="networkView" aria-pressed="true"><svg><use href="#network"/></svg>Réseau</button>
-        <button id="performanceView" aria-pressed="false"><svg><use href="#wave"/></svg>Performances</button>
+      <div id="evolutionModes" class="evo-only">
+        <div id="architectureSwitch" class="switch" role="group" aria-label="Architecture de la population">
+          <button id="classicMode" aria-pressed="true"><svg><use href="#dna"/></svg>Classique</button>
+          <button id="spatialMode" aria-pressed="false"><svg><use href="#cube"/></svg>Spatial 3D</button>
+        </div>
+        <div id="viewSwitch" class="switch" role="group" aria-label="Vue de la génération">
+          <button id="networkView" aria-pressed="true"><svg><use href="#network"/></svg>Réseau</button>
+          <button id="performanceView" aria-pressed="false"><svg><use href="#wave"/></svg>Performances</button>
+        </div>
       </div>
       <div class="evo-only" id="evoControls">
         <div class="actions" id="timeControls">
@@ -1699,6 +1828,10 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
       <section class="graph panel">
         <div class="line">
           <h2><svg id="netIcon"><use href="#network"/></svg><span id="netTitle">Réseau neuronal</span></h2>
+          <div class="space-only" id="spaceTools">
+            <select id="spaceCell" aria-label="Neurone à inspecter"></select>
+            <button id="homeCamera" class="icon" aria-label="Rétablir l’angle de vue" title="Rétablir l’angle de vue"><svg><use href="#reset"/></svg></button>
+          </div>
           <div class="switch">
             <button id="forward" aria-pressed="true">Propagation<svg><use href="#arrow"/></svg></button>
             <button id="inheritance" class="evo-only" aria-pressed="false" title="Comparer le poids de chaque lien avec celui des parents">Héritage</button>
@@ -1718,8 +1851,26 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
           <button id="learningGain" title="Quelles prédictions ont changé ?" aria-haspopup="dialog"></button>
         </div>
         <div id="plot">
+          <canvas class="space-only" id="volume" tabindex="0" aria-label="Réseau 3D. Glisse ou utilise les flèches pour tourner. Sélectionne un neurone pour suivre son activation."></canvas>
           <canvas id="net" tabindex="0" aria-label="Réseau neuronal. Utilisez les flèches pour inspecter les neurones."></canvas>
           <output id="focus" hidden></output>
+        </div>
+        <div class="space-only" id="signals">
+          <div id="signalReadings">
+            <strong id="signalStage"></strong>
+            <span id="activityCount"></span>
+            <span id="signalTarget"></span>
+          </div>
+          <div id="signalControls">
+            <button id="signalPlay" class="btn"><svg><use href="#pause"/></svg><span>Pause</span></button>
+            <input id="signalTime" aria-label="Étape de propagation" type="range" min="0" max="5" step="1" value="0">
+            <button id="signalNext" class="icon" title="Étape suivante" aria-label="Étape suivante"><svg><use href="#arrow"/></svg></button>
+            <select id="signalSpeed" aria-label="Vitesse des signaux" title="Vitesse des signaux">
+              <option value="0.5">× 0,5</option><option value="1" selected>× 1</option><option value="2">× 2</option><option value="4">× 4</option>
+            </select>
+          </div>
+          <div id="signalKey"><span>Excitation</span><span>Inhibition</span><span>Anneau · mémoire</span></div>
+          <div id="cellDetail"></div>
         </div>
         <div id="geneKey" hidden></div>
         <div class="legend" id="activityKey">
@@ -1729,7 +1880,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         </div>
       </section>
       <section class="prediction panel explore-only">
-        <h2><svg><use href="#targetIcon"/></svg>Prédiction</h2>
+        <h2><svg><use href="#targetIcon"/></svg>Prédiction<span class="space-only">finale</span></h2>
         <div class="result" aria-live="polite">
           <strong id="num"></strong><div><span id="score"></span>Confiance</div>
         </div>
@@ -1906,7 +2057,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p id="duelPrice"></p>
     <section>
       <h3>Pourquoi le champion peut-il régresser ?</h3>
-      <p>Les images de sélection changent à chaque génération. Pour départager les deux réseaux, on les évalue sur les mêmes images du nouvel examen. L’ancien champion garde ses poids intacts. Le score favorise la réussite globale et la catégorie la plus faible. La perte départage les ex æquo.</p>
+      <p>Les images de sélection changent à chaque génération. Les deux réseaux passent le même nouvel examen. L’ancien champion garde ses poids intacts. Le score favorise la réussite globale et la catégorie la plus faible. À score égal, la 3D privilégie le réseau qui utilise le moins de MAC par image. La perte départage les ex æquo restants.</p>
       <p>Si l’ancien gagne, il reste en mémoire et devient le second parent d’un enfant à la génération suivante. On tire le premier dans la population actuelle. Si le nouveau gagne ou fait exactement jeu égal, il prend la relève.</p>
       <p>Le record suit la meilleure validation des champions depuis G0. Il peut seulement monter. Ces images restent en dehors de la sélection, donc la réussite d’un nouveau champion peut baisser.</p>
     </section>
@@ -1958,11 +2109,11 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     </div>
     <details>
       <summary>Comment lire ces probabilités ?</summary>
-      <p>« 1ᵉʳ parent » donne la chance de commencer un croisement. On tire le second avec les mêmes poids, une fois le premier retiré. Si un ancien champion a remporté son duel, on lui réserve le rôle de second parent pour un seul croisement classique. Les probabilités du tableau en tiennent compte.</p>
+      <p>« 1ᵉʳ parent » donne la chance de commencer un croisement. On tire le second avec les mêmes poids, une fois le premier retiré. Si un ancien champion a remporté son duel, on lui réserve le rôle de second parent pour un seul croisement non ciblé. Les probabilités du tableau en tiennent compte.</p>
       <p>« Au moins 1 enfant » réunit les deux rôles et tous les croisements de la génération. Plusieurs réseaux peuvent avoir des enfants, les pourcentages de cette colonne peuvent donc dépasser 100 % au total.</p>
       <p>La part uniforme donne la même chance à chacun. Le reste est réparti à égalité entre le classement au score et celui à la perte, où la plus petite valeur arrive en tête. Dans chaque classement, le poids diminue de moitié quand on descend d’un douzième de la population, soit un rang sur 12 ou deux sur 24. Les ex æquo se partagent les poids de leurs places.</p>
       <p>« Conserver les meilleurs » copie le champion et, s’il est différent, le réseau de perte minimale. Un réseau peut être copié sans avoir été tiré comme parent. Le gagnant du duel reste disponible pour un prochain croisement même s’il n’a pas d’enfant dans cette génération.</p>
-      <p>Un gène peu utile chez un parent peut devenir précieux avec d’autres gènes. C’est le principe de l’épistasie. Une fois le tirage fait, choisis un enfant puis « Héritage » pour observer ce qu’il a reçu de chaque parent.</p>
+      <p>Un gène peu utile chez un parent peut devenir précieux avec d’autres gènes. C’est le principe de l’épistasie. En mode classique, choisis un enfant puis « Héritage » pour observer ce qu’il a reçu de chaque parent. En 3D, suis un même numéro de neurone chez l’enfant et ses parents.</p>
     </details>
   </dialog>
   <dialog id="goalDialog" aria-labelledby="goalTitle" aria-describedby="goalChampion">
@@ -1986,13 +2137,30 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   <dialog id="populationLab" aria-labelledby="labTitle">
     <form method="dialog" class="line">
       <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer les populations</h2>
-      <button type="button" class="quiet" id="strategyPreset" title="Même résolution et même effectif que ta chronologie">Comparer les 3 stratégies</button>
-      <button type="button" class="quiet" id="mutationPreset" title="Garder la stratégie, la résolution et l’effectif de ta chronologie">Taux fixes ou héréditaires</button>
       <button type="button" class="quiet" id="toggleThird" aria-controls="groupC"></button>
       <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
     </form>
-    <p>Les populations partent de zéro. À chaque génération, elles voient les mêmes images à la résolution de leur grille. Ta chronologie reste intacte.</p>
+    <div id="trialPresets" role="group" aria-label="Comparaisons à budget égal">
+      <button id="twelvePreset" aria-pressed="false" title="Trois stratégies, deux architectures et deux modes de mutation"><svg><use href="#dna"/></svg>Les 12 configurations</button>
+      <button id="sixPreset" aria-pressed="false" title="Darwin, Lamarck et Baldwin en classique et en 3D"><svg><use href="#people"/></svg>Les 6 populations</button>
+      <button id="strategyPreset">3 en classique</button>
+      <button id="volumePreset">3 en 3D</button>
+      <button id="spatialPreset"><svg><use href="#cube"/></svg>Classique / 3D</button>
+      <button id="mutationPreset" title="Garder la stratégie, la résolution et l’effectif de ta chronologie">Taux fixes ou héréditaires</button>
+    </div>
+    <p>Les populations repartent de zéro et voient les mêmes images à chaque génération. Ta chronologie reste intacte.</p>
     <form id="trialForm">
+      <div id="sixSetup" hidden>
+        <div>
+          <strong>Darwin, Lamarck et Baldwin</strong>
+          <small id="groupDescription"></small>
+          <small id="sixEstimate"></small>
+          <label class="armMemory"><input type="checkbox" id="groupMemory">Duels pour toutes les populations</label>
+        </div>
+        <label>Effectif par population<input type="number" id="sixSize" required></label>
+        <label>Résolution commune<select id="sixSide"></select></label>
+        <label>Taux de mutation<select id="sixMutation"></select></label>
+      </div>
       <div id="trialGroups">
         <div class="armA" id="groupA">
           <strong>A</strong><canvas id="previewA" aria-label="Grille A"></canvas>
@@ -2049,6 +2217,21 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
           <button id="byBudget" aria-pressed="false" title="Même nombre de réseaux évalués">Évaluations</button>
         </div>
         <div class="trialFilters">
+          <select id="plotGroup" aria-label="Courbes à afficher dans les deux architectures" hidden>
+            <optgroup label="Par mode de mutation">
+              <option value="fixed">Courbes · fixes</option>
+              <option value="evolving">Courbes · héréditaires</option>
+            </optgroup>
+            <optgroup label="Par stratégie">
+              <option value="darwin">Courbes · Darwin</option>
+              <option value="lamarck">Courbes · Lamarck</option>
+              <option value="baldwin">Courbes · Baldwin</option>
+            </optgroup>
+          </select>
+          <select id="sixPhase" aria-label="Étape de la validation" hidden>
+            <option value="after">Après apprentissage</option>
+            <option value="birth">À la naissance</option>
+          </select>
           <select id="trialView" aria-label="Courbes à comparer" hidden>
             <option value="learning">Avant et après</option>
             <option value="diversity">Après et diversité</option>
@@ -2060,7 +2243,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
       </div>
       <div id="trialPlots">
         <section id="beforePlot" hidden>
-          <div class="line"><h3>Avant apprentissage</h3><small>À la naissance</small></div>
+          <div class="line"><h3 id="trialBeforeTitle">Avant apprentissage</h3><small id="trialBeforeTarget">À la naissance</small></div>
           <div class="trialValues" id="trialBeforeScores"></div>
           <canvas id="trialBeforeCurve" aria-label="Validation avant apprentissage"></canvas>
         </section>
@@ -2079,16 +2262,30 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         </section>
       </div>
       <div id="trialCursor"><output id="trialPosition" for="trialSlider"></output><input type="range" min="0" id="trialSlider" aria-label="Point de comparaison"></div>
+      <table id="sixSummary" class="trialSummary" aria-label="Validation et calcul par stratégie" hidden>
+        <thead><tr><th>Stratégie</th><th>Classique</th><th>Spatial 3D</th><th aria-label="Écart 3D moins classique">Écart<span> 3D − classique</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="twelveSummary" hidden>
+        <table class="trialSummary" aria-label="Validation en classique par stratégie et mode de mutation">
+          <thead><tr><th>Classique</th><th>Fixes</th><th>Héréditaires</th><th aria-label="Héréditaires moins fixes">Écart</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <table class="trialSummary" aria-label="Validation en 3D par stratégie et mode de mutation">
+          <thead><tr><th>Spatial 3D</th><th>Fixes</th><th>Héréditaires</th><th aria-label="Héréditaires moins fixes">Écart</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <details id="sixProfiles" hidden><summary>Détail des six populations</summary></details>
       <div id="trialCosts"></div>
+      <small id="profileNote" hidden>Le temps inclut la création et l’évaluation des générations terminées, hors pauses et affichage. Il varie selon la machine et sa charge. Les octets mesurent le réseau encodé du champion, hors taux de mutation. En 3D, un lien peut transmettre plusieurs fois par image.</small>
       <p id="trialInsight"></p>
       <details id="trialLedger" hidden>
         <summary>Décomposer le budget de calcul</summary>
-        <table>
-          <thead><tr><th>Depuis G0</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <p>Pour un duel, on compte un examen de sélection supplémentaire pour le champion conservé. Pour chaque élève, on mesure la validation à la naissance. Sur chaque image d’apprentissage, on compte une MAC par lien pour la propagation, puis une par lien pour calculer son gradient. Il faut aussi une MAC par lien issu d’un neurone caché pour lui renvoyer l’erreur. Les pixels restent fixes.</p>
-        <p>À la fin de chaque lot, on compte une MAC par poids avec SGD, trois avec Adam pour les deux moyennes et la correction. Tous les individus passent ensuite l’examen de sélection et la validation finale. Darwin utilise une seule mesure de validation pour les deux courbes.</p>
+        <p>Un duel ajoute un examen de sélection pour l’ancien champion. En 3D, le calcul inclut chacun de ses cycles.</p>
+        <p>Chaque élève passe la validation à la naissance. En classique, chaque lien coûte une MAC pour transmettre le signal, une pour calculer son gradient et une de plus pour renvoyer l’erreur si la source est un neurone caché.</p>
+        <p>En 3D, les récepteurs des pixels restent fixes. La rétropropagation coûte deux MAC par lien de sortie puis dix par neurone et par cycle supplémentaire, dont six pour les voisins et quatre pour la mémoire. L’erreur remonte tous les cycles.</p>
+        <p>Chaque lot entraîne une mise à jour par poids appris, même si plusieurs cycles le partagent. On compte une MAC avec SGD et trois avec Adam. Les biais et les seuils sont exclus. Tous les individus passent ensuite l’examen de sélection et la validation finale. Pour Darwin, la même mesure sert aux deux courbes.</p>
       </details>
       <details class="energyModel" id="trialEnergy"></details>
     </div>
@@ -2096,8 +2293,11 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
       <summary>Comment interpréter les écarts ?</summary>
       <p>Chaque effectif peut aller de 4 à 64. Garde le même effectif pour isoler l’effet de la résolution. La graine détermine les tirages de départ. Avec trois répétitions, on essaie par exemple les graines 42, 43 et 44 pour chaque population. Observe les essais séparément avant de conclure.</p>
       <p>La validation mesure la réussite du premier au classement sur des images réservées. Le classement repose sur l’examen de sélection. Le coût par image correspond à une prédiction du champion. À deux populations, les écarts indiquent B moins A en points de pourcentage, calculés avant arrondi.</p>
-      <p>Les gains sont calculés avant arrondi. On compare toutes les paires d’individus d’une même population. Quelle part de leurs poids directs diffère ? Quelle part des neurones cachés appartient à un seul des deux réseaux ? Les neurones se reconnaissent à leur numéro de naissance.</p>
+      <p>Les gains sont calculés avant arrondi. La diversité des neurones mesure la part des numéros de naissance présents dans un seul réseau d’une paire, en moyenne sur toutes les paires de la population. Entre réseaux classiques, tu peux aussi comparer les poids directs. Avec une population 3D, la seconde courbe propose la validation moyenne de chaque population.</p>
       <p>Darwin transmet les poids de naissance sans apprentissage. Lamarck et Baldwin apprennent avant la sélection. Lamarck transmet les poids corrigés. Baldwin transmet les poids de naissance. La diversité est mesurée sur les poids transmissibles.</p>
+      <p>Avec « Les 12 configurations », chaque stratégie est testée en classique et en 3D, à taux fixes et héréditaires. Les tableaux donnent le score à taux héréditaires moins celui à taux fixes, en points de pourcentage. Dans « Courbes », sélectionne une stratégie pour superposer ses deux résultats, ou un mode de mutation pour comparer les trois stratégies.</p>
+      <p>« Les 6 populations » compare les trois stratégies dans les deux architectures avec un seul mode de mutation. Chaque couleur représente la même stratégie sur les deux graphiques. L’écart mesure la validation en 3D moins celle en classique, en points de pourcentage.</p>
+      <p>« Classique / 3D » compare les deux architectures pour la stratégie de ta chronologie. Les génomes initiaux diffèrent entre architectures. Dans une même architecture, les trois stratégies démarrent avec les mêmes poids. La 3D utilise deux liens par pixel puis trois voisins et une mémoire par neurone. Chaque cycle supplémentaire coûte cinq MAC par neurone.</p>
       <p>Une MAC multiplie une valeur par un poids et l’ajoute à une somme. On compte les liens présents, y compris ceux des fondateurs et des copies. Les examens, l’apprentissage et la validation avant et après entrent dans le budget. Ce modèle de calcul ne mesure pas la consommation en joules.</p>
       <p>« Calcul égal » donne le même plafond à chaque population et à chaque graine. On garde le dernier champion évalué sans dépasser ce plafond. Si la génération suivante coûte trop cher, le reliquat reste inutilisé. On compare ensuite les moyennes des essais. Un palier correspond à un champion inchangé tant que la génération suivante reste hors budget.</p>
       <p>« Génération » place les réseaux au même âge. « Évaluations » les compare aux multiples communs du nombre d’individus évalués. Plus la grille est grande, plus chaque évaluation coûte de calcul.</p>
@@ -2145,8 +2345,9 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
   <dialog id="diversityDetail" aria-labelledby="diversityTitle">
     <form method="dialog" class="line"><h2 id="diversityTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p id="geneticPairs"></p>
-    <div class="line"><strong>Poids directs différents</strong><b id="weightDistance"></b></div>
-    <p>Pour chaque lien entre un pixel et une sortie, on compare les deux poids. Même un petit écart compte. Deux liens coupés sont identiques. La courbe en pointillés suit cette mesure.</p>
+    <div class="line"><strong id="weightKind">Poids directs différents</strong><b id="weightDistance"></b></div>
+    <p id="directNote">Pour chaque lien entre un pixel et une sortie, on compare les deux poids. Même un petit écart compte. Deux liens coupés sont identiques. La courbe en pointillés suit cette mesure.</p>
+    <p class="space-only">On compare les poids de sortie des neurones portant le même numéro dans les deux réseaux. Si un neurone manque dans l’un des réseaux, tous ses poids de sortie comptent comme différents.</p>
     <div class="line"><strong>Neurones cachés non partagés</strong><b id="neuronDistance"></b></div>
     <p>Un neurone garde son numéro de naissance chez ses descendants. Parmi les numéros présents dans la paire, quelle part appartient à un seul réseau ? Si aucun des deux n’a de neurone caché, l’écart vaut zéro.</p>
     <section>
@@ -2163,6 +2364,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <dl><dt>Réussite globale</dt><dd id="examOverall"></dd><dt>Catégorie la moins réussie</dt><dd id="examWeakest"></dd></dl>
     <p>La réussite globale compte pour 80 % du score et la catégorie la moins réussie pour 20 %. Un réseau a donc intérêt à progresser sur ses points faibles.</p>
     <strong id="examFormula"></strong>
+    <p class="space-only">À score égal, le réseau 3D qui utilise le moins de MAC par image passe devant. Si les coûts sont égaux, la plus petite perte l’emporte.</p>
     <p id="examValidation"></p>
     <p>Les 25 images de validation par catégorie restent fixes. Elles permettent de comparer deux générations et ne comptent jamais dans le classement.</p>
   </dialog>
@@ -2195,7 +2397,8 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
       <dt>Mise à jour des poids</dt><dd id="updateCost"></dd>
     </dl>
     <p id="costLesson" hidden></p>
-    <p>Ce coût théorique donne un indice de l’effort énergétique. On compte chaque lien présent une fois par image, même si le signal est nul. Le calcul exclut les biais, les activations, les mutations, la préparation des images et l’affichage. La consommation réelle en joules dépend de la machine.</p>
+    <p class="space-only" id="spaceCost"></p>
+    <p>Ce coût théorique compte chaque utilisation d’un poids, même si le signal est nul. Il exclut les biais, les activations, les mutations, la construction du voisinage, la préparation des images et l’affichage. La consommation réelle en joules dépend de la machine.</p>
     <details class="energyModel" id="individualEnergy"></details>
   </dialog>
   <template id="lessonTemplate">
@@ -2244,17 +2447,31 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <h3>Suivre le cours</h3>
     <p>Les sept leçons sont accessibles dans l’ordre de ton choix. Chaque leçon propose une expérience. Le bouton de fin de leçon marque ta progression. Le thème et le parcours sont enregistrés dans ce navigateur si le stockage local est disponible. Les activités du cours ne modifient pas tes modèles.</p>
     <h3 id="evoHelp">Suivre la neuroévolution</h3>
-    <p>Un individu peut-il transmettre ce qu’il apprend ? Clique sur « Darwin » près de la résolution pour choisir une stratégie. Darwin évolue par reproduction et mutation. Lamarck apprend avant la sélection et transmet ses poids corrigés. Baldwin apprend aussi, mais transmet ses poids de naissance.</p>
-    <p>Une lignée peut-elle apprendre à moins muter ? Clique sur « Taux fixes », puis « Essayer les taux héréditaires ». Repars de zéro pour donner à chaque fondateur ses propres taux. Avance de dix générations, ouvre « Taux héréditaires » et sélectionne un enfant issu d’un croisement. Clique sur un taux, puis sur le parent qui l’a transmis. Qu’est-ce qui a changé ?</p>
-    <p>Avec « Comparer les deux modes », garde les mêmes réseaux de départ et le même budget de calcul. Dans « Validation et mutations », suis le taux moyen des poids directs. Une baisse du taux s’accompagne-t-elle toujours d’une meilleure réussite ? Change de graine pour vérifier.</p>
+    <p>« Classique » et « Spatial 3D » ont chacun leur chronologie. Tu peux passer de l’un à l’autre sans perdre ta population. Les deux utilisent les corrections du jeu courant.</p>
+    <h3>Voir un signal traverser le volume</h3>
+    <p>Choisis « Spatial 3D » puis « Réseau ». Les fondateurs ont 16 neurones et 4 cycles. Chaque pixel alimente deux neurones proches. À partir du deuxième cycle, chaque neurone combine cette entrée avec sa mémoire et les signaux de trois voisins au cycle précédent. Tous changent d’état ensemble. Après le dernier cycle, le réseau calcule sa réponse.</p>
+    <p>Glisse le cube pour le tourner ou utilise les flèches du clavier. Clique sur un neurone ou choisis son numéro. Le disque montre son activité, l’anneau sa mémoire. Les points suivent les contributions les plus fortes, excitatrices ou inhibitrices. La lecture ralentit les étapes du calcul. La prédiction finale reste visible à côté du réseau.</p>
+    <p>Clique sur « Pause » sous le cube puis avance avec la flèche. Ce curseur parcourt une prédiction. Celui de la chronologie parcourt les générations. Avec « Faire évoluer », les positions, les voisins, les poids et la durée du calcul peuvent changer. Darwin 3D évolue par reproduction et mutation, sans leçon individuelle.</p>
+    <p>Pour tester les deux architectures, ouvre « Comparer les populations », clique sur « Classique / 3D » puis sur « Comparer ». Essaie « Calcul égal » puis « Génération ». Les liens récurrents servent plusieurs fois. Compare les MAC par image, les octets du génome et le temps de calcul pour comprendre le coût de chaque résultat.</p>
+    <h3>Essayer les trois stratégies</h3>
+    <p>Clique sur « Darwin » ou « Darwin 3D » près de la résolution. Lamarck apprend avant la sélection et transmet les paramètres appris. Baldwin apprend sur les mêmes lots et transmet les paramètres de naissance. Dans les deux cas, la sélection tient compte du résultat final.</p>
+    <p>En 3D, l’erreur remonte chaque cycle. La leçon ajuste les poids, les biais, les seuils, la mémoire et la plasticité. Les positions et les voisins restent les mêmes pendant la leçon. Mets les signaux en pause au deuxième cycle, choisis un neurone, puis alterne « Avant » et « Après ».</p>
+    <h3>Suivre les mutations d’une lignée</h3>
+    <p>Dans les deux architectures, clique sur « Taux fixes », puis « Essayer les taux héréditaires ». Repars de zéro pour donner à chaque fondateur ses propres taux. Avance de dix générations, ouvre « Taux héréditaires » et sélectionne un enfant issu d’un croisement. Clique sur un taux, puis sur le parent qui l’a transmis. Qu’est-ce qui a changé ?</p>
+    <p>Avec « Comparer les deux modes », garde les mêmes réseaux de départ et le même budget de calcul. Dans « Validation et mutations », suis le taux moyen des poids directs en classique ou celui des déplacements en 3D. Une baisse du taux s’accompagne-t-elle toujours d’une meilleure réussite ? Change de graine pour vérifier.</p>
+    <p>En 3D, chaque enfant hérite de onze taux. Un croisement ciblé utilise seulement le taux « Poids ciblé » et fait varier le biais de la sortie choisie. Un croisement ordinaire peut ensuite modifier la structure, les paramètres de chaque neurone et la durée du calcul. La leçon ne change jamais les taux.</p>
+    <h3>Comparer les résultats à calcul égal</h3>
+    <p>Dans « Comparer les populations », choisis « Les 12 configurations » puis « Comparer ». Les tableaux affichent les douze scores à la fois. Pour chaque stratégie, un écart positif indique un avantage des taux héréditaires. Choisis « Courbes · Baldwin » pour suivre l’écart au fil du calcul, puis examine chaque graine séparément.</p>
     <p>Choisis Lamarck puis un individu. Alterne « Avant » et « Après » pour comparer ses prédictions sur le même dessin. Dans « Performances », compare sa matrice aux deux étapes. La courbe en pointillés bruns montre le champion à sa naissance, avant la leçon de cette génération.</p>
     <p>Clique sur l’écart à côté d’« Après ». Les erreurs corrigées et les nouvelles erreurs peuvent se compenser. Choisis l’une de ces images, puis alterne « Avant » et « Après ». De combien la probabilité du bon chiffre a-t-elle changé ? Le chiffre arrivé en tête a-t-il changé aussi ?</p>
-    <p>Dans « Comparer les populations », clique sur « Comparer les 3 stratégies » puis sur « Comparer ». Les fondateurs partent avec les mêmes poids pour chaque graine. Lamarck et Baldwin apprennent sur les mêmes lots. À G0, leurs résultats coïncident. Passe à G1 pour voir l’effet de l’héritage.</p>
+    <p>Dans « Comparer les populations », clique sur « Les 6 populations » puis sur « Comparer ». Chaque population reçoit son propre budget. Une couleur représente la même stratégie sur les deux graphiques. Passe à « Génération », puis à G0. Dans chaque architecture, Lamarck et Baldwin ont les mêmes résultats. Passe à G1 pour voir l’effet de l’héritage.</p>
+    <p>Pour suivre une seule architecture, essaie « 3 en classique » ou « 3 en 3D ». Les courbes montrent la validation des mêmes champions avant et après leur leçon.</p>
     <p>Reviens à « Calcul égal ». Combien de générations chaque population peut-elle financer ? « Décomposer le budget de calcul » détaille le coût de la validation de naissance, de la propagation des lots, de la rétropropagation et des mises à jour. Pour voir le gain moyen de tous les individus, choisis « Population · moyenne ».</p>
-    <p>Choisis « MNIST » pour explorer 70 000 chiffres de 28 × 28 pixels. La pastille de résolution ouvre un aperçu de la grille que reçoit le réseau. En passant de 28 × 28 à 14 × 14, tu divises le nombre de pixels et le coût des connexions initiales par quatre. Les petits jeux de 8 × 8 permettent de descendre à 6 × 6 ou 4 × 4.</p>
+    <h3>Observer les générations</h3>
+    <p>Choisis « MNIST » pour explorer 70 000 chiffres de 28 × 28 pixels. La pastille de résolution ouvre un aperçu de la grille que reçoit le réseau. En passant de 28 × 28 à 14 × 14, tu divises le nombre de pixels par quatre. Les petits jeux de 8 × 8 permettent de descendre à 6 × 6 ou 4 × 4.</p>
     <p>Dans la chronologie, clique sur l’éclair pour connaître le coût d’une prédiction et celui de la population. Un million de multiplications avec addition vaut 1 MMAC. Les courbes de validation restent indépendantes du coût.</p>
-    <p>Clique sur l’effectif à côté de « Population » pour démarrer avec 4 à 64 individus. À la génération 0, chaque réseau relie les pixels de sa grille à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
-    <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. La perte départage les ex æquo.</p>
+    <p>Clique sur l’effectif à côté de « Population » pour démarrer avec 4 à 64 individus. À la génération 0, chaque réseau classique relie les pixels de sa grille à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
+    <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. En cas d’égalité, la 3D privilégie le réseau le moins coûteux en MAC avant de comparer les pertes. Le mode classique compare directement les pertes.</p>
     <p>Sur les 250 images de validation de MNIST, 225 bonnes réponses donnent exactement 10 % d’erreur. Il en faut 226 pour passer en dessous. « Moments clés » retrouve la première génération qui franchit ce seuil. Un champion ultérieur peut faire moins bien, car le classement utilise l’examen de sélection.</p>
     <p>Par défaut, l’évolution se met en pause dès que le champion réussit toutes les images de sélection et de validation à la même génération. Le bilan mesure ensuite sa réussite sur le test indépendant. Décoche « Arrêt auto » pour laisser défiler les générations. Dans les deux cas, « Bilan » retrouve ce champion et « Moments clés » distingue le premier 100 % en validation de l’objectif atteint. Si tu continues, la pause automatique ne se répète pas pendant cette expérience.</p>
     <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement ordinaire, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois.</p>
@@ -2262,17 +2479,17 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p>Essaie « Duels entre générations » dans la chronologie. Un ancien champion repasse le même examen de sélection que les nouveaux, sans changer ses poids. S’il bat le champion actuel, il reste en mémoire et devient le second parent d’un enfant à la génération suivante. Avec Darwin, sa copie intacte peut déjà faire aussi bien. Avec Lamarck, la copie peut régresser en apprenant.</p>
     <p>Avec MNIST en 16 × 16, Lamarck, taux fixes, 12 individus et graine 42, active les duels dès G0 et avance de 100 générations. Dans « Moments clés », ouvre « Premier croisement entre générations ». Clique sur chaque parent pour retrouver son réseau. Le bouton du duel permet de comparer les deux modes à calcul égal.</p>
     <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>
-    <p>La courbe « Diversité » compare les poids directs de toutes les paires d’individus. Ouvre sa légende pour voir aussi les neurones cachés qu’ils ont hérités et comparer un individu au champion. Une diversité élevée signifie que les réseaux diffèrent, même s’ils se trompent tous sur la même image.</p>
+    <p>La courbe « Diversité » compare les poids directs en classique et les poids de sortie en 3D. Ouvre sa légende pour voir aussi les neurones cachés hérités et comparer un individu au champion. Une diversité élevée signifie que les réseaux diffèrent, même s’ils se trompent tous sur la même image.</p>
     <p>Choisis MNIST, ouvre « Comparer les populations » et garde 12 individus par population. Lance la comparaison à 1 000 MMAC. Combien de générations chaque grille a-t-elle pu financer ? Déplace le curseur pour réduire le budget et regarde si le classement change. Choisis ensuite un seul chiffre ou une seule graine.</p>
     <p>Pour étudier l’effet de l’effectif, garde une résolution fixe et essaie 12 et 24 individus. « Génération » compare les champions au même âge. « Évaluations » compare les populations après autant de réseaux évalués.</p>
-    <p>Une connexion peu utile dans un réseau peut devenir décisive dans un autre. Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
-    <p>Environ un tiers de la population explore une seule sortie par réseau. On alterne entre un point faible du premier parent et une sortie au hasard. Ils recombinent et modifient uniquement ses poids directs et son biais. Les autres descendants peuvent modifier tout le réseau.</p>
-    <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. Le bouton « Rétropropagation » montre les gradients du dessin affiché. Seuls les lots d’apprentissage de Lamarck et Baldwin déclenchent des corrections des poids. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
+    <p>Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les deux architectures peuvent atteindre 24 neurones cachés. Le mode classique autorise jusqu’à 5 niveaux. En 3D, le calcul dure de 2 à 8 cycles.</p>
+    <p>Environ un tiers de la population explore une seule sortie par réseau. On alterne entre un point faible du premier parent et une sortie au hasard. Seuls les poids de cette sortie et son biais peuvent alors changer. Les autres descendants peuvent modifier tout le réseau.</p>
+    <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. En classique, les nouveaux neurones sont entourés et les liens peuvent sauter des niveaux. Le bouton « Rétropropagation » montre les gradients du dessin affiché. Seuls les lots d’apprentissage de Lamarck et Baldwin déclenchent des corrections des poids. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
     <p>Dans « Performances », suis les champions successifs catégorie par catégorie. Sélectionne une courbe et déplace le curseur pour remonter le temps. La matrice montre les résultats de l’individu choisi. Chaque ligne représente 25 images d’une même catégorie. La diagonale compte les bonnes réponses. Choisis une case puis une image pour inspecter les activations du réseau.</p>
     <p>Dans « Dessiner », trace ton symbole puis choisis « Indiquer la bonne réponse ». Les dessins enregistrés participent aux prochains examens. Chaque catégorie peut inclure jusqu’à quatre dessins personnels et une variante de chacun, toujours parmi les 64 images. « Corrections » permet de les consulter et de les retirer. Les générations passées et la validation restent intactes.</p>
-    <p>« Héritage » compare chaque poids actif à la naissance au même lien transmissible chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
+    <p>En classique, « Héritage » compare chaque poids actif à la naissance au même lien transmissible chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
     <p>« Revoir la lignée » part d’un fondateur et suit une branche de l’arbre généalogique jusqu’à l’individu choisi. À chaque croisement, on suit le parent le mieux classé. Les deux parents sont accessibles par leur numéro. Sélectionner un individu quitte cette lecture.</p>
-    <p>Chaque jeu conserve sa propre chronologie en mémoire, jusqu’à 1 000 générations. Le rechargement efface les expériences. Le bouton de retour au début conserve l’histoire. « Nouvelle expérience » la remplace pour le jeu courant.</p>
+    <p>Chaque jeu conserve jusqu’à 1 000 générations par architecture. Le rechargement efface les expériences. Le bouton de retour au début conserve l’histoire. « Nouvelle expérience » remplace uniquement la chronologie du jeu et de l’architecture en cours.</p>
     <h3>Explorer</h3>
     <p>Choisissez un jeu en cliquant sur son titre. Dessinez sur la grille ou parcourez les exemples de test. Le premier trait remplace l’exemple. La touche C efface le dessin et F bascule en plein écran. Vos cinq derniers dessins restent en mémoire pendant la session.</p>
     <p>Le dessin est centré et ramené à la résolution native du jeu. Les couches cachées utilisent ReLU. La sortie softmax donne un score par classe. Un score élevé ne garantit pas une bonne réponse. La précision en haut de page concerne uniquement les exemples de test.</p>
@@ -3958,6 +4175,11 @@ const FIXED_RATES = Object.freeze({
   strong: .15, strongTargeted: .50
 })
 const RATE_KEYS = Object.keys(FIXED_RATES)
+const SPATIAL_RATES = Object.freeze({
+  move: .70, rewire: .35, addNode: .32, removeNode: .30, cycles: .25,
+  threshold: .10, memory: .10, plasticity: .10, lateral: .08, outgoing: .055, targeted: .30
+})
+const SPATIAL_RATE_KEYS = Object.keys(SPATIAL_RATES)
 const RATE_MUTATION = .20
 
 // Perturb odds, not a fixed number of percentage points, so that a small
@@ -3970,7 +4192,7 @@ function varyRate(p, draw) {
 // The heritable genome has two parts: the packed neural graph and these
 // immutable genetic parameters. A separate stream leaves G0 weights, exam
 // draws and optimizer batches identical to those of the control population.
-function inheritRates(seed, id, first, second) {
+function inheritRates(seed, id, first, second, spatial = first?.spatial ?? false) {
   if (first && !second) return { rates: first.rates, secondParentMask: 0 }
   let state = seed ^ Math.imul(id, 0x94d049bb) ^ 0x6a09e667
   const draw = () => {
@@ -3979,9 +4201,11 @@ function inheritRates(seed, id, first, second) {
   }
   const rates = {}
   let secondParentMask = 0
-  RATE_KEYS.forEach((key, i) => {
+  const defaults = spatial ? SPATIAL_RATES : FIXED_RATES
+  const keys = spatial ? SPATIAL_RATE_KEYS : RATE_KEYS
+  keys.forEach((key, i) => {
     if (!first) {
-      rates[key] = varyRate(FIXED_RATES[key], draw())
+      rates[key] = varyRate(defaults[key], draw())
       return
     }
     const donor = draw() < .5 ? first : second
@@ -3993,15 +4217,26 @@ function inheritRates(seed, id, first, second) {
 }
 
 function populationRates(members) {
-  if (!members[0].rates) return FIXED_RATES
+  const { spatial } = members[0]
+  if (!members[0].rates) return spatial ? SPATIAL_RATES : FIXED_RATES
   const rates = {}
-  for (const key of RATE_KEYS) rates[key] = members.reduce((sum, m) => sum + m.rates[key], 0) / members.length
+  for (const key of spatial ? SPATIAL_RATE_KEYS : RATE_KEYS) {
+    rates[key] = members.reduce((sum, m) => sum + m.rates[key], 0) / members.length
+  }
   return rates
 }
 
 // learning.mjs
 // Learning is local to one lifetime. The optimizer itself is never inherited.
-const STRATEGIES = Object.freeze({ darwin: 'Darwin', lamarck: 'Lamarck', baldwin: 'Baldwin' })
+const STRATEGIES = Object.freeze({
+  darwin: 'Darwin', lamarck: 'Lamarck', baldwin: 'Baldwin',
+  spatial: 'Darwin 3D', lamarck3d: 'Lamarck 3D', baldwin3d: 'Baldwin 3D'
+})
+const CLASSIC_STRATEGIES = Object.freeze(['darwin', 'lamarck', 'baldwin'])
+const SPATIAL_STRATEGIES = Object.freeze(['spatial', 'lamarck3d', 'baldwin3d'])
+const isSpatialStrategy = strategy => SPATIAL_STRATEGIES.includes(strategy)
+const inheritsBirth = strategy => strategy === 'baldwin' || strategy === 'baldwin3d'
+const usesLesson = strategy => strategy === 'lamarck' || strategy === 'lamarck3d' || inheritsBirth(strategy)
 const DEFAULT_LESSON = Object.freeze({ steps: 4, batch: 32, rate: .1, optimizer: 'sgd', share: 100 })
 
 function learningPlan(options = {}) {
@@ -4016,7 +4251,7 @@ function learningPlan(options = {}) {
 }
 
 function learnerCount(plan, size) {
-  return plan.strategy === 'darwin' ? 0 : Math.max(1, Math.round(size * plan.share / 100))
+  return !usesLesson(plan.strategy) ? 0 : Math.max(1, Math.round(size * plan.share / 100))
 }
 
 // Independent stream, so enabling learning never changes the founders or
@@ -4033,16 +4268,15 @@ function learnerSlots(plan, size, seed, index) {
   return new Set(slots.slice(0, count))
 }
 
-// MACs on present links. The backward pass accumulates one weight gradient
-// per link and one adjoint per link FROM a hidden node (pixels are constants).
-// Count one update for SGD, two moment updates plus a weight update for Adam.
-function lessonCost(plan, links, fromHidden, validationSize) {
+// Totals over learners. Recurrent weights are used several times per image
+// but get only one optimizer update per batch. Biases are excluded throughout.
+function lessonCost(plan, validationSize, forward, backward, weights) {
   const examples = plan.steps * plan.batch
   return {
-    baseline: links * validationSize,
-    forward: links * examples,
-    backward: (links + fromHidden) * examples,
-    update: links * plan.steps * (plan.optimizer === 'adam' ? 3 : 1)
+    baseline: forward * validationSize,
+    forward: forward * examples,
+    backward: backward * examples,
+    update: weights * plan.steps * (plan.optimizer === 'adam' ? 3 : 1)
   }
 }
 
@@ -4051,15 +4285,7 @@ function lessonCost(plan, links, fromHidden, validationSize) {
 function teachGenome(g, compiled, practice, plan) {
   const { nodes, x, p, run } = compiled
   const outputs = p.length, inputs = g.direct.length / outputs
-  const adam = plan.optimizer === 'adam'
-  const parameters = []
-  function gradients(values, masked = false) {
-    const grad = new Float64Array(values.length)
-    const first = adam && new Float64Array(values.length)
-    const second = adam && new Float64Array(values.length)
-    parameters.push({ values, grad, masked, first, second })
-    return grad
-  }
+  const { gradients, update } = lessonOptimizer(plan)
   const direct = gradients(g.direct, true), bias = gradients(g.bias)
   const hidden = Float32Array.from(nodes, n => n.bias)
   const offsets = gradients(hidden), delta = new Float64Array(nodes.length)
@@ -4095,22 +4321,7 @@ function teachGenome(g, compiled, practice, plan) {
         }
       }
     }
-    const a = 1 - .9 ** step, b = 1 - .999 ** step
-    for (const { values, grad, masked, first, second } of parameters) {
-      for (let i = 0; i < values.length; i++) {
-        if (masked && !values[i]) continue
-        let d = grad[i] / plan.batch
-        if (adam) {
-          first[i] += .1 * (d - first[i])
-          second[i] += .001 * (d * d - second[i])
-          d = (first[i] / a) / (Math.sqrt(second[i] / b) + 1e-8)
-        }
-        const updated = Math.fround(Math.max(-4, Math.min(4, values[i] - plan.rate * d)))
-        // Zero in a sparse output row denotes absence, not a trainable zero.
-        values[i] = masked && !updated ? 1e-12 : updated
-      }
-      grad.fill(0)
-    }
+    update(step)
     nodes.forEach((n, i) => { n.bias = hidden[i] })
   }
   nodes.forEach((n, i) => {
@@ -4121,8 +4332,378 @@ function teachGenome(g, compiled, practice, plan) {
   })
 }
 
+// Each lifetime starts with fresh moments, including copies of a champion.
+function lessonOptimizer(plan) {
+  const adam = plan.optimizer === 'adam'
+  const parameters = []
+  function gradients(values, masked = false, min = -4, max = 4) {
+    const grad = new Float64Array(values.length)
+    const first = adam && new Float64Array(values.length)
+    const second = adam && new Float64Array(values.length)
+    parameters.push({ values, grad, masked, min, max, first, second })
+    return grad
+  }
+  function update(step) {
+    const a = 1 - .9 ** step, b = 1 - .999 ** step
+    for (const { values, grad, masked, min, max, first, second } of parameters) {
+      for (let i = 0; i < values.length; i++) {
+        if (masked && !values[i]) continue
+        let d = grad[i] / plan.batch
+        if (adam) {
+          first[i] += .1 * (d - first[i])
+          second[i] += .001 * (d * d - second[i])
+          d = (first[i] / a) / (Math.sqrt(second[i] / b) + 1e-8)
+        }
+        const updated = Math.fround(Math.max(min, Math.min(max, values[i] - plan.rate * d)))
+        // Zero in a sparse output row denotes absence, not a trainable zero.
+        values[i] = masked && !updated ? 1e-12 : updated
+      }
+      grad.fill(0)
+    }
+  }
+  return { gradients, update }
+}
+
+// spatial.mjs
+// A spatial chromosome stores positions and a wiring rule. Rebuilding the
+// neighbourhood after decoding makes movement change the actual computation.
+const INITIAL_CELLS = 16
+const INITIAL_CYCLES = 4
+const PEERS = 3
+
+function spatialCost(inputs, outputs, cells = INITIAL_CELLS, cycles = INITIAL_CYCLES) {
+  // Pool the image once. Each subsequent update has three incoming weights,
+  // one local adjustment to the memory coefficient and one memory feedback.
+  const feed = 2 * inputs + cells * outputs
+  const recurrent = cells * (cycles - 1) * (PEERS + 2)
+  return {
+    connections: feed + cells * (PEERS + 1),
+    macs: feed + recurrent,
+    // Both the weight gradient and feedback to the source state. The
+    // pixel receptors are fixed. The memory term costs four MACs in reverse.
+    backward: 2 * (cells * outputs + recurrent),
+    weights: cells * (outputs + PEERS + 2)
+  }
+}
+
+const bounded = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v))
+
+function spatialCell(id, outputs, random) {
+  // Stratify the initial receptive fields across the image. x is depth.
+  const cell = id - 1
+  const offset = axis => (axis + .2 + random() * .6) / 4
+  return {
+    id, x: random(),
+    y: id <= INITIAL_CELLS ? offset(Math.floor(cell / 4)) : random(),
+    z: id <= INITIAL_CELLS ? offset(cell % 4) : random(),
+    threshold: random() * .09, memory: .1 + random() * .3, plasticity: random() * .2 - .1,
+    reach: random() < .75 ? 2 : 3 + Math.floor(random() * 12),
+    lateral: Float32Array.from({ length: PEERS }, () => (random() - .5) * .65),
+    out: Float32Array.from({ length: outputs }, () => (random() - .5) * 1.1)
+  }
+}
+
+function spatialFounder(outputs, random) {
+  return {
+    cycles: INITIAL_CYCLES, bias: new Float32Array(outputs),
+    nodes: Array.from({ length: INITIAL_CELLS }, (_, i) => spatialCell(i + 1, outputs, random))
+  }
+}
+
+const spatialRateIndex = Object.fromEntries(SPATIAL_RATE_KEYS.map((key, i) => [key, i]))
+
+function spatialAudit() {
+  return { eligible: new Uint16Array(SPATIAL_RATE_KEYS.length), triggered: new Uint16Array(SPATIAL_RATE_KEYS.length) }
+}
+
+function spatialCross(a, b, birthId, random, events, focus, rates = SPATIAL_RATES, audit) {
+  // Count successful draws, even at a parameter bound. Recombination draws
+  // are separate and unchanged, as is the control's random number sequence.
+  const mutate = key => {
+    const hit = random() < rates[key]
+    if (audit) {
+      const i = spatialRateIndex[key]
+      audit.eligible[i]++
+      if (hit) audit.triggered[i]++
+    }
+    return hit
+  }
+  const change = (v, scale) => bounded(v + (random() + random() - 1) * scale, -4, 4)
+  const pick = n => Math.floor(random() * n)
+  const bias = a.bias.slice(), outputs = bias.length
+  const peers = new Map(b.nodes.map(n => [n.id, n]))
+  const nodes = a.nodes.map(n => {
+    const peer = peers.get(n.id)
+    peers.delete(n.id)
+    const source = focus == null && peer && random() < .35 ? peer : n
+    return { ...source, out: n.out.slice(), lateral: source.lateral.slice() }
+  })
+  // Take an entire class detector from the other parent where IDs match.
+  const label = focus ?? pick(outputs)
+  const donor = new Map(b.nodes.map(n => [n.id, n.out[label]]))
+  for (const n of nodes) {
+    if (donor.has(n.id) && random() < .7) n.out[label] = donor.get(n.id)
+    if (mutate('targeted')) n.out[label] = change(n.out[label], .65)
+  }
+  bias[label] = change(b.bias[label], .18)
+  if (focus != null) return { nodes, bias, cycles: a.cycles }
+
+  for (const n of peers.values()) {
+    if (nodes.length < 24 && random() < .25) nodes.push({ ...n, out: n.out.slice(), lateral: n.lateral.slice() })
+  }
+  if (nodes.length > 8 && mutate('removeNode')) {
+    const [removed] = nodes.splice(pick(nodes.length), 1)
+    events.push('retrait de N' + removed.id)
+  }
+  if (nodes.length < 24 && mutate('addNode')) {
+    const id = INITIAL_CELLS + birthId
+    nodes.push(spatialCell(id, outputs, random))
+    events.push('naissance de N' + id)
+  }
+  nodes.sort((l, r) => l.id - r.id)
+  if (mutate('move')) {
+    const n = nodes[pick(nodes.length)]
+    for (const axis of ['x', 'y', 'z']) n[axis] = bounded(change(n[axis], .2))
+    events.push('déplacement de N' + n.id)
+  }
+  if (mutate('rewire')) {
+    const n = nodes[pick(nodes.length)]
+    const old = Math.min(n.reach, nodes.length - 2)
+    n.reach = 2 + (old - 2 + 1 + pick(nodes.length - 4)) % (nodes.length - 3)
+    events.push('nouveau voisin de N' + n.id)
+  }
+  for (const n of nodes) {
+    if (mutate('threshold')) n.threshold = bounded(change(n.threshold, .1), 0, .6)
+    if (mutate('memory')) n.memory = bounded(change(n.memory, .15), 0, .8)
+    if (mutate('plasticity')) n.plasticity = bounded(change(n.plasticity, .1), -.2, .2)
+    for (let k = 0; k < PEERS; k++) if (mutate('lateral')) n.lateral[k] = change(n.lateral[k], .25)
+    for (let j = 0; j < outputs; j++) if (mutate('outgoing')) n.out[j] = change(n.out[j], .45)
+  }
+  let cycles = random() < .5 ? a.cycles : b.cycles
+  if (mutate('cycles')) cycles = bounded(cycles + (random() < .5 ? -1 : 1), 2, 8)
+  if (cycles !== a.cycles) events.push(cycles + ' cycles')
+  return { nodes, bias, cycles }
+}
+
+function packSpatial({ nodes, bias, cycles }) {
+  const genes = new Float32Array(1 + bias.length + nodes.length * (8 + PEERS + bias.length))
+  genes[0] = cycles
+  genes.set(bias, 1)
+  let k = 1 + bias.length
+  for (const n of nodes) {
+    genes.set([n.id, n.x, n.y, n.z, n.threshold, n.memory, n.plasticity, n.reach], k)
+    k += 8
+    genes.set(n.lateral, k)
+    k += PEERS
+    genes.set(n.out, k)
+    k += bias.length
+  }
+  return genes
+}
+
+function unpackSpatial({ genes, outputs, inputs }) {
+  const nodes = [], bias = genes.subarray(1, outputs + 1)
+  let k = outputs + 1
+  while (k < genes.length) {
+    const id = genes[k++], x = genes[k++], y = genes[k++], z = genes[k++]
+    const threshold = genes[k++], memory = genes[k++], plasticity = genes[k++], reach = genes[k++]
+    const lateral = genes.subarray(k, k + PEERS)
+    k += PEERS
+    const out = genes.subarray(k, k + outputs)
+    k += outputs
+    nodes.push({ id, x, y, z, threshold, memory, plasticity, reach, lateral, out })
+  }
+  return { nodes, bias, cycles: genes[0], inputs }
+}
+
+// Compare the output weights over the union of each pair's birth IDs.
+// A neuron present on just one side contributes one mismatch per class.
+function spatialDistance(a, b) {
+  const byId = new Map(a.nodes.map(n => [n.id, n.out]))
+  let different = 0, total = byId.size * a.bias.length
+  for (const n of b.nodes) {
+    const weights = byId.get(n.id)
+    if (!weights) {
+      different += n.out.length
+      total += n.out.length
+    } else {
+      byId.delete(n.id)
+      for (let i = 0; i < weights.length; i++) different += weights[i] !== n.out[i]
+    }
+  }
+  return { different: different + byId.size * a.bias.length, total }
+}
+
+function spatialWiring({ nodes, inputs }) {
+  const side = Math.sqrt(inputs)
+  const pixelTargets = new Uint8Array(2 * inputs), pixelWeights = new Float64Array(2 * inputs)
+  const sums = new Float64Array(nodes.length)
+  // Two local receptors per pixel. Depth is compressed at the sensor so
+  // even a neuron near the back of the volume can receive a local patch.
+  for (let k = 0; k < inputs; k++) {
+    const y = (Math.floor(k / side) + .5) / side, z = (k % side + .5) / side
+    let best = Infinity, next = Infinity, first, second
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i]
+      const d = (y - n.y) ** 2 + (z - n.z) ** 2 + (.16 * n.x) ** 2
+      if (d < best) {
+        next = best
+        second = first
+        best = d
+        first = i
+      } else if (d < next) {
+        next = d
+        second = i
+      }
+    }
+    pixelTargets[2 * k] = first
+    pixelTargets[2 * k + 1] = second
+    sums[first] += pixelWeights[2 * k] = 1 / (.02 + best)
+    sums[second] += pixelWeights[2 * k + 1] = 1 / (.02 + next)
+  }
+  for (let k = 0; k < pixelWeights.length; k++) pixelWeights[k] /= sums[pixelTargets[k]]
+
+  const sources = new Uint8Array(PEERS * nodes.length), weights = new Float64Array(sources.length)
+  const denominators = new Float64Array(sources.length)
+  nodes.forEach((n, i) => {
+    const other = nodes.map((m, j) => ({ j, d: Math.hypot(n.x - m.x, n.y - m.y, n.z - m.z) }))
+      .filter(p => p.j !== i).sort((a, b) => a.d - b.d)
+    // Two nearest neighbours and a third whose distance rank evolves.
+    for (let k = 0; k < PEERS; k++) {
+      const peer = other[k < 2 ? k : Math.min(n.reach, other.length - 1)]
+      sources[i * PEERS + k] = peer.j
+      denominators[i * PEERS + k] = 1 + peer.d
+      weights[i * PEERS + k] = n.lateral[k] / denominators[i * PEERS + k]
+    }
+  })
+  return { pixelTargets, pixelWeights, sources, weights, denominators }
+}
+
+// The display, practice and exams call this same kernel. During practice we
+// reuse the trajectory buffers. Exams only need the two synchronous states.
+function spatialKernel(graph) {
+  const { nodes, cycles, inputs, bias } = graph
+  const wiring = spatialWiring(graph)
+  const { pixelTargets, pixelWeights, sources, weights } = wiring
+  const drive = new Float64Array(nodes.length)
+  let current = new Float64Array(nodes.length), next = current.slice()
+  function logits(image, p, frames) {
+    drive.fill(0)
+    for (let k = 0; k < inputs; k++) {
+      if (!image[k]) continue
+      drive[pixelTargets[2 * k]] += image[k] * pixelWeights[2 * k]
+      drive[pixelTargets[2 * k + 1]] += image[k] * pixelWeights[2 * k + 1]
+    }
+    for (let i = 0; i < nodes.length; i++) {
+      drive[i] -= nodes[i].threshold
+      current[i] = bounded(drive[i])
+    }
+    if (frames) frames[0].set(current)
+    for (let t = 1; t < cycles; t++) {
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i]
+        const memory = n.memory + n.plasticity * current[i]
+        let value = drive[i] + memory * current[i]
+        for (let k = i * PEERS; k < (i + 1) * PEERS; k++) value += current[sources[k]] * weights[k]
+        next[i] = bounded(value)
+      }
+      const swap = current
+      current = next
+      next = swap
+      if (frames) frames[t].set(current)
+    }
+    p.set(bias)
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = 0; j < p.length; j++) p[j] += current[i] * nodes[i].out[j]
+    }
+  }
+  return { wiring, logits }
+}
+
+function spatialFrames(graph) {
+  return Array.from({ length: graph.cycles }, () => new Float64Array(graph.nodes.length))
+}
+
+// spatialLearning.mjs
+// Backpropagation through the actual synchronous dynamics. Geometry, the
+// pixel receptors, the neighbourhood and the cycle count stay fixed during
+// a lifetime. All cycles share a single set of trainable parameters.
+function teachSpatial(graph, compiled, practice, plan) {
+  const { nodes, cycles } = graph
+  const { run, p, wiring } = compiled
+  const { weights, sources, denominators } = wiring
+  const { gradients, update } = lessonOptimizer(plan)
+  const frames = spatialFrames(graph)
+  const bias = gradients(graph.bias)
+  const out = nodes.map(n => gradients(n.out))
+  const lateral = nodes.map(n => gradients(n.lateral))
+  const threshold = Float32Array.from(nodes, n => n.threshold)
+  const memory = Float32Array.from(nodes, n => n.memory)
+  const plasticity = Float32Array.from(nodes, n => n.plasticity)
+  const dThreshold = gradients(threshold, false, 0, .6)
+  const dMemory = gradients(memory, false, 0, .8)
+  const dPlasticity = gradients(plasticity, false, -.2, .2)
+  let delta = new Float64Array(nodes.length), previous = delta.slice()
+  for (let step = 1; step <= plan.steps; step++) {
+    for (let k = (step - 1) * plan.batch; k < step * plan.batch; k++) {
+      run(practice.images[k], frames)
+      p[practice.labels[k]] -= 1
+      for (let j = 0; j < p.length; j++) bias[j] += p[j]
+      const last = frames[cycles - 1]
+      for (let i = 0; i < nodes.length; i++) {
+        let d = 0
+        for (let j = 0; j < p.length; j++) {
+          out[i][j] += last[i] * p[j]
+          d += nodes[i].out[j] * p[j]
+        }
+        delta[i] = d
+      }
+      for (let t = cycles - 1; t >= 0; t--) {
+        const state = frames[t], prior = frames[t - 1]
+        previous.fill(0)
+        for (let i = 0; i < nodes.length; i++) {
+          // Choose a zero derivative at both clipping boundaries.
+          if (state[i] <= 0 || state[i] >= 1) continue
+          const d = delta[i]
+          dThreshold[i] -= d
+          if (!t) continue
+          // For m*v + p*v², the state derivative is m + 2*p*v.
+          const v = prior[i], u = d * v
+          dMemory[i] += u
+          dPlasticity[i] += u * v
+          previous[i] += memory[i] * d + plasticity[i] * (u + u)
+          const row = lateral[i]
+          for (let j = 0; j < row.length; j++) {
+            const edge = i * row.length + j, from = sources[edge]
+            row[j] += prior[from] * d
+            previous[from] += weights[edge] * d
+          }
+        }
+        const swap = delta
+        delta = previous
+        previous = swap
+      }
+    }
+    // Convert gradients of effective links to gradients of the encoded
+    // weights once per batch. Distance is constant for all the examples.
+    lateral.forEach((row, i) => {
+      for (let j = 0; j < row.length; j++) row[j] /= denominators[i * row.length + j]
+    })
+    update(step)
+    nodes.forEach((n, i) => {
+      n.threshold = threshold[i]
+      n.memory = memory[i]
+      n.plasticity = plasticity[i]
+      for (let j = 0; j < n.lateral.length; j++) {
+        const edge = i * n.lateral.length + j
+        weights[edge] = n.lateral[j] / denominators[edge]
+      }
+    })
+  }
+}
+
 // evolution.mjs
-// The first side² identifiers belong to the input pixels. A hidden neuron
+// In the classic DAG, the first side² IDs belong to the pixels. A hidden neuron
 // keeps its birth ID across all descendants within this population.
 // Hidden edges only go from older to younger IDs, even after crossover.
 const evolutionSplits = new WeakMap()
@@ -4329,8 +4910,9 @@ function pack(g) {
 
 function genome(member, phase = 'after') {
   const { outputs } = member
-  const birth = phase === 'birth' || (phase === 'inherited' && member.strategy === 'baldwin')
+  const birth = phase === 'birth' || (phase === 'inherited' && inheritsBirth(member.strategy))
   const genes = (birth && member.trained) ? member.birthGenes : member.genes
+  if (member.spatial) return unpackSpatial({ genes, outputs, inputs: member.inputs })
   let k = member.inputs * outputs
   const direct = genes.subarray(0, k), bias = genes.subarray(k, k + outputs), nodes = []
   k += outputs
@@ -4352,17 +4934,16 @@ function genome(member, phase = 'after') {
 
 // Compile sparse hidden inputs once per individual, then reuse the same
 // activation buffers across all fitness and validation images.
-function evaluator(g) {
+function classicKernel(g) {
   const outputs = g.bias.length
   const inputs = g.direct.length / outputs
-  const x = new Float64Array(inputs + g.nodes.length), p = new Float64Array(outputs)
+  const x = new Float64Array(inputs + g.nodes.length)
   const positions = new Map(g.nodes.map((n, i) => [n.id, inputs + i]))
   const nodes = g.nodes.map(n => ({
     ...n, indices: Array.from(n.inputs.keys(), s => s < inputs ? s : positions.get(s)),
     weights: Array.from(n.inputs.values())
   }))
-  const run = image => {
-    if (image.length !== inputs) throw new RangeError('Image incompatible avec le réseau')
+  const logits = (image, p) => {
     x.set(image)
     p.set(g.bias)
     for (let i = 0; i < inputs; i++) {
@@ -4376,6 +4957,17 @@ function evaluator(g) {
       x[inputs + i] = Math.max(0, value)
       if (value > 0) for (let j = 0; j < outputs; j++) p[j] += value * n.out[j]
     }
+  }
+  return { logits, x, positions, nodes }
+}
+
+function evaluator(g) {
+  const outputs = g.bias.length, p = new Float64Array(outputs)
+  const inputs = g.inputs ?? g.direct.length / outputs
+  const kernel = g.cycles ? spatialKernel(g) : classicKernel(g)
+  const run = (image, frames) => {
+    if (image.length !== inputs) throw new RangeError('Image incompatible avec le réseau')
+    kernel.logits(image, p, frames)
     let top = 0
     for (let i = 1; i < outputs; i++) if (p[i] > p[top]) top = i
     const max = p[top]
@@ -4400,7 +4992,15 @@ function evaluator(g) {
     const recall = Array.from(totals, (n, i) => n ? matrix[i * (outputs + 1)] / n : 0)
     return { accuracy: correct / dataset.images.length, loss: loss / dataset.images.length, matrix, recall }
   }
-  return { run, score, x, p, positions, nodes }
+  return { run, score, p, ...kernel }
+}
+
+function spatialTrace(member, image, phase) {
+  if (!member.spatial) throw new TypeError('La trace 3D nécessite un réseau spatial')
+  const graph = genome(member, phase), frames = spatialFrames(graph)
+  const { run, p, wiring } = evaluator(graph)
+  const prediction = run(image, frames)
+  return { graph, wiring, image, frames, prediction, probabilities: p }
 }
 
 function assess(member, dataset, phase) {
@@ -4436,7 +5036,8 @@ function selectionScore(accuracy, weakest) {
 }
 
 function selectionOrder(a, b) {
-  return b.fitness - a.fitness || a.loss - b.loss
+  // Use the same tie-breakers for selection and for a returning champion.
+  return b.fitness - a.fitness || (b.spatial && a.macs - b.macs) || a.loss - b.loss
 }
 
 // Challenge the incumbent on the *current* rotating selection exam. A tie
@@ -4445,13 +5046,14 @@ function defendTitle(holder, champion, exam) {
   const { accuracy, recall, loss } = assess(holder, exam)
   const fitness = selectionScore(accuracy, Math.min(...recall))
   const duel = { id: holder.id, accuracy, fitness, loss }
+  if (holder.spatial) duel.macs = holder.macs
   duel.retained = selectionOrder(duel, champion) < 0
   if (!duel.retained) return { duel }
   // Keep the original buffers independent of the history's lazy getters.
   // Descendants use the birth weights in Baldwin and the final weights in
   // Lamarck. The frozen adult is never trained again during a rematch.
-  const { id, inputs, outputs, connections, strategy, rates, trained, genes, birthGenes } = holder
-  const defender = { id, inputs, outputs, connections, strategy, rates, trained, genes, birthGenes }
+  const { id, inputs, outputs, connections, macs, spatial, strategy, rates, trained, genes, birthGenes } = holder
+  const defender = { id, inputs, outputs, connections, macs, spatial, strategy, rates, trained, genes, birthGenes }
   return { duel, defender }
 }
 
@@ -4460,7 +5062,7 @@ function defendTitle(holder, champion, exam) {
 // A cut link is encoded as zero, so two absent links agree.
 function geneticDiversity(graphs) {
   const n = graphs.length, pairs = n * (n - 1) / 2
-  const loci = graphs[0].direct.length
+  const loci = graphs[0].direct?.length ?? 0
   const seen = new Map()
   let different = 0
   for (let k = 0; k < loci; k++) {
@@ -4479,13 +5081,17 @@ function geneticDiversity(graphs) {
   let distance = 0
   for (let i = 1; i < n; i++) {
     for (let j = 0; j < i; j++) {
+      if (!loci) {
+        const pair = spatialDistance(graphs[i], graphs[j])
+        different += pair.different / pair.total
+      }
       let shared = 0
       for (const id of hidden[i]) if (hidden[j].has(id)) shared++
       const union = hidden[i].size + hidden[j].size - shared
       if (union) distance += (union - shared) / union
     }
   }
-  return { weights: different / (pairs * loci), neurons: distance / pairs }
+  return { weights: different / (pairs * (loci || 1)), neurons: distance / pairs }
 }
 
 // Convert the DAG into layout columns. Links can jump over any number of
@@ -4534,7 +5140,8 @@ class Evolution {
     }
     this.population = population
     this.plan = learningPlan(learning)
-    this.practiceCount = this.plan.strategy === 'darwin' ? 0 : this.plan.batch * this.plan.steps
+    this.spatial = isSpatialStrategy(this.plan.strategy)
+    this.practiceCount = usesLesson(this.plan.strategy) ? this.plan.batch * this.plan.steps : 0
     if (!resolutions(data).includes(side)) throw new RangeError('Résolution non disponible pour ce jeu')
     this.side = side
     this.inputs = side ** 2
@@ -4555,14 +5162,20 @@ class Evolution {
     this.history = []
     // Keep at most ~96 MiB of direct weights plus recent generations. At
     // full MNIST resolution 64 × 1001 dense genomes would exceed 1.8 GiB.
-    this.checkpoint = Math.ceil((this.practiceCount ? 8 : 4) * this.inputs * this.outputs * population * (LAST_GENERATION + 1) / (96 * 1024 ** 2))
+    const weights = this.spatial ? 1 + this.outputs + 24 * (11 + this.outputs) : this.inputs * this.outputs
+    this.checkpoint = Math.ceil((this.practiceCount ? 8 : 4) * weights * population * (LAST_GENERATION + 1) / (96 * 1024 ** 2))
     this.advance()
   }
 
   learn(member, g, compiled, practice) {
     member.birthGenes = member.genes.slice()
-    teachGenome(g, compiled, practice, this.plan)
-    member.genes = pack(g)
+    if (member.spatial) {
+      teachSpatial(g, compiled, practice, this.plan)
+      member.genes = packSpatial(g)
+    } else {
+      teachGenome(g, compiled, practice, this.plan)
+      member.genes = pack(g)
+    }
   }
 
   measure(member, g) {
@@ -4583,7 +5196,8 @@ class Evolution {
     member.recall = check.recall
     member.matrix = check.matrix
     member.hidden = g.nodes.length
-    member.depth = Math.max(0, ...g.nodes.map(n => n.depth))
+    if (member.spatial) member.cycles = g.cycles
+    else member.depth = Math.max(0, ...g.nodes.map(n => n.depth))
   }
 
   // Return one connected branch, resolving each fork by selection rank.
@@ -4669,29 +5283,45 @@ class Evolution {
     const state = this.state
     const members = this.breed(index, previous?.members, reproduction, previous?.defender)
     const graphs = members.map(m => genome(m))
-    // Count one theoretical multiply-accumulate per connected weight and
-    // example, including copies and validation. Reject the entire generation
+    // Count theoretical multiply-accumulates including recurrent reuse,
+    // copies and validation. Reject the entire generation
     // before scoring if it would exceed the common budget.
-    let links = 0, learningLinks = 0, fromHidden = 0
+    let macs = 0, forward = 0, backward = 0, weights = 0
     graphs.forEach((g, i) => {
+      if (members[i].spatial) {
+        const cost = spatialCost(this.inputs, this.outputs, g.nodes.length, g.cycles)
+        members[i].connections = cost.connections
+        members[i].macs = cost.macs
+        if (members[i].trained) {
+          forward += cost.macs
+          backward += cost.backward
+          weights += cost.weights
+        }
+        macs += cost.macs
+        return
+      }
       let count = g.direct.reduce((s, w) => s + !!w, 0)
       for (const n of g.nodes) {
         const outgoing = n.out.reduce((s, w) => s + !!w, 0)
         count += n.inputs.size + outgoing
         if (members[i].trained) {
-          fromHidden += outgoing
-          for (const source of n.inputs.keys()) if (source >= this.inputs) fromHidden++
+          backward += outgoing
+          for (const source of n.inputs.keys()) if (source >= this.inputs) backward++
         }
       }
-      members[i].connections = count
-      if (members[i].trained) learningLinks += count
-      links += count
+      members[i].connections = members[i].macs = count
+      if (members[i].trained) {
+        forward += count
+        backward += count
+        weights += count
+      }
+      macs += count
     })
     const costs = {
-      evaluation: links * (this.outputs * PER_CLASS + this.validation.images.length),
-      ...lessonCost(this.plan, learningLinks, fromHidden, this.validation.images.length)
+      evaluation: macs * (this.outputs * PER_CLASS + this.validation.images.length),
+      ...lessonCost(this.plan, this.validation.images.length, forward, backward, weights)
     }
-    if (holder || previous?.cumulative.duel != null) costs.duel = (holder?.connections ?? 0) * this.outputs * PER_CLASS
+    if (holder || previous?.cumulative.duel != null) costs.duel = (holder?.macs ?? 0) * this.outputs * PER_CLASS
     const cost = Object.values(costs).reduce((a, b) => a + b, 0)
     const spent = (previous?.spent ?? 0) + cost
     if (spent > budget) {
@@ -4710,21 +5340,23 @@ class Evolution {
       { index, id: champion.id, validation: champion.validation }
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const beforeMean = members.reduce((sum, m) => sum + (m.before ?? m).validation, 0) / this.population
-    const diversity = geneticDiversity(this.plan.strategy === 'baldwin' ? members.map(m => genome(m, 'inherited')) : graphs)
+    const diversity = geneticDiversity(inheritsBirth(this.plan.strategy) ? members.map(m => genome(m, 'inherited')) : graphs)
     return { index, members, mean, beforeMean, diversity, meanRates: populationRates(members),
       personal: this.training.personal, reproduction, state, ...defense, record,
       costs, cumulative, cost, spent }
   }
 
   breed(index, prior, reproduction, defender) {
+    const spatial = this.spatial
     const parents = prior?.map(m => genome(m, 'inherited'))
     const learners = learnerSlots(this.plan, this.population, this.seed, index)
     const random = this.random, members = []
-    const ratesFor = (id, first, second) => this.plan.mutation === 'evolving' ? inheritRates(this.seed, id, first, second) : null
+    const ratesFor = (id, first, second) => this.plan.mutation === 'evolving' ? inheritRates(this.seed, id, first, second, spatial) : null
     const birth = (id, graph, ancestors, events, profile, audit) => {
-      const member = { id, inputs: this.inputs, outputs: this.outputs, genes: pack(graph), parents: ancestors, events }
+      const genes = spatial ? packSpatial(graph) : pack(graph)
+      const member = { id, inputs: this.inputs, outputs: this.outputs, genes, parents: ancestors, events, spatial }
       if (profile) Object.assign(member, profile)
-      if (audit) member.directMutation = audit
+      if (audit) member[spatial ? 'spatialMutation' : 'directMutation'] = audit
       member.strategy = this.plan.strategy
       member.trained = learners.has(members.length)
       members.push(member)
@@ -4737,7 +5369,8 @@ class Evolution {
     for (let slot = 0; slot < this.population; slot++) {
       const id = index * this.population + slot + 1
       if (!prior) {
-        birth(id, founder(this.inputs, this.outputs, random), [], [], ratesFor(id))
+        const graph = spatial ? spatialFounder(this.outputs, random) : founder(this.inputs, this.outputs, random)
+        birth(id, graph, [], [], ratesFor(id))
       } else if (slot < reproduction.copies.length) {
         // The genes survive intact. Everyone must sit the new exam.
         const rank = reproduction.copies[slot]
@@ -4746,24 +5379,30 @@ class Evolution {
         const targeted = remaining && slot % 4 >= 2
         const [a, b] = drawParents(reproduction.weights, random, guest && !targeted)
         const other = b === null ? guest : prior[b]
+        const second = b === null ? genome(other, 'inherited') : parents[b]
+        if (b === null) guest = null
         const ids = [prior[a].id, other.id]
         // Recombine and mutate the rate genes first. The newborn's own
         // probabilities govern graph mutation, before any lifetime learning.
         const profile = ratesFor(id, prior[a], other)
         const rates = profile?.rates ?? FIXED_RATES
-        const audit = { eligible: 0, changed: 0 }
+        const audit = spatial ? spatialAudit() : { eligible: 0, changed: 0 }
         if (targeted) {
           // Alternate the odd remaining slot between weak and random targets.
           const weakest = slot % 2 === 0 && (remaining > 1 || index % 2 === 1)
           remaining--
           const output = weakest ? prior[a].weakestClass : Math.floor(random() * this.outputs)
-          const child = focusCross(parents[a], parents[b], output, random, rates, audit)
+          const child = spatial ? spatialCross(parents[a], second, id, random, [], output, profile?.rates, audit) :
+            focusCross(parents[a], second, output, random, rates, audit)
           const event = 'variation sur « ' + this.classes[output] + ' »' + (weakest ? ' (point faible)' : ' (tirage au sort)')
           const member = birth(id, child, ids, [event], profile, audit)
           member.focus = { output, weakest }
+        } else if (spatial) {
+          const events = []
+          const child = spatialCross(parents[a], second, id, random, events, null, profile?.rates, audit)
+          birth(id, child, ids, events, profile, audit)
         } else {
-          const child = crossover(parents[a], b === null ? genome(guest, 'inherited') : parents[b], random)
-          guest = null
+          const child = crossover(parents[a], second, random)
           const events = mutate(child, this.inputs + id, random, rates, audit)
           birth(id, child, ids, events, profile, audit)
         }
@@ -5458,12 +6097,13 @@ function setupReproduction(timeline) {
 }
 
 // trials.mjs
-function trialSnapshot(generation) {
+function trialSnapshot(generation, elapsed) {
   const champion = generation.members[0]
   const { validation, recall, connections } = champion
   const { index, spent, cumulative, beforeMean, mean, meanRates } = generation
   const before = champion.before ?? champion
-  return { validation, recall, connections, index, spent, cumulative, beforeMean, mean, meanRates,
+  const profile = elapsed == null ? {} : { elapsed, macs: champion.macs, bytes: champion.genes.byteLength }
+  return { validation, recall, connections, index, spent, cumulative, beforeMean, mean, meanRates, ...profile,
     beforeValidation: before.validation, beforeRecall: before.recall, ...generation.diversity }
 }
 
@@ -5471,12 +6111,15 @@ function trialMean(samples) {
   if (samples.length === 1) return samples[0]
   const mean = read => samples.reduce((sum, s) => sum + read(s), 0) / samples.length
   return {
+    ...(samples[0].elapsed == null ? {} : {
+      elapsed: mean(s => s.elapsed), macs: mean(s => s.macs), bytes: mean(s => s.bytes)
+    }),
     validation: mean(s => s.validation),
     beforeValidation: mean(s => s.beforeValidation),
     beforeRecall: samples[0].beforeRecall.map((_, i) => mean(s => s.beforeRecall[i])),
     beforeMean: mean(s => s.beforeMean), mean: mean(s => s.mean),
-    meanRates: samples[0].meanRates === FIXED_RATES ? FIXED_RATES :
-      Object.fromEntries(RATE_KEYS.map(key => [key, mean(s => s.meanRates[key])])),
+    meanRates: samples.every(s => s.meanRates === samples[0].meanRates) ? samples[0].meanRates :
+      Object.fromEntries(Object.keys(samples[0].meanRates).map(key => [key, mean(s => s.meanRates[key])])),
     cumulative: Object.fromEntries([...new Set(samples.flatMap(s => Object.keys(s.cumulative)))]
       .map(key => [key, mean(s => s.cumulative[key] ?? 0)])),
     recall: samples[0].recall.map((_, i) => mean(s => s.recall[i])),
@@ -5489,9 +6132,11 @@ function trialMean(samples) {
 
 function founderCost(data, population, side, options = {}) {
   const plan = learningPlan(options), classes = data.classes.length
-  const links = side ** 2 * classes
-  const extra = lessonCost(plan, learnerCount(plan, population) * links, 0, classes * 25)
-  return population * links * classes * (PER_CLASS + 25) + Object.values(extra).reduce((a, b) => a + b, 0)
+  const links = side ** 2 * classes, students = learnerCount(plan, population)
+  const { macs, backward, weights } = isSpatialStrategy(plan.strategy) ?
+    spatialCost(side ** 2, classes) : { macs: links, backward: links, weights: links }
+  const extra = lessonCost(plan, classes * 25, students * macs, students * backward, students * weights)
+  return population * macs * classes * (PER_CLASS + 25) + Object.values(extra).reduce((a, b) => a + b, 0)
 }
 
 // Same examples and distortions at a given seed and generation. Genetic
@@ -5501,15 +6146,16 @@ class PopulationTrial {
     learning = {}, mutations = sizes.map(() => learning.mutation ?? 'fixed'), memories,
     seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
     memories ??= sizes.map(() => selection.memory ?? false)
-    if (![2, 3].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
+    if (![2, 3, 6, 12].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
         mutations.length !== sizes.length || memories.length !== sizes.length || memories.some(v => typeof v !== 'boolean') ||
         sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION) ||
         sides.some(n => !resolutions(data).includes(n)) ||
-      new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i], memories[i]].join('/'))).size !== sizes.length) {
-      throw new RangeError('Deux ou trois populations distinctes sont nécessaires')
+        new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i], memories[i]].join('/'))).size !== sizes.length) {
+      throw new RangeError('Choisis deux, trois, six ou douze populations distinctes')
     }
     this.plans = strategies.map((strategy, i) => learningPlan({ ...learning, strategy, mutation: mutations[i] }))
     this.memories = memories.slice()
+    this.spatial = strategies.some(isSpatialStrategy)
     const first = sizes.map((n, i) => founderCost(data, n, sides[i], this.plans[i]))
     if (budget !== null) {
       if (!Number.isSafeInteger(budget) || budget < Math.max(...first)) throw new RangeError('Budget insuffisant pour les fondateurs')
@@ -5560,6 +6206,9 @@ class PopulationTrial {
       })
     } else this.cursor = (slot + 1) % this.tracks.length
     const side = slot % width, seedIndex = Math.floor(slot / width)
+    // Time only each arm's completed work. UI, waits and other arms are
+    // outside this interval. These observations never feed the selection.
+    const began = this.spatial ? performance.now() : null
     if (!this.runs[slot]) {
       const run = new Evolution(this.data, this.seeds[seedIndex], this.corrections, this.sizes[side], this.sides[side], this.plans[side])
       run.selection = { ...this.selection, memory: this.memories[side] }
@@ -5569,7 +6218,11 @@ class PopulationTrial {
       state.last = state.run.nextGeneration(state.last, this.budget ?? Infinity)
     }
     const { last } = this.runs[slot]
-    if (last) this.tracks[slot].push(trialSnapshot(last))
+    if (last) {
+      const track = this.tracks[slot]
+      const elapsed = this.spatial ? (track.at(-1)?.elapsed ?? 0) + (performance.now() - began) : null
+      track.push(trialSnapshot(last, elapsed))
+    }
     if (!last || last.index === this.limit || last.spent === this.budget) {
       this.finished.add(slot)
       this.runs[slot] = null
@@ -5608,36 +6261,50 @@ class PopulationTrial {
       this.budget && this.finished.has(i) ? this.budget : t.at(-1).spent))
     if (start > end) return []
     const steps = Math.min(200, end - start)
-    const readers = runs.map(group => group.map(t => {
-      let i = 0
+    const readers = runs.map(group => {
+      const rows = group.map(t => t[0])
+      let average
       return cap => {
-        while (i + 1 < t.length && t[i + 1].spent <= cap) i++
-        return t[i]
+        // Many consecutive caps select the same generations on all seeds.
+        // Recompute the average only when at least one track has advanced.
+        group.forEach((track, i) => {
+          let next = track[rows[i].index + 1]
+          while (next && next.spent <= cap) {
+            rows[i] = next
+            average = null
+            next = track[next.index + 1]
+          }
+        })
+        return average ??= trialMean(rows)
       }
-    }))
+    })
     return Array.from({ length: steps + 1 }, (_, step) => {
       const x = start + Math.floor((end - start) * step / (steps || 1))
-      return { x, values: readers.map(group => trialMean(group.map(read => read(x)))) }
+      return { x, values: readers.map(read => read(x)) }
     })
   }
 }
 
 // learningControls.mjs
 const strategyNotes = {
+  spatial: 'Les neurones du volume 3D échangent des signaux en boucle. Les mutations modifient leur position, leurs voisins et leur mémoire.',
+  lamarck3d: 'L’erreur remonte les cycles du réseau. Les descendants héritent des poids, des seuils et des paramètres de mémoire appris.',
+  baldwin3d: 'L’erreur remonte les cycles du réseau. Les descendants héritent des paramètres de naissance et réapprennent à leur tour.',
   darwin: 'Les individus sont évalués avec leurs poids de naissance. Seules la reproduction et les mutations font évoluer le réseau.',
   lamarck: 'Les individus apprennent avant la sélection. Ils transmettent leurs poids corrigés à leurs descendants.',
   baldwin: 'Les individus apprennent avant la sélection. Ils transmettent leurs poids de naissance et chaque enfant doit réapprendre.'
 }
 
-function strategyOptions(select) {
-  select.replaceChildren(...Object.entries(STRATEGIES).map(([id, name]) => new Option(name, id)))
+function strategyOptions(select, spatial) {
+  const options = Object.entries(STRATEGIES).filter(([id]) => spatial == null || isSpatialStrategy(id) === spatial)
+  select.replaceChildren(...options.map(([id, name]) => new Option(name, id)))
 }
 
 function gainText(before, after) {
   const d = after - before, abs = Math.abs(d)
   if (abs < 1e-12) return '0,0 pt'
   const value = abs < .0005 ? '< 0,1' : points(abs)
-  return (d < 0 ? '−' : '+') + value + (abs >= .02 ? ' pts' : ' pt')
+  return (d < 0 ? '−' : '+') + value + (Math.round(abs * 1000) >= 20 ? ' pts' : ' pt')
 }
 
 function lessonControls(get, id) {
@@ -5685,6 +6352,20 @@ const rateLabels = {
   strongTargeted: ['Forte variation ciblée', 'Un tirage par enfant détermine si la variation maximale des poids directs de la sortie ciblée passe de 0,25 à 0,65.']
 }
 
+const spatialRateLabels = {
+  move: ['Déplacement', 'Un neurone peut se déplacer selon les trois axes. Sa position détermine les pixels qu’il reçoit et les neurones voisins.'],
+  rewire: ['Portée du lien', 'Un neurone peut modifier le rang de son troisième voisin dans la liste des distances. Les deux voisins les plus proches restent connectés.'],
+  addNode: ['Ajout d’un neurone', 'Un nouveau neurone peut apparaître si le volume contient moins de 24 neurones après le retrait éventuel.'],
+  removeNode: ['Retrait d’un neurone', 'Le volume peut perdre un neurone tiré au sort s’il en contient plus de huit.'],
+  cycles: ['Nombre de cycles', 'La durée héritée peut varier d’un cycle, entre 2 et 8. Chaque cycle supplémentaire consomme une partie du budget.'],
+  threshold: ['Seuil', 'Chaque neurone peut changer le seuil à partir duquel il s’active.'],
+  memory: ['Mémoire', 'Chaque neurone peut modifier la part de son activation précédente qu’il conserve au cycle suivant.'],
+  plasticity: ['Plasticité', 'Chaque neurone peut modifier la façon dont son activité ajuste sa mémoire pendant une prédiction.'],
+  lateral: ['Poids latéral', 'Chaque neurone reçoit trois signaux de ses voisins. Chacun de ces trois poids peut varier.'],
+  outgoing: ['Poids de sortie', 'Après les changements de structure, chaque liaison vers une classe peut changer de poids. Cette étape est absente des croisements ciblés.'],
+  targeted: ['Poids ciblé', 'À chaque croisement, une classe est choisie. Chaque poids vers cette classe peut varier. Un croisement ciblé s’arrête après cette étape et la variation du biais.']
+}
+
 const mutationPercent = p => (100 * p).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' %'
 const rateScale = peak => [.04, .08, .12, .2, .4, .6, .8, 1].find(s => s >= peak) ?? 1
 
@@ -5696,22 +6377,21 @@ function setupMutations(timeline) {
   const { get } = timeline
   const dialog = get('mutationDetail'), mode = get('mutationMode')
   const slider = get('rateSlider'), selector = get('rateMember'), canvas = get('rateCurve')
-  let key = 'direct'
+  let key, keys, fixed, labels, rows
   mutationOptions(mode)
   mode.onchange = () => {
     get('mutationHint').textContent = mode.value === 'fixed' ?
       'Les mêmes règles de mutation s’appliquent à toutes les générations.' :
       'Chaque individu hérite de 11 probabilités. Elles peuvent muter lors du croisement et agir dès sa naissance.'
   }
-  const rows = RATE_KEYS.map(name => {
+  function rateRow(name) {
     const row = document.createElement('button')
     row.className = 'rateRow'
     row.innerHTML = '<span></span><b></b><span></span>'
-    row.firstChild.textContent = rateLabels[name][0]
+    row.firstChild.textContent = labels[name][0]
     row.onclick = () => { key = name; render() }
-    get('rateList').append(row)
     return row
-  })
+  }
 
   function graph() {
     if (!dialog.open || !timeline.member.rates) return
@@ -5736,9 +6416,9 @@ function setupMutations(timeline) {
     }
     const { run } = timeline.view
     const parents = m.parents.map(id => run.parent(id))
-    const donor = parents[(m.secondParentMask >> RATE_KEYS.indexOf(key)) & 1]
+    const donor = parents[(m.secondParentMask >> keys.indexOf(key)) & 1]
     if (!donor) {
-      origin.textContent = 'Ce fondateur reçoit un taux initial autour de la référence de ' + mutationPercent(FIXED_RATES[key]) + '.'
+      origin.textContent = 'Ce fondateur reçoit un taux initial autour de la référence de ' + mutationPercent(fixed[key]) + '.'
       return
     }
     for (const p of parents) {
@@ -5759,7 +6439,7 @@ function setupMutations(timeline) {
 
   function render() {
     const { view, generation, member } = timeline
-    const { index, rank } = view, rates = member.rates ?? FIXED_RATES
+    const { index, rank } = view, rates = member.rates ?? fixed
     const evolving = !!member.rates
     get('rateGeneration').textContent = 'G' + index
     slider.value = index
@@ -5772,21 +6452,27 @@ function setupMutations(timeline) {
     get('rateValueTitle').textContent = evolving ? 'Individu' : 'Référence'
     get('rateHistory').hidden = !evolving
     rows.forEach((row, i) => {
-      const name = RATE_KEYS[i]
+      const name = keys[i]
       row.setAttribute('aria-pressed', key === name)
       row.children[1].textContent = mutationPercent(rates[name])
       row.children[2].textContent = mutationPercent(generation.meanRates[name])
     })
-    get('rateName').textContent = rateLabels[key][0] + ' · ' + mutationPercent(rates[key])
-    get('rateMeaning').textContent = rateLabels[key][1]
+    get('rateName').textContent = labels[key][0] + ' · ' + mutationPercent(rates[key])
+    get('rateMeaning').textContent = labels[key][1]
     showOrigin(member)
-    const audit = member.directMutation
+    const audit = member.spatialMutation ?? member.directMutation
     get('rateChild').textContent = 'Naissance de #' + member.id + ' · ' + (!index ? 'fondateur' :
-      !audit ? 'copie' : member.focus ? 'croisement ciblé' : 'croisement classique')
+      !audit ? 'copie' : member.focus ? 'croisement ciblé' : member.spatial ? 'croisement 3D' : 'croisement classique')
     const observed = get('rateObserved')
     if (!audit) {
       observed.textContent = !index ? 'Poids aléatoires, sans croisement.' : 'Copie sans mutation.' +
         (member.trained ? ' L’apprentissage individuel peut ensuite corriger les poids.' : '')
+    } else if (member.spatial) {
+      const i = keys.indexOf(key), draws = audit.eligible[i], hits = audit.triggered[i]
+      const scope = member.focus ? 'Sortie « ' + timeline.dataset.classes[member.focus.output] + ' » · ' : ''
+      observed.textContent = scope + (!draws ? 'Aucun tirage pour cette mutation à cette naissance.' :
+        'Tirages déclenchés avant apprentissage · ' + hits + ' sur ' + draws + '. ' +
+        'Un paramètre déjà à sa limite peut rester inchangé.')
     } else if (!audit.eligible) {
       observed.textContent = 'Aucun poids direct éligible à la mutation.'
     } else {
@@ -5802,7 +6488,13 @@ function setupMutations(timeline) {
   get('mutationButton').onclick = () => {
     timeline.stop()
     const evolving = !!timeline.member.rates
-    key = timeline.member.focus ? 'targeted' : 'direct'
+    keys = timeline.spatial ? SPATIAL_RATE_KEYS : RATE_KEYS
+    labels = timeline.spatial ? spatialRateLabels : rateLabels
+    fixed = timeline.spatial ? SPATIAL_RATES : FIXED_RATES
+    key = timeline.member.focus ? 'targeted' : keys[0]
+    rows = keys.map(rateRow)
+    get('rateList').replaceChildren(...rows)
+    get('rateList').scrollTop = 0
     get('mutationBadge').textContent = MUTATION_MODES[timeline.view.run.plan.mutation]
     get('mutationIntro').textContent = evolving ?
       'Lors d’un croisement, chaque taux vient d’un des deux parents, à chances égales. Il a ensuite ' + mutationPercent(RATE_MUTATION) +
@@ -5837,8 +6529,79 @@ function setupMutations(timeline) {
 
 // comparison.mjs
 const trialNumber = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
-const trialLetters = ['A', 'B', 'C']
+const trialLetters = [...'ABCDEFGHIJKL']
+const allStrategies = [...CLASSIC_STRATEGIES, ...SPATIAL_STRATEGIES]
 const trialAxes = { energy: 'byEnergy', generation: 'byGeneration', count: 'byBudget' }
+
+function generationRange(value) {
+  const last = value.lastIndex ?? value.index
+  return 'G' + value.index + (last > value.index ? '–' + last : '')
+}
+
+// Keep the order and colours of the three strategies identical on the two
+// plots. Signed differences use unrounded scores at the same cursor position.
+function setupTrialSummary(table, offsets) {
+  const rows = CLASSIC_STRATEGIES.map((strategy, i) => {
+    const row = table.tBodies[0].insertRow()
+    const title = document.createElement('th')
+    title.scope = 'row'
+    title.className = 'arm' + trialLetters[i]
+    title.textContent = STRATEGIES[strategy]
+    row.append(title)
+    const pair = offsets.map(offset => {
+      const cell = row.insertCell()
+      const score = document.createElement('strong'), detail = document.createElement('small')
+      const generation = document.createElement('span'), cost = document.createElement('span')
+      detail.append(generation, cost)
+      cell.append(score, detail)
+      return { index: offset + i, score, generation, cost }
+    })
+    return { pair, delta: row.insertCell() }
+  })
+  return (values, read) => {
+    rows.forEach(({ pair, delta }) => {
+      for (const { index, score, generation, cost } of pair) {
+        const value = values[index]
+        score.textContent = rateText(read(value))
+        generation.textContent = generationRange(value)
+        cost.textContent = trialNumber(value.spent / 1e6) + ' MMAC'
+      }
+      const a = read(values[pair[0].index]), b = read(values[pair[1].index])
+      delta.textContent = gainText(a, b)
+    })
+  }
+}
+
+// Group the columns by architecture and mutation policy on narrow screens too.
+function makeLedger(panel, plans, hybrid, duels) {
+  const lessonRows = hybrid ? { baseline: 'Validation avant', forward: 'Propagation des lots',
+    backward: 'Rétropropagation', update: 'Mise à jour des poids' } : {}
+  const duelRows = duels ? { duel: 'Duels' } : {}
+  const rows = Object.entries({ evaluation: 'Examens finaux', ...lessonRows, ...duelRows, spent: 'Total' })
+    .map(([key, title]) => ({ key, title, cells: [] }))
+  panel.querySelectorAll('table').forEach(t => t.remove())
+  for (let offset = 0; offset < plans.length; offset += 3) {
+    const table = document.createElement('table')
+    const header = table.createTHead().insertRow()
+    const group = plans.slice(offset, offset + 3)
+    const architecture = isSpatialStrategy(group[0].strategy) ? 'Spatial 3D' : 'Classique'
+    const name = plans.length < 6 ? 'Depuis G0' : architecture + ' · taux ' + MUTATION_MODES[group[0].mutation].toLowerCase()
+    const titles = group.map((plan, i) => trialLetters[offset + i] + ' · ' + STRATEGIES[plan.strategy])
+    for (const title of [name + ' (MMAC)', ...titles]) {
+      const th = document.createElement('th')
+      th.textContent = title
+      header.append(th)
+    }
+    const body = table.createTBody()
+    for (const { title, cells } of rows) {
+      const row = body.insertRow()
+      row.insertCell().textContent = title
+      cells.push(...group.map(() => row.insertCell()))
+    }
+    panel.insertBefore(table, panel.querySelector('p'))
+  }
+  return rows
+}
 
 function setupComparison(timeline) {
   const { get } = timeline
@@ -5848,10 +6611,19 @@ function setupComparison(timeline) {
   const grade = get('trialClass'), metric = get('trialMetric'), sample = get('trialSample')
   const slider = get('trialSlider'), third = get('toggleThird')
   const preset = get('strategyPreset'), lesson = lessonControls(get, 'trialLesson'), viewMode = get('trialView')
-  const strategyIds = Object.keys(STRATEGIES)
+  const spatialPreset = get('spatialPreset'), volumePreset = get('volumePreset'), sixPreset = get('sixPreset')
+  const sixSize = get('sixSize'), sixSide = get('sixSide'), phase = get('sixPhase')
+  const twelvePreset = get('twelvePreset'), sixMutation = get('sixMutation'), plotGroup = get('plotGroup')
+  const groupMemory = get('groupMemory')
+  const summary = setupTrialSummary(get('sixSummary'), [0, 3])
+  const twelveSummary = get('twelveSummary')
+  const classicSummary = setupTrialSummary(twelveSummary.children[0], [0, 6])
+  const spatialSummary = setupTrialSummary(twelveSummary.children[1], [3, 9])
+  mutationOptions(sixMutation)
+  sixSize.min = MIN_POPULATION
+  sixSize.max = MAX_POPULATION
   const mutationPreset = get('mutationPreset'), rate = get('trialRate')
-  rate.replaceChildren(...RATE_KEYS.map(k => new Option(rateLabels[k][0], k)))
-  const arms = trialLetters.map(letter => {
+  const arms = trialLetters.slice(0, 3).map(letter => {
     const size = get('size' + letter), side = get('side' + letter)
     const strategy = get('strategy' + letter)
     strategyOptions(strategy)
@@ -5866,11 +6638,18 @@ function setupComparison(timeline) {
   limit.max = LAST_GENERATION
 
   function settings() {
-    const active = arms.slice(0, count)
+    // Each policy has a block of six, classic followed by spatial. Keep the
+    // strategy order identical for paired differences, legends and ledgers.
+    const policies = count === 12 ? ['fixed', 'evolving'] : [sixMutation.value]
+    const active = count >= 6 ? policies.flatMap(mutation => allStrategies.map(strategy => ({
+      size: +sixSize.value, side: +sixSide.value, strategy, mutation, memory: groupMemory.checked
+    }))) : arms.slice(0, count).map(a => ({
+      size: +a.size.value, side: +a.side.value, strategy: a.strategy.value, mutation: a.mutation.value, memory: a.memory.checked
+    }))
     return {
-      sizes: active.map(a => +a.size.value), sides: active.map(a => +a.side.value),
-      strategies: active.map(a => a.strategy.value), mutations: active.map(a => a.mutation.value), learning: lesson.read(),
-      memories: active.map(a => a.memory.checked),
+      sizes: active.map(a => a.size), sides: active.map(a => a.side),
+      strategies: active.map(a => a.strategy), mutations: active.map(a => a.mutation), learning: lesson.read(),
+      memories: active.map(a => a.memory),
       seed: +seed.value, repeats: +repeats.value, limit: +limit.value,
       budget: mode.value === 'energy' ? +budget.value * 1e6 : null
     }
@@ -5890,14 +6669,30 @@ function setupComparison(timeline) {
   function preview() {
     const data = timeline.dataset
     const { sizes, sides, strategies, mutations, memories, learning } = settings()
-    const costs = []
+    const grouped = count >= 6
+    const costs = strategies.map((strategy, i) => founderCost(data,
+      Math.max(MIN_POPULATION, Math.min(MAX_POPULATION, sizes[i])), sides[i], { ...learning, strategy }))
     const energy = mode.value === 'energy'
     get('budgetLabel').hidden = !energy
     get('limitLabel').hidden = energy
+    get('trialGroups').hidden = third.hidden = grouped
+    get('sixSetup').hidden = !grouped
+    sixPreset.setAttribute('aria-pressed', count === 6)
+    twelvePreset.setAttribute('aria-pressed', count === 12)
+    get('sixSetup').classList.toggle('withPolicy', count === 6)
+    sixMutation.parentElement.hidden = count !== 6
+    if (grouped) {
+      get('groupDescription').textContent = count === 12 ?
+        'Classique et spatial 3D · Taux fixes et héréditaires · Mêmes graines' :
+        'En classique et en 3D, avec les mêmes graines.'
+      get('sixEstimate').textContent = 'G0 par population · ' + trialNumber(Math.min(...costs) / 1e6) +
+        ' à ' + trialNumber(Math.max(...costs) / 1e6) + ' MMAC'
+    }
     get('groupC').hidden = count === 2
     third.textContent = count === 2 ? '+ Ajouter C' : '− Retirer C'
     third.setAttribute('aria-expanded', count === 3)
     arms.forEach(({ size, side, strategy, preview, estimate }, i) => {
+      if (grouped) return
       const duplicate = sizes.some((n, j) => j < i && n === sizes[i] && sides[j] === sides[i] &&
         strategies[j] === strategies[i] && mutations[j] === mutations[i] && memories[j] === memories[i])
       size.setCustomValidity(duplicate ? 'Choisis des populations différentes en modifiant au moins un réglage.' : '')
@@ -5905,31 +6700,29 @@ function setupComparison(timeline) {
       strategy.title = strategyNotes[strategy.value]
       const n = +side.value
       drawThumbnail(preview, reduceImage(source, n))
-      const cost = founderCost(data, Math.max(MIN_POPULATION, Math.min(MAX_POPULATION, sizes[i])), n, {
-        ...learning, strategy: strategy.value
-      })
-      costs.push(cost)
-      estimate.textContent = (n ** 2) + ' pixels · G0 ≈ ' + trialNumber(cost / 1e6) + ' MMAC'
+      estimate.textContent = (n ** 2) + ' pixels · G0 ≈ ' + trialNumber(costs[i] / 1e6) + ' MMAC'
     })
     budget.min = Math.ceil(Math.max(...costs) / 1e6)
     budget.max = Math.max(+budget.min, Math.floor(Math.min(...costs) * (LAST_GENERATION + 1) / 1e6))
     if (defaultBudget) budget.value = Math.max(+budget.min, Math.min(1000, +budget.max))
     get('budgetHint').textContent = energy ?
-      '1 MMAC = 1 million de multiplications avec addition. Budget par essai de ' + trialNumber(+budget.min) +
-      ' à ' + trialNumber(+budget.max) + ' MMAC' + (strategies.some(s => s !== 'darwin') ? ', apprentissage compris.' : '.') :
+      '1 MMAC = 1 million de multiplications avec addition. Budget par population et par graine de ' + trialNumber(+budget.min) +
+      ' à ' + trialNumber(+budget.max) + ' MMAC' + (strategies.some(usesLesson) ? ', apprentissage compris.' : '.') :
       'Une génération peut coûter plus cher dans une population que dans une autre.'
     controls()
   }
 
   function controls() {
     const running = frame != null, same = sameSettings()
-    for (const field of [seed, repeats, mode, third, preset, mutationPreset]) field.disabled = running
+    for (const field of [seed, repeats, mode, third, preset, spatialPreset, volumePreset, sixPreset, twelvePreset, mutationPreset]) field.disabled = running
+    sixSide.disabled = sixSize.disabled = groupMemory.disabled = running || count < 6
+    sixMutation.disabled = running || count !== 6
     budget.disabled = running || mode.value !== 'energy'
     limit.disabled = running || mode.value === 'energy'
     arms.forEach(({ size, side, strategy, mutation, memory }, i) => {
-      size.disabled = side.disabled = strategy.disabled = mutation.disabled = memory.disabled = running || i >= count
+      size.disabled = side.disabled = strategy.disabled = mutation.disabled = memory.disabled = running || count >= 6 || i >= count
     })
-    lesson.show(arms.slice(0, count).some(a => a.strategy.value !== 'darwin'), running)
+    lesson.show(count >= 6 || arms.slice(0, count).some(a => usesLesson(a.strategy.value)), running)
     start.textContent = running ? 'Pause' : !same ? 'Comparer' : trial.done ? 'Terminé' : 'Reprendre'
     start.disabled = !running && same && trial.done
     get('trialProgress').hidden = !trial
@@ -5951,47 +6744,79 @@ function setupComparison(timeline) {
       const at = series[i].x
       return axis === 'energy' ? trialNumber(at / 1e6) : axis === 'count' ? trialNumber(at) : 'G' + at
     }
-    const plot = (canvas, legend, read, rates = false) => {
-      const curves = values.map((value, i) => {
-        legend.children[i].textContent = trialLetters[i] + ' · ' + (rates ? mutationPercent : rateText)(read(value))
-        return [k => read(series[k].values[i]), strokes[i], dashes[i]]
+    const grouped = values.length >= 6, twelve = values.length === 12
+    const strategyIndex = twelve ? CLASSIC_STRATEGIES.indexOf(plotGroup.value) : -1
+    const policy = twelve ? plotGroup.value : trial.plans[0].mutation
+    // Both charts use these same indices, shifted by three for the volume.
+    const paired = strategyIndex >= 0
+    const indices = paired ? [strategyIndex, strategyIndex + 6] :
+      twelve && policy === 'evolving' ? [6, 7, 8] : values.length === 2 ? [0, 1] : [0, 1, 2]
+    const plot = (canvas, legend, read, rates = false, offset = 0) => {
+      if (grouped) legend.children[2].hidden = paired
+      const curves = indices.map((local, i) => {
+        const n = local + offset, plan = trial.plans[n]
+        const label = paired ? MUTATION_MODES[plan.mutation] : grouped ? STRATEGIES[CLASSIC_STRATEGIES[i]] :
+          trialLetters[i] + (trial.spatial ? ' ' + STRATEGIES[plan.strategy] : '')
+        const color = paired ? strategyIndex : i
+        legend.children[i].className = 'arm' + trialLetters[color] + (paired ? ' ' + plan.mutation + 'Line' : '')
+        legend.children[i].textContent = label + ' · ' + (rates ? mutationPercent : rateText)(read(values[n]))
+        return [k => read(series[k].values[n]), strokes[color], dashes[i]]
       })
-      const delta = read(values[1]) - read(values[0])
-      legend.lastElementChild.textContent = 'B − A = ' + gainText(0, delta)
-      legend.lastElementChild.hidden = values.length === 3
+      legend.lastElementChild.hidden = values.length !== 2
+      if (values.length === 2) legend.lastElementChild.textContent = 'B − A = ' + gainText(read(values[0]), read(values[1]))
       const ceiling = rates ? rateScale(series.reduce((peak, point) => Math.max(peak, ...point.values.map(read)), 0)) : 1
       drawHistory(canvas, tip, index, colors, curves, true, tickLabel, axis === 'energy', ceiling)
     }
     const before = m => grade.value === 'all' ? m.beforeValidation : grade.value === 'mean' ? m.beforeMean : m.beforeRecall[+grade.value]
     const after = m => grade.value === 'all' ? m.validation : grade.value === 'mean' ? m.mean : m.recall[+grade.value]
-    const learning = hybrid && viewMode.value === 'learning'
-    get('beforePlot').hidden = !learning
-    get('distancePlot').hidden = learning
+    const learning = !grouped && hybrid && viewMode.value === 'learning'
+    get('beforePlot').hidden = !learning && !grouped
+    get('distancePlot').hidden = learning || grouped
     get('trialTarget').textContent = grade.value === 'mean' ? 'Population' : 'Champion'
-    if (learning) plot(get('trialBeforeCurve'), get('trialBeforeScores'), before)
-    plot(get('trialPerformance'), get('trialScores'), after)
+    if (grouped) {
+      const read = phase.value === 'birth' ? before : after
+      const filter = strategyIndex >= 0 ? STRATEGIES[plotGroup.value] : 'Taux ' + MUTATION_MODES[policy].toLowerCase()
+      get('trialTarget').textContent += ' · ' + filter
+      get('trialBeforeTarget').textContent = get('trialTarget').textContent
+      plot(get('trialBeforeCurve'), get('trialBeforeScores'), read)
+      plot(get('trialPerformance'), get('trialScores'), read, false, 3)
+      if (twelve) {
+        classicSummary(values, read)
+        spatialSummary(values, read)
+      } else summary(values, read)
+    } else {
+      if (learning) plot(get('trialBeforeCurve'), get('trialBeforeScores'), before)
+      plot(get('trialPerformance'), get('trialScores'), after)
+    }
     const comparingRates = viewMode.value === 'rates'
-    if (!learning) {
+    if (!learning && !grouped) {
       metric.hidden = comparingRates
       rate.hidden = !comparingRates
-      get('distanceTitle').textContent = comparingRates ? 'Taux de mutation moyen' : 'Diversité génétique'
+      get('distanceTitle').textContent = comparingRates ? 'Taux de mutation moyen' : trial.spatial ? 'Population' : 'Diversité génétique'
       get('trialDiversity').setAttribute('aria-label', get('distanceTitle').textContent)
       plot(get('trialDiversity'), get('trialDistances'), comparingRates ?
         m => m.meanRates[rate.value] : m => m[metric.value], comparingRates)
     }
+    const showPolicy = trial.plans.some(p => p.mutation === 'evolving')
+    const policyText = i => 'Taux ' + MUTATION_MODES[trial.plans[i].mutation].toLowerCase()
     values.forEach((value, i) => {
       const size = trial.sizes[i], box = get('trialCosts').children[i]
       const last = value.lastIndex ?? value.index
-      const generation = 'G' + value.index + (last > value.index ? '–' + last : '')
+      const generation = generationRange(value)
       const attempts = last === value.index ? trialNumber((value.index + 1) * size) + ' évaluations' : 'selon la graine'
       const strategy = STRATEGIES[trial.plans[i].strategy]
-      const method = evolvingRates ? 'Taux ' + MUTATION_MODES[trial.plans[i].mutation].toLowerCase() + ' · ' : ''
-      box.firstChild.textContent = trialLetters[i] + ' · ' + (hybrid ? strategy + ' · ' : '') +
+      const method = showPolicy ? policyText(i) + ' · ' : ''
+      box.firstChild.textContent = trialLetters[i] + ' · ' + (hybrid || trial.spatial ? strategy + ' · ' : '') +
         method + (duels ? (trial.memories[i] ? 'Avec duels · ' : 'Sans duel · ') : '') +
         size + ' individus · ' + generation + (hybrid ? '' : ' · ' + attempts)
       box.children[1].textContent = gridText(trial.sides[i]) + ' · ' + macText(value.spent)
-      box.children[2].textContent = trialNumber(value.connections) + ' MAC par image' +
+      box.children[2].textContent = trialNumber(value.macs ?? value.connections) + ' MAC par image' +
         (axis === 'energy' ? ' · ' + trialNumber(100 * value.spent / x) + ' % du budget' : '')
+      if (trial.spatial) {
+        box.querySelector('.trialProfile').textContent = 'Champion · ' + trialNumber(value.connections) +
+          ' liens · génome de ' + trialNumber(value.bytes) + ' octets'
+        box.querySelector('.trialElapsed').textContent = 'Calcul depuis G0 · ' + trialNumber(value.elapsed) + ' ms'
+      }
       if (hybrid) {
         box.children[3].textContent = rateText(before(value)) + ' → ' + rateText(after(value)) + '   ' + gainText(before(value), after(value))
         box.children[4].textContent = 'Rétropropagation · ' + macText(value.cumulative.backward)
@@ -6018,10 +6843,12 @@ function setupComparison(timeline) {
       'Les deux mesures suivent le même champion, choisi après apprentissage.'
     const reference = comparingRates && rate.value === 'direct' && trial.plans.some(p => p.mutation === 'fixed') ?
       'Le taux fixe de 3,84 % est la moyenne théorique des régimes à 1,4 % et 7,5 %. ' : ''
-    get('trialInsight').textContent = reference + (learning ? matched + ' ' : '') + cost + hint
+    const difference = twelve ? 'Les écarts indiquent le gain des taux héréditaires sur les taux fixes, en points de pourcentage. ' : ''
+    get('trialInsight').textContent = difference + reference + (learning ? matched + ' ' : '') + cost + hint
     timeline.energy.trial(values.map((v, i) => ({
-      label: trialLetters[i] + ' (' + (hybrid ? STRATEGIES[trial.plans[i].strategy] : gridText(trial.sides[i])) + ')',
-      spent: v.spent, connections: v.connections
+      label: trialLetters[i] + ' (' + (hybrid || trial.spatial ? STRATEGIES[trial.plans[i].strategy] : gridText(trial.sides[i])) +
+        (showPolicy ? ' · ' + policyText(i) : '') + ')',
+      spent: v.spent, macs: v.macs ?? v.connections
     })), +sample.value === 0 && trial.seeds.length > 1)
   }
 
@@ -6070,33 +6897,60 @@ function setupComparison(timeline) {
   function prepareSeries() {
     series = null
     axis = trial?.budget ? 'energy' : 'generation'
-    metric.value = 'weights'
-    rate.value = 'direct'
-    hybrid = trial?.plans.some(p => p.strategy !== 'darwin') ?? false
-    evolvingRates = trial?.plans.some(p => p.mutation === 'evolving') ?? false
+    // The form can be changed while an earlier result is still displayed.
+    // Only the stored trial determines how many series to plot.
+    const grouped = trial?.sizes.length >= 6, twelve = trial?.sizes.length === 12
+    const profiles = get('sixProfiles'), boxes = get('trialCosts')
+    get('sixSummary').hidden = trial?.sizes.length !== 6
+    phase.hidden = profiles.hidden = !grouped
+    twelveSummary.hidden = plotGroup.hidden = !twelve
+    plotGroup.value = 'evolving'
+    profiles.querySelector('summary').textContent = twelve ? 'Détail des douze configurations' : 'Détail des six populations'
+    phase.value = 'after'
+    profiles.open = false
+    if (grouped) profiles.append(boxes, get('profileNote'))
+    else get('trialInsight').before(boxes, get('profileNote'))
+    get('trialBeforeTitle').textContent = grouped ? 'Classique' : 'Avant apprentissage'
+    get('trialBeforeTarget').textContent = grouped ? 'Champion' : 'À la naissance'
+    get('trialBeforeCurve').setAttribute('aria-label', grouped ? 'Validation en classique' : 'Validation avant apprentissage')
+    get('trialPerformance').setAttribute('aria-label', grouped ? 'Validation en 3D' : 'Réussite des champions en validation')
+    // Direct pixel-to-output weights do not exist in spatial graphs.
+    const spatial = !!trial?.spatial
+    get('profileNote').hidden = !spatial
+    get('distanceTitle').textContent = spatial ? 'Population' : 'Diversité génétique'
+    metric.replaceChildren(spatial ? new Option('Validation moyenne', 'mean') : new Option('Poids directs', 'weights'),
+      new Option(spatial ? 'Diversité des neurones' : 'Neurones cachés', 'neurons'))
+    metric.setAttribute('aria-label', spatial ? 'Mesure de population' : 'Mesure de diversité')
+    get('trialDiversity').setAttribute('aria-label', spatial ? 'Validation moyenne ou diversité des neurones' : 'Diversité des populations')
+    const keys = spatial ? SPATIAL_RATE_KEYS : RATE_KEYS
+    const labels = spatial ? spatialRateLabels : rateLabels
+    rate.replaceChildren(...keys.map(k => new Option(labels[k][0], k)))
+    hybrid = trial?.plans.some(p => usesLesson(p.strategy)) ?? false
+    // Similar names can denote different events in the two architectures.
+    evolvingRates = !!trial?.plans.some(p => p.mutation === 'evolving') &&
+      trial.plans.every(p => isSpatialStrategy(p.strategy) === spatial)
     duels = trial?.memories.some(Boolean) ?? false
     get('trialLedger').hidden = !hybrid && !duels
     get('trialTarget').hidden = !hybrid
-    viewMode.hidden = !hybrid && !evolvingRates
+    viewMode.hidden = grouped || (!hybrid && !evolvingRates)
     viewMode.options[0].hidden = viewMode.options[0].disabled = !hybrid
-    viewMode.options[1].textContent = hybrid ? 'Après et diversité' : 'Validation et diversité'
+    viewMode.options[1].textContent = spatial ? 'Après et population' : hybrid ? 'Après et diversité' : 'Validation et diversité'
     viewMode.options[2].hidden = viewMode.options[2].disabled = !evolvingRates
     const contrast = evolvingRates && trial.plans.some(p => p.mutation === 'fixed')
     viewMode.value = contrast || (!hybrid && evolvingRates) ? 'rates' : hybrid ? 'learning' : 'diversity'
-    get('trialPerformanceTitle').textContent = hybrid ? 'Après apprentissage' : 'Validation du champion'
+    get('trialPerformanceTitle').textContent = grouped ? 'Spatial 3D' : hybrid ? 'Après apprentissage' : 'Validation du champion'
     const classes = timeline.dataset.classes
     grade.replaceChildren(new Option(hybrid ? 'Champion · ensemble' : 'Ensemble', 'all'),
       ...classes.map((name, i) => new Option(name, i)))
     if (hybrid) grade.add(new Option('Population · moyenne', 'mean'))
     grade.value = 'all'
     sample.replaceChildren()
-    const boxes = get('trialCosts')
     boxes.replaceChildren()
     if (trial) {
       if (trial.seeds.length > 1) sample.add(new Option('Moyenne des ' + trial.seeds.length + ' essais', 0))
       trial.seeds.forEach((s, i) => sample.add(new Option('Graine ' + s, i + 1)))
       for (const legend of [get('trialBeforeScores'), get('trialScores'), get('trialDistances')]) {
-        legend.replaceChildren(...trial.sizes.map((_, i) => {
+        legend.replaceChildren(...trial.sizes.slice(0, 3).map((_, i) => {
           const label = document.createElement('span')
           label.className = 'arm' + trialLetters[i]
           return label
@@ -6104,31 +6958,12 @@ function setupComparison(timeline) {
       }
       trial.sizes.forEach((_, i) => {
         const box = document.createElement('div')
-        box.className = 'arm' + trialLetters[i]
-        box.innerHTML = '<span></span><strong></strong><small></small>' + (hybrid ? '<b></b><small></small>' : '')
+        box.className = 'arm' + trialLetters[i % 3]
+        box.innerHTML = '<span></span><strong></strong><small></small>' + (hybrid ? '<b></b><small></small>' : '') +
+          (spatial ? '<small class="trialProfile"></small><small class="trialElapsed"></small>' : '')
         boxes.append(box)
       })
-      if (hybrid || duels) {
-        const table = get('trialLedger').querySelector('table')
-        const header = table.tHead.rows[0]
-        header.replaceChildren(header.cells[0])
-        header.cells[0].textContent = 'Depuis G0 (MMAC)'
-        trial.plans.forEach((plan, i) => {
-          const th = document.createElement('th')
-          th.textContent = trialLetters[i] + ' · ' + STRATEGIES[plan.strategy]
-          header.append(th)
-        })
-        const body = table.tBodies[0]
-        body.replaceChildren()
-        const lessonRows = hybrid ? { baseline: 'Validation avant', forward: 'Propagation des lots',
-          backward: 'Rétropropagation', update: 'Mise à jour des poids' } : {}
-        const duelRows = duels ? { duel: 'Duels' } : {}
-        ledger = Object.entries({ evaluation: 'Examens finaux', ...lessonRows, ...duelRows, spent: 'Total' }).map(([key, title]) => {
-          const row = body.insertRow()
-          row.insertCell().textContent = title
-          return { key, cells: trial.plans.map(() => row.insertCell()) }
-        })
-      }
+      if (hybrid || duels) ledger = makeLedger(get('trialLedger'), trial.plans, hybrid, duels)
     }
     sample.disabled = sample.length < 2
     preview()
@@ -6139,6 +6974,9 @@ function setupComparison(timeline) {
     timeline.stop()
     const { view, dataset } = timeline
     const { population, selection, side, plan } = view.run
+    const strategyIds = timeline.spatial ? SPATIAL_STRATEGIES : CLASSIC_STRATEGIES
+    spatialPreset.title = 'Comparer ' + STRATEGIES[CLASSIC_STRATEGIES[strategyIds.indexOf(plan.strategy)]] +
+      ' en classique et en 3D à grille et effectif identiques'
     const { uniform, preserve } = selection
     const corrections = view.book.items
     trial = view.trial
@@ -6154,11 +6992,12 @@ function setupComparison(timeline) {
       suggestedPlan.strategy !== plan.strategy || suggestedPlan.mutation !== plan.mutation ||
       suggestedPlan.memory !== selection.memory)
     const comparePlans = plan.strategy !== 'darwin'
-    count = custom ? 2 : trial?.sizes.length ?? (mnist || comparePlans ? 3 : 2)
+    count = custom ? 2 : trial?.sizes.length ?? (plan.strategy === 'spatial' ? 2 : mnist || comparePlans ? 3 : 2)
     const grids = comparePlans ? [side, side, side] : mnist ? [side === 28 || side === 14 ? 8 : side, 14, 28] :
       [side, side, side === 4 ? 6 : 4]
     const sizes = [population, mnist || comparePlans ? population : alternative, population]
-    const strategies = comparePlans ? strategyIds.slice() : Array(3).fill('darwin')
+    const strategies = plan.strategy === 'spatial' ? ['darwin', 'spatial', 'lamarck'] :
+      comparePlans ? strategyIds.slice() : Array(3).fill('darwin')
     if (custom) {
       grids[0] = side
       grids[1] = suggestedGrid
@@ -6178,6 +7017,10 @@ function setupComparison(timeline) {
         trial?.memories[i] ?? selection.memory
       gridOptions(arm.side, dataset, custom ? grids[i] : trial?.sides[i] ?? grids[i])
     })
+    sixSize.value = count >= 6 ? trial.sizes[0] : population
+    gridOptions(sixSide, dataset, count >= 6 ? trial.sides[0] : side)
+    sixMutation.value = count === 6 ? trial.plans[0].mutation : plan.mutation
+    groupMemory.checked = count >= 6 ? trial.memories[0] : selection.memory
     lesson.set(suggestedPlan ?? trial?.plans[0] ?? plan)
     seed.value = trial?.seeds[0] ?? view.run.seed
     limit.value = trial && !trial.budget ? trial.limit : 100
@@ -6207,19 +7050,31 @@ function setupComparison(timeline) {
     seed.value = get('evoSeed').value
     controls()
   }
-  preset.onclick = () => {
-    count = 3
+  function applyPreset(group) {
+    count = group ? 3 : 2
     mode.value = 'energy'
-    const { population, side } = timeline.view.run
+    const { population, side, plan } = timeline.view.run
+    const index = (timeline.spatial ? SPATIAL_STRATEGIES : CLASSIC_STRATEGIES).indexOf(plan.strategy)
+    const strategies = group ?? [CLASSIC_STRATEGIES[index], SPATIAL_STRATEGIES[index], index === 1 ? 'darwin' : 'lamarck']
     arms.forEach((arm, i) => {
-      arm.strategy.value = strategyIds[i]
-      arm.mutation.value = timeline.view.run.plan.mutation
+      arm.strategy.value = strategies[i]
+      arm.mutation.value = plan.mutation
       arm.memory.checked = timeline.view.run.selection.memory
       arm.size.value = population
       arm.side.value = side
     })
     preview()
   }
+  preset.onclick = () => applyPreset(CLASSIC_STRATEGIES)
+  volumePreset.onclick = () => applyPreset(SPATIAL_STRATEGIES)
+  spatialPreset.onclick = () => applyPreset()
+  function groupPreset(n) {
+    count = n
+    mode.value = 'energy'
+    preview()
+  }
+  sixPreset.onclick = () => groupPreset(6)
+  twelvePreset.onclick = () => groupPreset(12)
   function pair(compareDuels) {
     count = 2
     mode.value = 'energy'
@@ -6281,7 +7136,7 @@ function setupComparison(timeline) {
     slider.value = position
     render()
   }
-  viewMode.onchange = metric.onchange = rate.onchange = grade.onchange = render
+  plotGroup.onchange = phase.onchange = viewMode.onchange = metric.onchange = rate.onchange = grade.onchange = render
   slider.onpointerdown = pause
   slider.oninput = () => {
     const position = slider.value
@@ -6331,18 +7186,18 @@ function setupEnergy(get) {
         return n.toLocaleString('fr-FR', { maximumSignificantDigits: 4, notation }) + ' J'
       }
       body.replaceChildren()
-      for (const { label, spent, connections } of rows) {
+      for (const { label, spent, macs } of rows) {
         const tr = body.insertRow()
         tr.insertCell().textContent = label
         tr.insertCell().textContent = joules(spent)
-        tr.insertCell().textContent = joules(connections * 1e6)
+        tr.insertCell().textContent = joules(macs * 1e6)
       }
       const notes = []
       if (mean) notes.push('Chaque ligne donne la moyenne par essai.')
-      const sorted = rows.slice().sort((a, b) => a.connections - b.connections)
+      const sorted = rows.slice().sort((a, b) => a.macs - b.macs)
       const low = sorted[0], high = sorted.at(-1)
-      if (low.connections && high.connections / low.connections >= 1.01) {
-        const ratio = (high.connections / low.connections).toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+      if (low.macs && high.macs / low.macs >= 1.01) {
+        const ratio = (high.macs / low.macs).toLocaleString('fr-FR', { maximumFractionDigits: 2 })
         notes.push('Pour le même nombre de prédictions, le champion ' + high.label + ' utilise ' + ratio +
           ' fois l’énergie du champion ' + low.label + ' dans cette simulation.')
       }
@@ -6390,7 +7245,8 @@ function setupChampions(timeline) {
     const detail = document.createElement('small')
     label.textContent = title + ' · ' + name(member.id)
     score.textContent = points(member.fitness) + ' / 100'
-    detail.textContent = 'Perte ' + member.loss.toFixed(4).replace('.', ',')
+    detail.textContent = 'Perte ' + member.loss.toFixed(4).replace('.', ',') +
+      (timeline.spatial ? ' · ' + macText(member.macs) + ' par image' : '')
     button.append(label, score, detail)
     button.classList.toggle('winner', wins)
     button.onclick = () => openMember(member.id)
@@ -6413,6 +7269,7 @@ function setupChampions(timeline) {
       const id = duel.retained ? duel.id : members[0].id
       verdict.textContent = '#' + id + ' remporte le duel' +
         (duel.fitness !== members[0].fitness ? ' au score.' :
+          timeline.spatial && duel.macs !== members[0].macs ? ' grâce à son coût plus faible par image.' :
           duel.loss !== members[0].loss ? ' grâce à sa perte plus faible.' : ' à égalité parfaite.') +
         (duel.retained && index < LAST_GENERATION && (next ? next.reproduction.memory : toggle.checked) ?
           ' Il ' + (next ? 'est' : 'sera') + ' parent en G' + (index + 1) + '.' : '')
@@ -6478,8 +7335,14 @@ function recordMilestones(view, generation) {
   if (index && winner.parents.length === 2 && winner.parents.includes(view.run.history[index - 1].members.at(-1).id)) {
     record('Champion issu du dernier classé', winner)
   }
-  record('Première chaîne de neurones', members.find(m => m.depth >= 2))
-  record('Trois niveaux cachés', members.find(m => m.depth >= 3))
+  if (winner.spatial) {
+    record('Premier déplacement', members.find(m => m.events.some(e => e.startsWith('déplacement'))))
+    record('Premier nouveau voisin', members.find(m => m.events.some(e => e.startsWith('nouveau voisin'))))
+    record('Première naissance', members.find(m => m.events.some(e => e.startsWith('naissance'))))
+  } else {
+    record('Première chaîne de neurones', members.find(m => m.depth >= 2))
+    record('Trois niveaux cachés', members.find(m => m.depth >= 3))
+  }
   record('Premier retrait de neurone', members.find(m => m.events.some(e => e.startsWith('retrait'))))
   for (const threshold of [25, 50, 75, 90, 100]) {
     if (winner.validation >= threshold / 100) record('Validation à ' + threshold + ' %', winner)
@@ -6508,6 +7371,8 @@ class Timeline {
     this.get = get
     this.repaint = repaint
     this.views = new WeakMap()
+    this.spatialViews = new WeakMap()
+    this.spatial = false
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
     this.energy = setupEnergy(get)
@@ -6591,19 +7456,21 @@ class Timeline {
     size.max = MAX_POPULATION
     const side = get('inputSide')
     side.onchange = () => {
-      const inputs = (+side.value) ** 2, count = inputs * this.dataset.classes.length
+      const inputs = (+side.value) ** 2, outputs = this.dataset.classes.length
+      const { connections, macs } = this.spatial ? spatialCost(inputs, outputs) :
+        { connections: inputs * outputs, macs: inputs * outputs }
       drawThumbnail(get('gridExample'), reduceImage(normalize(this.dataset.samples[0]), +side.value))
-      get('gridInputs').textContent = inputs + ' entrées · ' + count.toLocaleString('fr-FR') + ' liens'
-      get('gridCost').textContent = macText(count) + ' par image à G0 · Source ' + gridText(this.dataset.side ?? 8)
+      get('gridInputs').textContent = inputs + ' entrées · ' + connections.toLocaleString('fr-FR') + ' liens'
+      get('gridCost').textContent = macText(macs) + ' par image à G0 · Source ' + gridText(this.dataset.side ?? 8)
     }
     const strategy = get('runStrategy')
-    strategyOptions(strategy)
     strategy.onchange = () => {
       get('strategyHint').textContent = strategyNotes[strategy.value]
-      this.runLesson.show(strategy.value !== 'darwin')
+      this.runLesson.show(usesLesson(strategy.value))
     }
     get('newRun').onclick = get('gridButton').onclick = get('strategyButton').onclick = get('resizePopulation').onclick = () => {
       this.stop()
+      strategyOptions(strategy, this.spatial)
       strategy.value = this.view.run.plan.strategy
       get('mutationMode').value = this.view.run.plan.mutation
       get('runMemory').checked = this.view.run.selection.memory
@@ -6615,7 +7482,8 @@ class Timeline {
       side.onchange()
       get('evoSeed').value = this.view.run.seed
       const history = this.tip ? 'les générations 0 à ' + this.tip : 'la génération initiale'
-      get('resetInfo').textContent = 'Cette action remplacera ' + history + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
+      get('resetInfo').textContent = 'Cette action remplacera ' + history + ' du jeu « ' + this.dataset.name +
+        ' » en mode ' + (this.spatial ? 'spatial 3D' : 'classique') + '. Les autres expériences restent intactes.'
       get('resetEvo').showModal()
       get('resetEvo').scrollTop = 0
     }
@@ -6627,11 +7495,16 @@ class Timeline {
       const links = generation.members.reduce((sum, member) => sum + member.connections, 0)
       const formatCost = n => n.toLocaleString('fr-FR') + ' MAC'
       get('unitLabel').textContent = '#' + m.id + ' · par image'
-      get('unitCost').textContent = formatCost(m.connections)
+      get('unitCost').textContent = formatCost(m.macs)
       get('generationLabel').textContent = 'Population · G' + generation.index
       get('generationCost').textContent = formatCost(generation.cost)
       get('cumulativeCost').textContent = formatCost(generation.spent)
-      this.energy.individual([{ label: '#' + m.id, spent: generation.spent, connections: m.connections }])
+      this.energy.individual([{ label: '#' + m.id, spent: generation.spent, macs: m.macs }])
+      if (m.spatial) {
+        get('spaceCost').textContent = 'Pour cet individu, le premier cycle utilise ' + (2 * m.inputs) +
+          ' MAC pour les pixels. Chacun des ' + (m.cycles - 1) + ' cycles suivants utilise ' + (5 * m.hidden) +
+          ' MAC pour les voisins et la mémoire. Les sorties en ajoutent ' + (m.hidden * m.outputs) + '.'
+      }
       get('energyFormula').textContent = 'À cette génération, les ' + generation.members.length + ' individus totalisent ' +
         links.toLocaleString('fr-FR') + ' liens. Chacun traite ' + m.outputs * PER_CLASS + ' images en sélection et ' +
         this.view.run.validation.images.length + ' en validation. Les copies repassent les deux examens.'
@@ -6648,7 +7521,10 @@ class Timeline {
         get('backpropCost').textContent = formatCost(costs.backward)
         get('updateCost').textContent = formatCost(costs.update)
         get('costLesson').textContent = countText(generation.members.filter(m => m.trained).length, 'élève', 'élèves') +
-          ' · ' + this.view.run.practiceCount + ' images par élève. La rétropropagation calcule le gradient de chaque poids et renvoie l’erreur vers les neurones cachés. Depuis G0, elle représente ' +
+          ' · ' + this.view.run.practiceCount + ' images par élève. ' + (this.spatial ?
+            'L’erreur remonte chaque cycle. Les poids récurrents cumulent les gradients des cycles et sont ajustés une fois par lot.' :
+            'La rétropropagation calcule le gradient de chaque poids et renvoie l’erreur vers les neurones cachés.') +
+          ' Depuis G0, elle représente ' +
           macText(cumulative.backward) + '.'
       }
       get('energyDetail').showModal()
@@ -6657,9 +7533,10 @@ class Timeline {
       e.preventDefault()
       get('resetEvo').close()
       const plan = { ...this.runLesson.read(), strategy: strategy.value, mutation: get('mutationMode').value }
+      const views = this.spatial ? this.spatialViews : this.views
       const next = createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value, plan)
       next.run.selection.memory = get('runMemory').checked
-      this.views.set(this.dataset, next)
+      views.set(this.dataset, next)
       this.load(this.dataset)
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
@@ -6677,6 +7554,8 @@ class Timeline {
     get('geneticPairs').textContent = 'On compare les ' + n + ' individus deux par deux. Chaque pourcentage est la moyenne des ' +
       (n * (n - 1) / 2).toLocaleString('fr-FR') + ' paires possibles.'
     get('weightDistance').textContent = rateText(diversity.weights)
+    get('weightKind').textContent = this.spatial ? 'Poids de sortie différents' : 'Poids directs différents'
+    get('directNote').hidden = this.spatial
     get('neuronDistance').textContent = rateText(diversity.neurons)
     get('pairLabel').textContent = 'Compare le champion #' + members[0].id + ' avec'
     select.replaceChildren(...members.slice(1).map((m, i) => new Option('#' + m.id + ' · Rang ' + (i + 2), i + 1)))
@@ -6684,7 +7563,7 @@ class Timeline {
     select.onchange = () => {
       const peer = genome(members[+select.value], 'inherited')
       const { weights, neurons } = geneticDiversity([champion, peer])
-      const count = champion.direct.length
+      const count = this.spatial ? spatialDistance(champion, peer).total : champion.direct.length
       get('pairResult').textContent = 'Poids différents · ' + Math.round(weights * count) + ' sur ' + count +
         ' (' + rateText(weights) + '). Neurones cachés non partagés · ' + rateText(neurons) + '.'
     }
@@ -6716,12 +7595,25 @@ class Timeline {
     get('goalDialog').showModal()
   }
 
-  load(dataset) {
+  load(dataset, spatial = this.spatial) {
     this.stop()
     this.branch = null
     this.dataset = dataset
-    if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
-    this.view = this.views.get(dataset)
+    this.spatial = spatial
+    const views = spatial ? this.spatialViews : this.views
+    if (!views.has(dataset)) {
+      // Share corrections, but never the population, RNG or timeline.
+      const other = (spatial ? this.views : this.spatialViews).get(dataset)
+      const view = createView(dataset, other?.run.seed ?? 42, other?.book, other?.run.population, other?.run.side,
+        { strategy: spatial ? 'spatial' : 'darwin' })
+      if (other) view.run.selection = { ...other.run.selection }
+      views.set(dataset, view)
+    }
+    this.view = views.get(dataset)
+    this.get('classicMode').setAttribute('aria-pressed', !spatial)
+    this.get('spatialMode').setAttribute('aria-pressed', spatial)
+    this.get('evoCurve').setAttribute('aria-label', 'Validation du champion, validation moyenne et diversité des poids ' +
+      (spatial ? 'de sortie' : 'directs') + ' par génération')
     this.get('activeGrid').textContent = gridText(this.view.run.side)
     this.get('activeStrategy').textContent = STRATEGIES[this.view.run.plan.strategy]
     this.get('activeMutation').textContent = this.view.run.plan.mutation === 'fixed' ? 'Taux fixes' : 'Taux héréditaires'
@@ -6914,6 +7806,13 @@ class Timeline {
       return
     }
     if (!index) {
+      if (m.spatial) {
+        get('origin').textContent = 'Les premiers réseaux 3D'
+        get('story').textContent = run.population + ' réseaux naissent avec ' + m.hidden + ' neurones chacun. Chaque pixel alimente deux neurones proches. Ils échangent des signaux pendant ' + m.cycles + ' cycles avant la prédiction.'
+        get('evoHint').textContent = run.practiceCount ? strategyNotes[run.plan.strategy] :
+          'Lance l’évolution pour voir changer les positions, les voisins et le nombre de cycles.'
+        return
+      }
       get('origin').textContent = 'Les origines'
       get('story').textContent = run.population + ' réseaux naissent sans neurone caché. Chacun relie les ' + run.inputs + ' pixels aux ' +
         m.outputs + ' sorties par ' + m.connections + ' poids aléatoires. Lequel laissera des descendants ?'
@@ -6934,13 +7833,13 @@ class Timeline {
       get('origin').textContent = 'Croisement ciblé'
       get('story').textContent = 'La sortie « ' + name + ' » ' + (m.focus.weakest ?
         'était un point faible de #' + parent.id : 'a été tirée au sort') +
-        '. Seuls ses liens directs et son biais peuvent changer. Les autres sorties gardent leurs poids.'
+        '. Seuls ses poids et son biais peuvent changer. Les autres sorties gardent leurs poids.'
     }
     const mixed = m.parents.some(id => run.generationOf(id) !== index - 1)
     if (mixed) {
       get('origin').textContent = 'Croisement entre générations'
       get('story').textContent = 'Le champion #' + m.parents[1] + ' a gagné le duel en G' + (index - 1) +
-        '. Cet enfant combine ses poids ' + (run.plan.strategy === 'baldwin' ? 'de naissance' : 'finaux') +
+        '. Cet enfant combine ses poids ' + (inheritsBirth(run.plan.strategy) ? 'de naissance' : 'finaux') +
         ' avec ceux de #' + parent.id + ' avant mutation.'
     }
     parents.append(inherited ? 'Parent ' : 'Parents ')
@@ -6954,7 +7853,7 @@ class Timeline {
     }
     if (!mixed) parents.append(' · G' + (index - 1))
     if (run.practiceCount) {
-      if (inherited) get('story').textContent = 'Copie des poids ' + (run.plan.strategy === 'baldwin' ?
+      if (inherited) get('story').textContent = 'Copie des poids ' + (inheritsBirth(run.plan.strategy) ?
         'de naissance' : 'finaux') + ' de #' + parent.id + '. Cette copie passe ensuite son propre examen.'
       if (m.focus) get('story').textContent += ' L’apprentissage peut ensuite modifier les autres poids.'
     }
@@ -7008,6 +7907,342 @@ class Timeline {
   }
 }
 
+// volume.mjs
+// A perspective camera around the unit cube. Keep the image and the class
+// labels in screen space so the endpoints remain legible as the cube turns.
+function volumeCamera(width, height, yaw, pitch) {
+  function rotate({ x, y, z }) {
+    x -= .5
+    y -= .5
+    z -= .5
+    const u = x * Math.cos(yaw) - z * Math.sin(yaw)
+    const w = z * Math.cos(yaw) + x * Math.sin(yaw)
+    const v = y * Math.cos(pitch) + w * Math.sin(pitch)
+    const depth = w * Math.cos(pitch) - y * Math.sin(pitch)
+    const scale = 3.8 / (3.8 - depth)
+    return { x: u * scale, y: v * scale, depth, scale }
+  }
+  const corners = Array.from({ length: 8 }, (_, i) => rotate({ x: i & 1, y: i >> 1 & 1, z: i >> 2 }))
+  const bounds = axis => {
+    const values = corners.map(p => p[axis])
+    const lo = Math.min(...values), hi = Math.max(...values)
+    return { center: (lo + hi) / 2, span: hi - lo }
+  }
+  const x = bounds('x'), y = bounds('y')
+  const size = Math.min(width * .58 / x.span, (height - 28) / y.span)
+  const project = p => ({ ...p, x: width * .52 + size * (p.x - x.center), y: height / 2 + size * (p.y - y.center) })
+  return { corners: corners.map(project), point: n => project(rotate(n)) }
+}
+
+const cellNumber = v => v.toFixed(2).replace('.', ',')
+
+class SpatialView {
+  constructor(get, stopEvolution) {
+    this.get = get
+    const canvas = this.canvas = get('volume')
+    const slider = get('signalTime'), select = get('spaceCell')
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    this.playing = !motion.matches
+    this.time = this.playing ? 0 : .5
+    this.home()
+    motion.onchange = () => { this.playing = !motion.matches; this.paint() }
+    get('homeCamera').onclick = () => { this.home(); this.paint() }
+    get('signalPlay').onclick = () => {
+      stopEvolution()
+      this.playing = !this.playing
+      if (this.playing && this.time >= +slider.max) this.time = 0
+      this.paint()
+    }
+    const seek = step => {
+      stopEvolution()
+      // Land between the two endpoints when stepping by hand. Pausing an
+      // animation instead keeps the exact position of the moving signals.
+      this.time = Math.min(step + .5, +slider.max)
+      this.playing = false
+      this.paint()
+    }
+    slider.oninput = () => seek(+slider.value)
+    get('signalNext').onclick = () => seek((+slider.value + 1) % (+slider.max + 1))
+    select.onchange = () => { stopEvolution(); this.paint() }
+
+    let drag
+    canvas.onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return
+      canvas.setPointerCapture(e.pointerId)
+      drag = { x: e.clientX, y: e.clientY, yaw: this.yaw, pitch: this.pitch }
+    }
+    canvas.onpointermove = e => {
+      if (!drag || !canvas.hasPointerCapture(e.pointerId)) return
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y
+      if (Math.hypot(dx, dy) < 4 && !drag.moved) return
+      drag.moved = true
+      this.yaw = drag.yaw - dx * .012
+      this.pitch = drag.pitch + dy * .012
+      this.paint()
+    }
+    canvas.onpointerup = e => {
+      if (!drag || !canvas.hasPointerCapture(e.pointerId)) return
+      if (!drag.moved) {
+        const rect = canvas.getBoundingClientRect()
+        let id = '', closest = 18
+        this.points.forEach((p, i) => {
+          const distance = Math.hypot(e.clientX - rect.left - p.x, e.clientY - rect.top - p.y)
+          if (distance < closest) {
+            closest = distance
+            id = String(this.trace.graph.nodes[i].id)
+          }
+        })
+        select.value = select.value === id ? '' : id
+        select.onchange()
+      }
+      drag = null
+    }
+    canvas.onpointercancel = () => { drag = null }
+    canvas.onkeydown = e => {
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home'].includes(e.key)) return
+      e.preventDefault()
+      if (e.key === 'Home') this.home()
+      this.yaw += .15 * ((e.key === 'ArrowLeft') - (e.key === 'ArrowRight'))
+      this.pitch += .15 * ((e.key === 'ArrowDown') - (e.key === 'ArrowUp'))
+      this.paint()
+    }
+    new ResizeObserver(() => this.paint()).observe(canvas)
+    document.addEventListener('visibilitychange', () => this.paint())
+    const observer = new MutationObserver(() => this.paint())
+    for (const dialog of document.querySelectorAll('dialog')) observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
+  }
+
+  home() {
+    this.yaw = 1.23
+    this.pitch = .3
+  }
+
+  clear() {
+    cancelAnimationFrame(this.frame)
+    this.trace = this.member = null
+    this.time = this.playing ? 0 : .5
+  }
+
+  display(member, image, classes, evolving, phase) {
+    const trace = this.trace = spatialTrace(member, image, phase)
+    this.classes = classes
+    this.blank = !image.some(Boolean)
+    const slider = this.get('signalTime'), select = this.get('spaceCell')
+    if (member !== this.member) {
+      const current = select.value
+      select.replaceChildren(new Option('Tous les neurones', ''), ...trace.graph.nodes.map(n => new Option('Neurone N' + n.id, n.id)))
+      select.value = [...select.options].some(o => o.value === current) ? current : ''
+      this.member = member
+    }
+    // Keep the clock moving during fast generational playback. A new
+    // drawing or a manually chosen individual starts at the input plane.
+    slider.max = member.cycles + 1
+    if (this.blank) this.time = 0
+    else if (!this.playing) this.time = Math.min(this.time, +slider.max)
+    else if (!evolving) this.time = 0
+    else this.time %= member.cycles + 2
+    for (const id of ['signalPlay', 'signalTime', 'signalNext', 'signalSpeed']) this.get(id).disabled = this.blank
+    this.paint(evolving)
+    return trace
+  }
+
+  paint(continuous = false) {
+    cancelAnimationFrame(this.frame)
+    const { canvas, trace, get } = this
+    if (!trace || !canvas.clientWidth || document.hidden) return
+    this.colors = palette()
+    this.width = canvas.clientWidth
+    this.height = canvas.clientHeight
+    const ratio = Math.min(devicePixelRatio || 1, 2)
+    if (canvas.width !== Math.round(this.width * ratio) || canvas.height !== Math.round(this.height * ratio)) {
+      canvas.width = Math.round(this.width * ratio)
+      canvas.height = Math.round(this.height * ratio)
+    }
+    this.ctx = canvas.getContext('2d')
+    this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    this.camera = volumeCamera(this.width, this.height, this.yaw, this.pitch)
+    this.points = trace.graph.nodes.map(this.camera.point)
+    this.selected = trace.graph.nodes.findIndex(n => n.id === +get('spaceCell').value)
+    const play = get('signalPlay')
+    play.querySelector('use').setAttribute('href', this.playing ? '#pause' : '#start')
+    play.querySelector('span').textContent = this.playing ? 'Pause' : 'Lire'
+    play.setAttribute('aria-label', this.playing ? 'Suspendre les signaux' : 'Lire les signaux')
+    this.step = -1
+    if (!continuous || !this.previous) this.previous = performance.now()
+    const moving = this.playing && !this.blank && !document.querySelector('dialog[open]')
+    const tick = time => {
+      if (moving) {
+        const dt = Math.max(0, Math.min(100, time - this.previous))
+        this.time = (this.time + dt * +get('signalSpeed').value / 650) % (trace.graph.cycles + 2)
+      }
+      this.previous = time
+      const step = Math.floor(this.time)
+      if (step !== this.step) this.stage(step)
+      this.draw(this.time - step)
+      if (moving) this.frame = requestAnimationFrame(tick)
+    }
+    tick(performance.now())
+  }
+
+  stage(step) {
+    this.step = step
+    const { graph, frames, wiring, image } = this.trace
+    const { get, selected, width, height, points, classes } = this
+    const { cycles, nodes } = graph
+    const state = this.state = frames[Math.min(step, cycles) - 1] ?? new Float64Array(nodes.length)
+    const name = this.blank ? 'En attente' : !step ? 'Entrée' : step > cycles ? 'Sortie finale' : 'Cycle ' + step + ' / ' + cycles
+    get('signalStage').textContent = name
+    get('signalTime').value = step
+    get('signalTime').setAttribute('aria-valuetext', name)
+    get('activityCount').textContent = state.filter(v => v > 0).length + ' / ' + nodes.length + ' actifs'
+    const n = nodes[selected]
+    get('cellDetail').textContent = n ?
+      'N' + n.id + ' · activité ' + cellNumber(state[selected]) + ' · seuil ' + cellNumber(n.threshold) +
+      ' · mémoire ' + cellNumber(n.memory) + ' · plasticité ' + cellNumber(n.plasticity) +
+      ' · (x, y, z) = (' + [n.x, n.y, n.z].map(cellNumber).join(' · ') + ')' :
+      'Glisse pour tourner le réseau. Sélectionne un neurone pour suivre son activité.'
+    const side = Math.sqrt(image.length), cell = this.cell = Math.min(width * .16, 106) / side
+    const stride = Math.min(32, (height - 28) / classes.length)
+    this.outputs = classes.map((_, i) => ({
+      x: width - (classes.length === 3 ? 56 : 27), y: height / 2 + stride * (i - (classes.length - 1) / 2)
+    }))
+    this.pixels = Array.from(image, (_, k) => ({
+      x: width * .105 + (k % side - (side - 1) / 2) * cell,
+      y: height / 2 + (Math.floor(k / side) - (side - 1) / 2) * cell
+    }))
+    // Rank actual signed contributions only when the cycle changes.
+    const feed = [], recurrent = [], output = []
+    const link = (group, a, b, value, i, j) => {
+      if (selected < 0 || selected === i || selected === j) group.push({ a, b, value, strength: Math.abs(value) })
+    }
+    wiring.pixelTargets.forEach((target, k) => {
+      const source = k >> 1
+      link(feed, this.pixels[source], points[target], image[source] * wiring.pixelWeights[k], target)
+    })
+    wiring.sources.forEach((source, k) => {
+      const target = Math.floor(k / 3)
+      link(recurrent, points[source], points[target], state[source] * wiring.weights[k], target, source)
+    })
+    nodes.forEach((node, i) => {
+      node.out.forEach((w, j) => link(output, points[i], this.outputs[j], state[i] * w, i))
+    })
+    this.paths = []
+    for (const group of [feed, recurrent, output]) {
+      const active = !step ? group === feed : step < cycles ? group === recurrent : group === output
+      group.sort((a, b) => b.strength - a.strength)
+      const limit = active ? 36 : 14
+      for (let k = 0; k < Math.min(limit, group.length); k++) {
+        const l = group[k]
+        const power = group[0].strength ? Math.sqrt(l.strength / group[0].strength) : 0
+        this.paths.push({ ...l, power, active, pulse: active && k < 18 && step <= cycles && power > 0 })
+      }
+    }
+    this.paths.sort((a, b) => Number(a.active) - Number(b.active) || a.power - b.power)
+  }
+
+  draw(progress) {
+    const { ctx, width, height, colors: c, trace, selected, points, state, cell, step } = this
+    const { corners } = this.camera
+    const line = (a, b, color, size, alpha) => {
+      ctx.globalAlpha = alpha
+      ctx.strokeStyle = color
+      ctx.lineWidth = size
+      ctx.beginPath()
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(b.x, b.y)
+      ctx.stroke()
+    }
+    const dot = (p, r, color, alpha = 1) => {
+      ctx.globalAlpha = alpha
+      ctx.fillStyle = color
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, r, 0, 2 * Math.PI)
+      ctx.fill()
+    }
+    ctx.clearRect(0, 0, width, height)
+    ctx.lineJoin = ctx.lineCap = 'round'
+    ctx.beginPath()
+    for (const i of [2, 3, 7, 6]) ctx.lineTo(corners[i].x, corners[i].y)
+    ctx.fillStyle = c.muted
+    ctx.globalAlpha = .64
+    ctx.fill()
+    corners.forEach((corner, i) => {
+      for (const mask of [1, 2, 4]) if (!(i & mask)) line(corner, corners[i | mask], c.dim, 1, .32)
+      dot(corner, 1.65, c.dim, .48)
+    })
+    // Project the cells onto the floor to make the depth and rotation legible.
+    ctx.setLineDash([2, 4])
+    points.forEach((p, i) => {
+      if (selected >= 0 && selected !== i) return
+      const ground = this.camera.point({ ...trace.graph.nodes[i], y: 1 })
+      line(p, ground, c.dim, .85, .3)
+      dot(ground, 2, c.dim, .21)
+    })
+    ctx.setLineDash([])
+    for (const path of this.paths) {
+      const { a, b, value, power, active, pulse } = path
+      const color = value < 0 ? c.secondary : c.node
+      line(a, b, active && power ? color : c.dim, active ? .7 + power * 1.75 : .75,
+        active && power ? .18 + power * .62 : .13)
+      if (pulse) {
+        const x = a.x + (b.x - a.x) * progress, y = a.y + (b.y - a.y) * progress
+        dot({ x, y }, 3 + power * 3, color, .18)
+        dot({ x, y }, 1.4 + power * 1.4, color)
+      }
+    }
+    const span = cell * Math.sqrt(trace.image.length), cx = width * .105, cy = height / 2
+    ctx.globalAlpha = 1
+    ctx.fillStyle = c.muted
+    ctx.beginPath()
+    ctx.roundRect(cx - span / 2 - 4, cy - span / 2 - 4, span + 8, span + 8, 6)
+    ctx.fill()
+    ctx.fillStyle = c.ink
+    this.pixels.forEach((p, i) => {
+      ctx.globalAlpha = .045 + .955 * trace.image[i]
+      ctx.fillRect(p.x - cell * .46, p.y - cell * .46, cell * .92, cell * .92)
+    })
+    ctx.font = '12px system-ui'
+    ctx.textAlign = 'center'
+    ctx.globalAlpha = 1
+    ctx.fillStyle = c.dim
+    ctx.fillText('Entrée', cx, cy + span / 2 + 22)
+    const radius = Math.max(4, Math.min(9.5, width / 72))
+    const order = points.map((_, i) => i).sort((a, b) => (a === selected) - (b === selected) || points[a].depth - points[b].depth)
+    for (const i of order) {
+      const p = points[i], v = state[i], n = trace.graph.nodes[i]
+      const r = radius * p.scale * (.88 + .35 * v)
+      const memory = (n.memory + n.plasticity * v) * v
+      if (v) dot(p, r * 2.15, c.node, v * .12)
+      if (memory && step < trace.graph.cycles) {
+        ctx.globalAlpha = .65
+        ctx.strokeStyle = memory > 0 ? c.node : c.secondary
+        ctx.lineWidth = 1 + 2 * Math.abs(memory)
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, r + 3 + progress * 3, 0, 2 * Math.PI)
+        ctx.stroke()
+      }
+      dot(p, r + (i === selected ? 3 : 1), i === selected ? c.ink : c.panel)
+      dot(p, r, v ? c.accent : c.dim, .69 + v * .31)
+      dot(p, r - 1.3, c.panel)
+      if (v) dot(p, Math.max(1.5, (r - 1.35) * Math.sqrt(v)), c.node)
+      if (i === selected) {
+        ctx.fillStyle = c.ink
+        ctx.fillText('N' + n.id, p.x, p.y < 30 ? p.y + r + 16 : p.y - r - 7)
+      }
+    }
+    ctx.textAlign = 'left'
+    this.outputs.forEach((p, i) => {
+      const visible = step > trace.graph.cycles, winner = visible && i === trace.prediction
+      dot(p, winner ? 8 : 5, winner ? c.accent : c.dim)
+      dot(p, winner ? 6.8 : 4, c.panel)
+      if (visible) dot(p, 1 + Math.sqrt(trace.probabilities[i]) * (winner ? 5 : 3), c.node)
+      ctx.fillStyle = winner ? c.accent : c.soft
+      ctx.font = (winner ? 'bold ' : '') + (width < 400 ? 10 : 12) + 'px system-ui'
+      ctx.fillText(this.classes[i], p.x + 10, p.y + 4, width - p.x - 11)
+    })
+  }
+}
+
 // app.mjs
 const $ = id => document.getElementById(id)
 const format = value => value.toLocaleString('fr-FR')
@@ -7027,6 +8262,7 @@ let loadingMnist
 const diagram = new Diagram($('net'), $('focus'))
 const replay = new Replay($)
 const timeline = new Timeline($, render, showValidation)
+const volume = new SpatialView($, () => timeline.stop())
 let session, data, demo, frame, lastPaint
 let showGenes = false, evolving = false, training = false, running = false, reverse = false
 let input, sample, mistake, prediction, validationTarget
@@ -7139,12 +8375,24 @@ function render() {
     evolving ? reduceImage(input, timeline.view.run.side) : input
   const target = training ? data.targets[idx] : +$('target').value
   const blank = !x.some(Boolean)
-  const phase = evolving && showGenes ? 'birth' : timeline.view?.phase
-  const graph = evolving ? inspectGenome(timeline.member, x, target, phase) : null
-  if (graph) {
+  const spatial = evolving && timeline.spatial
+  document.body.classList.toggle('spatial', spatial)
+  const phase = evolving && showGenes && !spatial ? 'birth' : timeline.view?.phase
+  if (evolving) {
     $('atBirth').setAttribute('aria-pressed', phase === 'birth')
     $('afterLesson').setAttribute('aria-pressed', phase === 'after')
   }
+  if (spatial) {
+    const expected = validationTarget ?? (sample >= 0 && pad.example ? data.labels[sample] : null)
+    $('signalTarget').textContent = expected == null ? 'Dessin' :
+      (validationTarget == null ? 'Cible ' : 'Validation · ') + data.classes[expected]
+    const trace = volume.display(timeline.member, x, data.classes, timeline.playing, phase)
+    prediction = blank ? -1 : trace.prediction
+    showPrediction(trace.probabilities)
+    return
+  }
+  volume.clear()
+  const graph = evolving ? inspectGenome(timeline.member, x, target, phase) : null
   if (graph && showGenes) timeline.inheritance(graph)
   const values = graph?.layers ?? (blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x))
   if (blank && graph) values.forEach(layer => layer.fill(0))
@@ -7325,6 +8573,13 @@ $('openMnist').onclick = () => {
 $('explorer').onclick = () => mode(false)
 $('training').onclick = () => mode(true)
 $('evolution').onclick = () => mode(false, true)
+for (const [id, spatial] of [['classicMode', false], ['spatialMode', true]]) {
+  $(id).onclick = () => {
+    if (timeline.spatial === spatial) return
+    timeline.load(data, spatial)
+    direction(false)
+  }
+}
 
 // A separate trainer per dataset keeps pauses resumable when switching views.
 function loadConfig() {
@@ -7487,7 +8742,8 @@ document.onkeydown = e => {
 
 setupThemes($, () => {
   if (!$('lab').hidden) {
-    if (evolving && showGenes) render()
+    if (evolving && timeline.spatial) volume.paint()
+    else if (evolving && showGenes) render()
     else diagram.paint()
     if (evolving) {
       timeline.plot()

@@ -10,8 +10,9 @@ import { CorrectionBook } from './corrections.mjs'
 import { setupReproduction } from './reproduction.mjs'
 import { setupComparison } from './comparison.mjs'
 import { setupEnergy } from './energy.mjs'
-import { STRATEGIES } from './learning.mjs'
+import { STRATEGIES, usesLesson, inheritsBirth } from './learning.mjs'
 import { lessonControls, strategyNotes, strategyOptions, gainText } from './learningControls.mjs'
+import { spatialCost, spatialDistance } from './spatial.mjs'
 import { setupMutations } from './mutationControls.mjs'
 import { setupChampions } from './champions.mjs'
 
@@ -33,8 +34,14 @@ export function recordMilestones(view, generation) {
   if (index && winner.parents.length === 2 && winner.parents.includes(view.run.history[index - 1].members.at(-1).id)) {
     record('Champion issu du dernier classé', winner)
   }
-  record('Première chaîne de neurones', members.find(m => m.depth >= 2))
-  record('Trois niveaux cachés', members.find(m => m.depth >= 3))
+  if (winner.spatial) {
+    record('Premier déplacement', members.find(m => m.events.some(e => e.startsWith('déplacement'))))
+    record('Premier nouveau voisin', members.find(m => m.events.some(e => e.startsWith('nouveau voisin'))))
+    record('Première naissance', members.find(m => m.events.some(e => e.startsWith('naissance'))))
+  } else {
+    record('Première chaîne de neurones', members.find(m => m.depth >= 2))
+    record('Trois niveaux cachés', members.find(m => m.depth >= 3))
+  }
   record('Premier retrait de neurone', members.find(m => m.events.some(e => e.startsWith('retrait'))))
   for (const threshold of [25, 50, 75, 90, 100]) {
     if (winner.validation >= threshold / 100) record('Validation à ' + threshold + ' %', winner)
@@ -63,6 +70,8 @@ export class Timeline {
     this.get = get
     this.repaint = repaint
     this.views = new WeakMap()
+    this.spatialViews = new WeakMap()
+    this.spatial = false
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
     this.energy = setupEnergy(get)
@@ -146,19 +155,21 @@ export class Timeline {
     size.max = MAX_POPULATION
     const side = get('inputSide')
     side.onchange = () => {
-      const inputs = (+side.value) ** 2, count = inputs * this.dataset.classes.length
+      const inputs = (+side.value) ** 2, outputs = this.dataset.classes.length
+      const { connections, macs } = this.spatial ? spatialCost(inputs, outputs) :
+        { connections: inputs * outputs, macs: inputs * outputs }
       drawThumbnail(get('gridExample'), reduceImage(normalize(this.dataset.samples[0]), +side.value))
-      get('gridInputs').textContent = inputs + ' entrées · ' + count.toLocaleString('fr-FR') + ' liens'
-      get('gridCost').textContent = macText(count) + ' par image à G0 · Source ' + gridText(this.dataset.side ?? 8)
+      get('gridInputs').textContent = inputs + ' entrées · ' + connections.toLocaleString('fr-FR') + ' liens'
+      get('gridCost').textContent = macText(macs) + ' par image à G0 · Source ' + gridText(this.dataset.side ?? 8)
     }
     const strategy = get('runStrategy')
-    strategyOptions(strategy)
     strategy.onchange = () => {
       get('strategyHint').textContent = strategyNotes[strategy.value]
-      this.runLesson.show(strategy.value !== 'darwin')
+      this.runLesson.show(usesLesson(strategy.value))
     }
     get('newRun').onclick = get('gridButton').onclick = get('strategyButton').onclick = get('resizePopulation').onclick = () => {
       this.stop()
+      strategyOptions(strategy, this.spatial)
       strategy.value = this.view.run.plan.strategy
       get('mutationMode').value = this.view.run.plan.mutation
       get('runMemory').checked = this.view.run.selection.memory
@@ -170,7 +181,8 @@ export class Timeline {
       side.onchange()
       get('evoSeed').value = this.view.run.seed
       const history = this.tip ? 'les générations 0 à ' + this.tip : 'la génération initiale'
-      get('resetInfo').textContent = 'Cette action remplacera ' + history + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
+      get('resetInfo').textContent = 'Cette action remplacera ' + history + ' du jeu « ' + this.dataset.name +
+        ' » en mode ' + (this.spatial ? 'spatial 3D' : 'classique') + '. Les autres expériences restent intactes.'
       get('resetEvo').showModal()
       get('resetEvo').scrollTop = 0
     }
@@ -182,11 +194,16 @@ export class Timeline {
       const links = generation.members.reduce((sum, member) => sum + member.connections, 0)
       const formatCost = n => n.toLocaleString('fr-FR') + ' MAC'
       get('unitLabel').textContent = '#' + m.id + ' · par image'
-      get('unitCost').textContent = formatCost(m.connections)
+      get('unitCost').textContent = formatCost(m.macs)
       get('generationLabel').textContent = 'Population · G' + generation.index
       get('generationCost').textContent = formatCost(generation.cost)
       get('cumulativeCost').textContent = formatCost(generation.spent)
-      this.energy.individual([{ label: '#' + m.id, spent: generation.spent, connections: m.connections }])
+      this.energy.individual([{ label: '#' + m.id, spent: generation.spent, macs: m.macs }])
+      if (m.spatial) {
+        get('spaceCost').textContent = 'Pour cet individu, le premier cycle utilise ' + (2 * m.inputs) +
+          ' MAC pour les pixels. Chacun des ' + (m.cycles - 1) + ' cycles suivants utilise ' + (5 * m.hidden) +
+          ' MAC pour les voisins et la mémoire. Les sorties en ajoutent ' + (m.hidden * m.outputs) + '.'
+      }
       get('energyFormula').textContent = 'À cette génération, les ' + generation.members.length + ' individus totalisent ' +
         links.toLocaleString('fr-FR') + ' liens. Chacun traite ' + m.outputs * PER_CLASS + ' images en sélection et ' +
         this.view.run.validation.images.length + ' en validation. Les copies repassent les deux examens.'
@@ -203,7 +220,10 @@ export class Timeline {
         get('backpropCost').textContent = formatCost(costs.backward)
         get('updateCost').textContent = formatCost(costs.update)
         get('costLesson').textContent = countText(generation.members.filter(m => m.trained).length, 'élève', 'élèves') +
-          ' · ' + this.view.run.practiceCount + ' images par élève. La rétropropagation calcule le gradient de chaque poids et renvoie l’erreur vers les neurones cachés. Depuis G0, elle représente ' +
+          ' · ' + this.view.run.practiceCount + ' images par élève. ' + (this.spatial ?
+            'L’erreur remonte chaque cycle. Les poids récurrents cumulent les gradients des cycles et sont ajustés une fois par lot.' :
+            'La rétropropagation calcule le gradient de chaque poids et renvoie l’erreur vers les neurones cachés.') +
+          ' Depuis G0, elle représente ' +
           macText(cumulative.backward) + '.'
       }
       get('energyDetail').showModal()
@@ -212,9 +232,10 @@ export class Timeline {
       e.preventDefault()
       get('resetEvo').close()
       const plan = { ...this.runLesson.read(), strategy: strategy.value, mutation: get('mutationMode').value }
+      const views = this.spatial ? this.spatialViews : this.views
       const next = createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value, plan)
       next.run.selection.memory = get('runMemory').checked
-      this.views.set(this.dataset, next)
+      views.set(this.dataset, next)
       this.load(this.dataset)
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
@@ -232,6 +253,8 @@ export class Timeline {
     get('geneticPairs').textContent = 'On compare les ' + n + ' individus deux par deux. Chaque pourcentage est la moyenne des ' +
       (n * (n - 1) / 2).toLocaleString('fr-FR') + ' paires possibles.'
     get('weightDistance').textContent = rateText(diversity.weights)
+    get('weightKind').textContent = this.spatial ? 'Poids de sortie différents' : 'Poids directs différents'
+    get('directNote').hidden = this.spatial
     get('neuronDistance').textContent = rateText(diversity.neurons)
     get('pairLabel').textContent = 'Compare le champion #' + members[0].id + ' avec'
     select.replaceChildren(...members.slice(1).map((m, i) => new Option('#' + m.id + ' · Rang ' + (i + 2), i + 1)))
@@ -239,7 +262,7 @@ export class Timeline {
     select.onchange = () => {
       const peer = genome(members[+select.value], 'inherited')
       const { weights, neurons } = geneticDiversity([champion, peer])
-      const count = champion.direct.length
+      const count = this.spatial ? spatialDistance(champion, peer).total : champion.direct.length
       get('pairResult').textContent = 'Poids différents · ' + Math.round(weights * count) + ' sur ' + count +
         ' (' + rateText(weights) + '). Neurones cachés non partagés · ' + rateText(neurons) + '.'
     }
@@ -271,12 +294,25 @@ export class Timeline {
     get('goalDialog').showModal()
   }
 
-  load(dataset) {
+  load(dataset, spatial = this.spatial) {
     this.stop()
     this.branch = null
     this.dataset = dataset
-    if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
-    this.view = this.views.get(dataset)
+    this.spatial = spatial
+    const views = spatial ? this.spatialViews : this.views
+    if (!views.has(dataset)) {
+      // Share corrections, but never the population, RNG or timeline.
+      const other = (spatial ? this.views : this.spatialViews).get(dataset)
+      const view = createView(dataset, other?.run.seed ?? 42, other?.book, other?.run.population, other?.run.side,
+        { strategy: spatial ? 'spatial' : 'darwin' })
+      if (other) view.run.selection = { ...other.run.selection }
+      views.set(dataset, view)
+    }
+    this.view = views.get(dataset)
+    this.get('classicMode').setAttribute('aria-pressed', !spatial)
+    this.get('spatialMode').setAttribute('aria-pressed', spatial)
+    this.get('evoCurve').setAttribute('aria-label', 'Validation du champion, validation moyenne et diversité des poids ' +
+      (spatial ? 'de sortie' : 'directs') + ' par génération')
     this.get('activeGrid').textContent = gridText(this.view.run.side)
     this.get('activeStrategy').textContent = STRATEGIES[this.view.run.plan.strategy]
     this.get('activeMutation').textContent = this.view.run.plan.mutation === 'fixed' ? 'Taux fixes' : 'Taux héréditaires'
@@ -469,6 +505,13 @@ export class Timeline {
       return
     }
     if (!index) {
+      if (m.spatial) {
+        get('origin').textContent = 'Les premiers réseaux 3D'
+        get('story').textContent = run.population + ' réseaux naissent avec ' + m.hidden + ' neurones chacun. Chaque pixel alimente deux neurones proches. Ils échangent des signaux pendant ' + m.cycles + ' cycles avant la prédiction.'
+        get('evoHint').textContent = run.practiceCount ? strategyNotes[run.plan.strategy] :
+          'Lance l’évolution pour voir changer les positions, les voisins et le nombre de cycles.'
+        return
+      }
       get('origin').textContent = 'Les origines'
       get('story').textContent = run.population + ' réseaux naissent sans neurone caché. Chacun relie les ' + run.inputs + ' pixels aux ' +
         m.outputs + ' sorties par ' + m.connections + ' poids aléatoires. Lequel laissera des descendants ?'
@@ -489,13 +532,13 @@ export class Timeline {
       get('origin').textContent = 'Croisement ciblé'
       get('story').textContent = 'La sortie « ' + name + ' » ' + (m.focus.weakest ?
         'était un point faible de #' + parent.id : 'a été tirée au sort') +
-        '. Seuls ses liens directs et son biais peuvent changer. Les autres sorties gardent leurs poids.'
+        '. Seuls ses poids et son biais peuvent changer. Les autres sorties gardent leurs poids.'
     }
     const mixed = m.parents.some(id => run.generationOf(id) !== index - 1)
     if (mixed) {
       get('origin').textContent = 'Croisement entre générations'
       get('story').textContent = 'Le champion #' + m.parents[1] + ' a gagné le duel en G' + (index - 1) +
-        '. Cet enfant combine ses poids ' + (run.plan.strategy === 'baldwin' ? 'de naissance' : 'finaux') +
+        '. Cet enfant combine ses poids ' + (inheritsBirth(run.plan.strategy) ? 'de naissance' : 'finaux') +
         ' avec ceux de #' + parent.id + ' avant mutation.'
     }
     parents.append(inherited ? 'Parent ' : 'Parents ')
@@ -509,7 +552,7 @@ export class Timeline {
     }
     if (!mixed) parents.append(' · G' + (index - 1))
     if (run.practiceCount) {
-      if (inherited) get('story').textContent = 'Copie des poids ' + (run.plan.strategy === 'baldwin' ?
+      if (inherited) get('story').textContent = 'Copie des poids ' + (inheritsBirth(run.plan.strategy) ?
         'de naissance' : 'finaux') + ' de #' + parent.id + '. Cette copie passe ensuite son propre examen.'
       if (m.focus) get('story').textContent += ' L’apprentissage peut ensuite modifier les autres poids.'
     }

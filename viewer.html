@@ -10,6 +10,7 @@
 </head>
 <body>
   <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 2.8 7v10L12 22l9.2-5V7L12 2ZM3 7l9 5 9-5M12 12v10"/></symbol>
     <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7z"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m5 13 4 4 10-10"/></symbol>
@@ -101,9 +102,15 @@
         <small id="dataError" role="alert" hidden>Chargement impossible. Ouvre le fichier complet dans un navigateur récent.</small>
         <div class="metadata"><span id="accuracy"></span><span id="params"></span><span id="structure"></span></div>
       </div>
-      <div id="viewSwitch" class="switch evo-only" role="group" aria-label="Vue de la génération">
-        <button id="networkView" aria-pressed="true"><svg><use href="#network"/></svg>Réseau</button>
-        <button id="performanceView" aria-pressed="false"><svg><use href="#wave"/></svg>Performances</button>
+      <div id="evolutionModes" class="evo-only">
+        <div id="architectureSwitch" class="switch" role="group" aria-label="Architecture de la population">
+          <button id="classicMode" aria-pressed="true"><svg><use href="#dna"/></svg>Classique</button>
+          <button id="spatialMode" aria-pressed="false"><svg><use href="#cube"/></svg>Spatial 3D</button>
+        </div>
+        <div id="viewSwitch" class="switch" role="group" aria-label="Vue de la génération">
+          <button id="networkView" aria-pressed="true"><svg><use href="#network"/></svg>Réseau</button>
+          <button id="performanceView" aria-pressed="false"><svg><use href="#wave"/></svg>Performances</button>
+        </div>
       </div>
       <div class="evo-only" id="evoControls">
         <div class="actions" id="timeControls">
@@ -175,6 +182,10 @@
       <section class="graph panel">
         <div class="line">
           <h2><svg id="netIcon"><use href="#network"/></svg><span id="netTitle">Réseau neuronal</span></h2>
+          <div class="space-only" id="spaceTools">
+            <select id="spaceCell" aria-label="Neurone à inspecter"></select>
+            <button id="homeCamera" class="icon" aria-label="Rétablir l’angle de vue" title="Rétablir l’angle de vue"><svg><use href="#reset"/></svg></button>
+          </div>
           <div class="switch">
             <button id="forward" aria-pressed="true">Propagation<svg><use href="#arrow"/></svg></button>
             <button id="inheritance" class="evo-only" aria-pressed="false" title="Comparer le poids de chaque lien avec celui des parents">Héritage</button>
@@ -194,8 +205,26 @@
           <button id="learningGain" title="Quelles prédictions ont changé ?" aria-haspopup="dialog"></button>
         </div>
         <div id="plot">
+          <canvas class="space-only" id="volume" tabindex="0" aria-label="Réseau 3D. Glisse ou utilise les flèches pour tourner. Sélectionne un neurone pour suivre son activation."></canvas>
           <canvas id="net" tabindex="0" aria-label="Réseau neuronal. Utilisez les flèches pour inspecter les neurones."></canvas>
           <output id="focus" hidden></output>
+        </div>
+        <div class="space-only" id="signals">
+          <div id="signalReadings">
+            <strong id="signalStage"></strong>
+            <span id="activityCount"></span>
+            <span id="signalTarget"></span>
+          </div>
+          <div id="signalControls">
+            <button id="signalPlay" class="btn"><svg><use href="#pause"/></svg><span>Pause</span></button>
+            <input id="signalTime" aria-label="Étape de propagation" type="range" min="0" max="5" step="1" value="0">
+            <button id="signalNext" class="icon" title="Étape suivante" aria-label="Étape suivante"><svg><use href="#arrow"/></svg></button>
+            <select id="signalSpeed" aria-label="Vitesse des signaux" title="Vitesse des signaux">
+              <option value="0.5">× 0,5</option><option value="1" selected>× 1</option><option value="2">× 2</option><option value="4">× 4</option>
+            </select>
+          </div>
+          <div id="signalKey"><span>Excitation</span><span>Inhibition</span><span>Anneau · mémoire</span></div>
+          <div id="cellDetail"></div>
         </div>
         <div id="geneKey" hidden></div>
         <div class="legend" id="activityKey">
@@ -205,7 +234,7 @@
         </div>
       </section>
       <section class="prediction panel explore-only">
-        <h2><svg><use href="#targetIcon"/></svg>Prédiction</h2>
+        <h2><svg><use href="#targetIcon"/></svg>Prédiction<span class="space-only">finale</span></h2>
         <div class="result" aria-live="polite">
           <strong id="num"></strong><div><span id="score"></span>Confiance</div>
         </div>
@@ -382,7 +411,7 @@
     <p id="duelPrice"></p>
     <section>
       <h3>Pourquoi le champion peut-il régresser ?</h3>
-      <p>Les images de sélection changent à chaque génération. Pour départager les deux réseaux, on les évalue sur les mêmes images du nouvel examen. L’ancien champion garde ses poids intacts. Le score favorise la réussite globale et la catégorie la plus faible. La perte départage les ex æquo.</p>
+      <p>Les images de sélection changent à chaque génération. Les deux réseaux passent le même nouvel examen. L’ancien champion garde ses poids intacts. Le score favorise la réussite globale et la catégorie la plus faible. À score égal, la 3D privilégie le réseau qui utilise le moins de MAC par image. La perte départage les ex æquo restants.</p>
       <p>Si l’ancien gagne, il reste en mémoire et devient le second parent d’un enfant à la génération suivante. On tire le premier dans la population actuelle. Si le nouveau gagne ou fait exactement jeu égal, il prend la relève.</p>
       <p>Le record suit la meilleure validation des champions depuis G0. Il peut seulement monter. Ces images restent en dehors de la sélection, donc la réussite d’un nouveau champion peut baisser.</p>
     </section>
@@ -434,11 +463,11 @@
     </div>
     <details>
       <summary>Comment lire ces probabilités ?</summary>
-      <p>« 1ᵉʳ parent » donne la chance de commencer un croisement. On tire le second avec les mêmes poids, une fois le premier retiré. Si un ancien champion a remporté son duel, on lui réserve le rôle de second parent pour un seul croisement classique. Les probabilités du tableau en tiennent compte.</p>
+      <p>« 1ᵉʳ parent » donne la chance de commencer un croisement. On tire le second avec les mêmes poids, une fois le premier retiré. Si un ancien champion a remporté son duel, on lui réserve le rôle de second parent pour un seul croisement non ciblé. Les probabilités du tableau en tiennent compte.</p>
       <p>« Au moins 1 enfant » réunit les deux rôles et tous les croisements de la génération. Plusieurs réseaux peuvent avoir des enfants, les pourcentages de cette colonne peuvent donc dépasser 100 % au total.</p>
       <p>La part uniforme donne la même chance à chacun. Le reste est réparti à égalité entre le classement au score et celui à la perte, où la plus petite valeur arrive en tête. Dans chaque classement, le poids diminue de moitié quand on descend d’un douzième de la population, soit un rang sur 12 ou deux sur 24. Les ex æquo se partagent les poids de leurs places.</p>
       <p>« Conserver les meilleurs » copie le champion et, s’il est différent, le réseau de perte minimale. Un réseau peut être copié sans avoir été tiré comme parent. Le gagnant du duel reste disponible pour un prochain croisement même s’il n’a pas d’enfant dans cette génération.</p>
-      <p>Un gène peu utile chez un parent peut devenir précieux avec d’autres gènes. C’est le principe de l’épistasie. Une fois le tirage fait, choisis un enfant puis « Héritage » pour observer ce qu’il a reçu de chaque parent.</p>
+      <p>Un gène peu utile chez un parent peut devenir précieux avec d’autres gènes. C’est le principe de l’épistasie. En mode classique, choisis un enfant puis « Héritage » pour observer ce qu’il a reçu de chaque parent. En 3D, suis un même numéro de neurone chez l’enfant et ses parents.</p>
     </details>
   </dialog>
   <dialog id="goalDialog" aria-labelledby="goalTitle" aria-describedby="goalChampion">
@@ -462,13 +491,30 @@
   <dialog id="populationLab" aria-labelledby="labTitle">
     <form method="dialog" class="line">
       <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer les populations</h2>
-      <button type="button" class="quiet" id="strategyPreset" title="Même résolution et même effectif que ta chronologie">Comparer les 3 stratégies</button>
-      <button type="button" class="quiet" id="mutationPreset" title="Garder la stratégie, la résolution et l’effectif de ta chronologie">Taux fixes ou héréditaires</button>
       <button type="button" class="quiet" id="toggleThird" aria-controls="groupC"></button>
       <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
     </form>
-    <p>Les populations partent de zéro. À chaque génération, elles voient les mêmes images à la résolution de leur grille. Ta chronologie reste intacte.</p>
+    <div id="trialPresets" role="group" aria-label="Comparaisons à budget égal">
+      <button id="twelvePreset" aria-pressed="false" title="Trois stratégies, deux architectures et deux modes de mutation"><svg><use href="#dna"/></svg>Les 12 configurations</button>
+      <button id="sixPreset" aria-pressed="false" title="Darwin, Lamarck et Baldwin en classique et en 3D"><svg><use href="#people"/></svg>Les 6 populations</button>
+      <button id="strategyPreset">3 en classique</button>
+      <button id="volumePreset">3 en 3D</button>
+      <button id="spatialPreset"><svg><use href="#cube"/></svg>Classique / 3D</button>
+      <button id="mutationPreset" title="Garder la stratégie, la résolution et l’effectif de ta chronologie">Taux fixes ou héréditaires</button>
+    </div>
+    <p>Les populations repartent de zéro et voient les mêmes images à chaque génération. Ta chronologie reste intacte.</p>
     <form id="trialForm">
+      <div id="sixSetup" hidden>
+        <div>
+          <strong>Darwin, Lamarck et Baldwin</strong>
+          <small id="groupDescription"></small>
+          <small id="sixEstimate"></small>
+          <label class="armMemory"><input type="checkbox" id="groupMemory">Duels pour toutes les populations</label>
+        </div>
+        <label>Effectif par population<input type="number" id="sixSize" required></label>
+        <label>Résolution commune<select id="sixSide"></select></label>
+        <label>Taux de mutation<select id="sixMutation"></select></label>
+      </div>
       <div id="trialGroups">
         <div class="armA" id="groupA">
           <strong>A</strong><canvas id="previewA" aria-label="Grille A"></canvas>
@@ -525,6 +571,21 @@
           <button id="byBudget" aria-pressed="false" title="Même nombre de réseaux évalués">Évaluations</button>
         </div>
         <div class="trialFilters">
+          <select id="plotGroup" aria-label="Courbes à afficher dans les deux architectures" hidden>
+            <optgroup label="Par mode de mutation">
+              <option value="fixed">Courbes · fixes</option>
+              <option value="evolving">Courbes · héréditaires</option>
+            </optgroup>
+            <optgroup label="Par stratégie">
+              <option value="darwin">Courbes · Darwin</option>
+              <option value="lamarck">Courbes · Lamarck</option>
+              <option value="baldwin">Courbes · Baldwin</option>
+            </optgroup>
+          </select>
+          <select id="sixPhase" aria-label="Étape de la validation" hidden>
+            <option value="after">Après apprentissage</option>
+            <option value="birth">À la naissance</option>
+          </select>
           <select id="trialView" aria-label="Courbes à comparer" hidden>
             <option value="learning">Avant et après</option>
             <option value="diversity">Après et diversité</option>
@@ -536,7 +597,7 @@
       </div>
       <div id="trialPlots">
         <section id="beforePlot" hidden>
-          <div class="line"><h3>Avant apprentissage</h3><small>À la naissance</small></div>
+          <div class="line"><h3 id="trialBeforeTitle">Avant apprentissage</h3><small id="trialBeforeTarget">À la naissance</small></div>
           <div class="trialValues" id="trialBeforeScores"></div>
           <canvas id="trialBeforeCurve" aria-label="Validation avant apprentissage"></canvas>
         </section>
@@ -555,16 +616,30 @@
         </section>
       </div>
       <div id="trialCursor"><output id="trialPosition" for="trialSlider"></output><input type="range" min="0" id="trialSlider" aria-label="Point de comparaison"></div>
+      <table id="sixSummary" class="trialSummary" aria-label="Validation et calcul par stratégie" hidden>
+        <thead><tr><th>Stratégie</th><th>Classique</th><th>Spatial 3D</th><th aria-label="Écart 3D moins classique">Écart<span> 3D − classique</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="twelveSummary" hidden>
+        <table class="trialSummary" aria-label="Validation en classique par stratégie et mode de mutation">
+          <thead><tr><th>Classique</th><th>Fixes</th><th>Héréditaires</th><th aria-label="Héréditaires moins fixes">Écart</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <table class="trialSummary" aria-label="Validation en 3D par stratégie et mode de mutation">
+          <thead><tr><th>Spatial 3D</th><th>Fixes</th><th>Héréditaires</th><th aria-label="Héréditaires moins fixes">Écart</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <details id="sixProfiles" hidden><summary>Détail des six populations</summary></details>
       <div id="trialCosts"></div>
+      <small id="profileNote" hidden>Le temps inclut la création et l’évaluation des générations terminées, hors pauses et affichage. Il varie selon la machine et sa charge. Les octets mesurent le réseau encodé du champion, hors taux de mutation. En 3D, un lien peut transmettre plusieurs fois par image.</small>
       <p id="trialInsight"></p>
       <details id="trialLedger" hidden>
         <summary>Décomposer le budget de calcul</summary>
-        <table>
-          <thead><tr><th>Depuis G0</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <p>Pour un duel, on compte un examen de sélection supplémentaire pour le champion conservé. Pour chaque élève, on mesure la validation à la naissance. Sur chaque image d’apprentissage, on compte une MAC par lien pour la propagation, puis une par lien pour calculer son gradient. Il faut aussi une MAC par lien issu d’un neurone caché pour lui renvoyer l’erreur. Les pixels restent fixes.</p>
-        <p>À la fin de chaque lot, on compte une MAC par poids avec SGD, trois avec Adam pour les deux moyennes et la correction. Tous les individus passent ensuite l’examen de sélection et la validation finale. Darwin utilise une seule mesure de validation pour les deux courbes.</p>
+        <p>Un duel ajoute un examen de sélection pour l’ancien champion. En 3D, le calcul inclut chacun de ses cycles.</p>
+        <p>Chaque élève passe la validation à la naissance. En classique, chaque lien coûte une MAC pour transmettre le signal, une pour calculer son gradient et une de plus pour renvoyer l’erreur si la source est un neurone caché.</p>
+        <p>En 3D, les récepteurs des pixels restent fixes. La rétropropagation coûte deux MAC par lien de sortie puis dix par neurone et par cycle supplémentaire, dont six pour les voisins et quatre pour la mémoire. L’erreur remonte tous les cycles.</p>
+        <p>Chaque lot entraîne une mise à jour par poids appris, même si plusieurs cycles le partagent. On compte une MAC avec SGD et trois avec Adam. Les biais et les seuils sont exclus. Tous les individus passent ensuite l’examen de sélection et la validation finale. Pour Darwin, la même mesure sert aux deux courbes.</p>
       </details>
       <details class="energyModel" id="trialEnergy"></details>
     </div>
@@ -572,8 +647,11 @@
       <summary>Comment interpréter les écarts ?</summary>
       <p>Chaque effectif peut aller de 4 à 64. Garde le même effectif pour isoler l’effet de la résolution. La graine détermine les tirages de départ. Avec trois répétitions, on essaie par exemple les graines 42, 43 et 44 pour chaque population. Observe les essais séparément avant de conclure.</p>
       <p>La validation mesure la réussite du premier au classement sur des images réservées. Le classement repose sur l’examen de sélection. Le coût par image correspond à une prédiction du champion. À deux populations, les écarts indiquent B moins A en points de pourcentage, calculés avant arrondi.</p>
-      <p>Les gains sont calculés avant arrondi. On compare toutes les paires d’individus d’une même population. Quelle part de leurs poids directs diffère ? Quelle part des neurones cachés appartient à un seul des deux réseaux ? Les neurones se reconnaissent à leur numéro de naissance.</p>
+      <p>Les gains sont calculés avant arrondi. La diversité des neurones mesure la part des numéros de naissance présents dans un seul réseau d’une paire, en moyenne sur toutes les paires de la population. Entre réseaux classiques, tu peux aussi comparer les poids directs. Avec une population 3D, la seconde courbe propose la validation moyenne de chaque population.</p>
       <p>Darwin transmet les poids de naissance sans apprentissage. Lamarck et Baldwin apprennent avant la sélection. Lamarck transmet les poids corrigés. Baldwin transmet les poids de naissance. La diversité est mesurée sur les poids transmissibles.</p>
+      <p>Avec « Les 12 configurations », chaque stratégie est testée en classique et en 3D, à taux fixes et héréditaires. Les tableaux donnent le score à taux héréditaires moins celui à taux fixes, en points de pourcentage. Dans « Courbes », sélectionne une stratégie pour superposer ses deux résultats, ou un mode de mutation pour comparer les trois stratégies.</p>
+      <p>« Les 6 populations » compare les trois stratégies dans les deux architectures avec un seul mode de mutation. Chaque couleur représente la même stratégie sur les deux graphiques. L’écart mesure la validation en 3D moins celle en classique, en points de pourcentage.</p>
+      <p>« Classique / 3D » compare les deux architectures pour la stratégie de ta chronologie. Les génomes initiaux diffèrent entre architectures. Dans une même architecture, les trois stratégies démarrent avec les mêmes poids. La 3D utilise deux liens par pixel puis trois voisins et une mémoire par neurone. Chaque cycle supplémentaire coûte cinq MAC par neurone.</p>
       <p>Une MAC multiplie une valeur par un poids et l’ajoute à une somme. On compte les liens présents, y compris ceux des fondateurs et des copies. Les examens, l’apprentissage et la validation avant et après entrent dans le budget. Ce modèle de calcul ne mesure pas la consommation en joules.</p>
       <p>« Calcul égal » donne le même plafond à chaque population et à chaque graine. On garde le dernier champion évalué sans dépasser ce plafond. Si la génération suivante coûte trop cher, le reliquat reste inutilisé. On compare ensuite les moyennes des essais. Un palier correspond à un champion inchangé tant que la génération suivante reste hors budget.</p>
       <p>« Génération » place les réseaux au même âge. « Évaluations » les compare aux multiples communs du nombre d’individus évalués. Plus la grille est grande, plus chaque évaluation coûte de calcul.</p>
@@ -621,8 +699,9 @@
   <dialog id="diversityDetail" aria-labelledby="diversityTitle">
     <form method="dialog" class="line"><h2 id="diversityTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p id="geneticPairs"></p>
-    <div class="line"><strong>Poids directs différents</strong><b id="weightDistance"></b></div>
-    <p>Pour chaque lien entre un pixel et une sortie, on compare les deux poids. Même un petit écart compte. Deux liens coupés sont identiques. La courbe en pointillés suit cette mesure.</p>
+    <div class="line"><strong id="weightKind">Poids directs différents</strong><b id="weightDistance"></b></div>
+    <p id="directNote">Pour chaque lien entre un pixel et une sortie, on compare les deux poids. Même un petit écart compte. Deux liens coupés sont identiques. La courbe en pointillés suit cette mesure.</p>
+    <p class="space-only">On compare les poids de sortie des neurones portant le même numéro dans les deux réseaux. Si un neurone manque dans l’un des réseaux, tous ses poids de sortie comptent comme différents.</p>
     <div class="line"><strong>Neurones cachés non partagés</strong><b id="neuronDistance"></b></div>
     <p>Un neurone garde son numéro de naissance chez ses descendants. Parmi les numéros présents dans la paire, quelle part appartient à un seul réseau ? Si aucun des deux n’a de neurone caché, l’écart vaut zéro.</p>
     <section>
@@ -639,6 +718,7 @@
     <dl><dt>Réussite globale</dt><dd id="examOverall"></dd><dt>Catégorie la moins réussie</dt><dd id="examWeakest"></dd></dl>
     <p>La réussite globale compte pour 80 % du score et la catégorie la moins réussie pour 20 %. Un réseau a donc intérêt à progresser sur ses points faibles.</p>
     <strong id="examFormula"></strong>
+    <p class="space-only">À score égal, le réseau 3D qui utilise le moins de MAC par image passe devant. Si les coûts sont égaux, la plus petite perte l’emporte.</p>
     <p id="examValidation"></p>
     <p>Les 25 images de validation par catégorie restent fixes. Elles permettent de comparer deux générations et ne comptent jamais dans le classement.</p>
   </dialog>
@@ -671,7 +751,8 @@
       <dt>Mise à jour des poids</dt><dd id="updateCost"></dd>
     </dl>
     <p id="costLesson" hidden></p>
-    <p>Ce coût théorique donne un indice de l’effort énergétique. On compte chaque lien présent une fois par image, même si le signal est nul. Le calcul exclut les biais, les activations, les mutations, la préparation des images et l’affichage. La consommation réelle en joules dépend de la machine.</p>
+    <p class="space-only" id="spaceCost"></p>
+    <p>Ce coût théorique compte chaque utilisation d’un poids, même si le signal est nul. Il exclut les biais, les activations, les mutations, la construction du voisinage, la préparation des images et l’affichage. La consommation réelle en joules dépend de la machine.</p>
     <details class="energyModel" id="individualEnergy"></details>
   </dialog>
   <template id="lessonTemplate">
@@ -720,17 +801,31 @@
     <h3>Suivre le cours</h3>
     <p>Les sept leçons sont accessibles dans l’ordre de ton choix. Chaque leçon propose une expérience. Le bouton de fin de leçon marque ta progression. Le thème et le parcours sont enregistrés dans ce navigateur si le stockage local est disponible. Les activités du cours ne modifient pas tes modèles.</p>
     <h3 id="evoHelp">Suivre la neuroévolution</h3>
-    <p>Un individu peut-il transmettre ce qu’il apprend ? Clique sur « Darwin » près de la résolution pour choisir une stratégie. Darwin évolue par reproduction et mutation. Lamarck apprend avant la sélection et transmet ses poids corrigés. Baldwin apprend aussi, mais transmet ses poids de naissance.</p>
-    <p>Une lignée peut-elle apprendre à moins muter ? Clique sur « Taux fixes », puis « Essayer les taux héréditaires ». Repars de zéro pour donner à chaque fondateur ses propres taux. Avance de dix générations, ouvre « Taux héréditaires » et sélectionne un enfant issu d’un croisement. Clique sur un taux, puis sur le parent qui l’a transmis. Qu’est-ce qui a changé ?</p>
-    <p>Avec « Comparer les deux modes », garde les mêmes réseaux de départ et le même budget de calcul. Dans « Validation et mutations », suis le taux moyen des poids directs. Une baisse du taux s’accompagne-t-elle toujours d’une meilleure réussite ? Change de graine pour vérifier.</p>
+    <p>« Classique » et « Spatial 3D » ont chacun leur chronologie. Tu peux passer de l’un à l’autre sans perdre ta population. Les deux utilisent les corrections du jeu courant.</p>
+    <h3>Voir un signal traverser le volume</h3>
+    <p>Choisis « Spatial 3D » puis « Réseau ». Les fondateurs ont 16 neurones et 4 cycles. Chaque pixel alimente deux neurones proches. À partir du deuxième cycle, chaque neurone combine cette entrée avec sa mémoire et les signaux de trois voisins au cycle précédent. Tous changent d’état ensemble. Après le dernier cycle, le réseau calcule sa réponse.</p>
+    <p>Glisse le cube pour le tourner ou utilise les flèches du clavier. Clique sur un neurone ou choisis son numéro. Le disque montre son activité, l’anneau sa mémoire. Les points suivent les contributions les plus fortes, excitatrices ou inhibitrices. La lecture ralentit les étapes du calcul. La prédiction finale reste visible à côté du réseau.</p>
+    <p>Clique sur « Pause » sous le cube puis avance avec la flèche. Ce curseur parcourt une prédiction. Celui de la chronologie parcourt les générations. Avec « Faire évoluer », les positions, les voisins, les poids et la durée du calcul peuvent changer. Darwin 3D évolue par reproduction et mutation, sans leçon individuelle.</p>
+    <p>Pour tester les deux architectures, ouvre « Comparer les populations », clique sur « Classique / 3D » puis sur « Comparer ». Essaie « Calcul égal » puis « Génération ». Les liens récurrents servent plusieurs fois. Compare les MAC par image, les octets du génome et le temps de calcul pour comprendre le coût de chaque résultat.</p>
+    <h3>Essayer les trois stratégies</h3>
+    <p>Clique sur « Darwin » ou « Darwin 3D » près de la résolution. Lamarck apprend avant la sélection et transmet les paramètres appris. Baldwin apprend sur les mêmes lots et transmet les paramètres de naissance. Dans les deux cas, la sélection tient compte du résultat final.</p>
+    <p>En 3D, l’erreur remonte chaque cycle. La leçon ajuste les poids, les biais, les seuils, la mémoire et la plasticité. Les positions et les voisins restent les mêmes pendant la leçon. Mets les signaux en pause au deuxième cycle, choisis un neurone, puis alterne « Avant » et « Après ».</p>
+    <h3>Suivre les mutations d’une lignée</h3>
+    <p>Dans les deux architectures, clique sur « Taux fixes », puis « Essayer les taux héréditaires ». Repars de zéro pour donner à chaque fondateur ses propres taux. Avance de dix générations, ouvre « Taux héréditaires » et sélectionne un enfant issu d’un croisement. Clique sur un taux, puis sur le parent qui l’a transmis. Qu’est-ce qui a changé ?</p>
+    <p>Avec « Comparer les deux modes », garde les mêmes réseaux de départ et le même budget de calcul. Dans « Validation et mutations », suis le taux moyen des poids directs en classique ou celui des déplacements en 3D. Une baisse du taux s’accompagne-t-elle toujours d’une meilleure réussite ? Change de graine pour vérifier.</p>
+    <p>En 3D, chaque enfant hérite de onze taux. Un croisement ciblé utilise seulement le taux « Poids ciblé » et fait varier le biais de la sortie choisie. Un croisement ordinaire peut ensuite modifier la structure, les paramètres de chaque neurone et la durée du calcul. La leçon ne change jamais les taux.</p>
+    <h3>Comparer les résultats à calcul égal</h3>
+    <p>Dans « Comparer les populations », choisis « Les 12 configurations » puis « Comparer ». Les tableaux affichent les douze scores à la fois. Pour chaque stratégie, un écart positif indique un avantage des taux héréditaires. Choisis « Courbes · Baldwin » pour suivre l’écart au fil du calcul, puis examine chaque graine séparément.</p>
     <p>Choisis Lamarck puis un individu. Alterne « Avant » et « Après » pour comparer ses prédictions sur le même dessin. Dans « Performances », compare sa matrice aux deux étapes. La courbe en pointillés bruns montre le champion à sa naissance, avant la leçon de cette génération.</p>
     <p>Clique sur l’écart à côté d’« Après ». Les erreurs corrigées et les nouvelles erreurs peuvent se compenser. Choisis l’une de ces images, puis alterne « Avant » et « Après ». De combien la probabilité du bon chiffre a-t-elle changé ? Le chiffre arrivé en tête a-t-il changé aussi ?</p>
-    <p>Dans « Comparer les populations », clique sur « Comparer les 3 stratégies » puis sur « Comparer ». Les fondateurs partent avec les mêmes poids pour chaque graine. Lamarck et Baldwin apprennent sur les mêmes lots. À G0, leurs résultats coïncident. Passe à G1 pour voir l’effet de l’héritage.</p>
+    <p>Dans « Comparer les populations », clique sur « Les 6 populations » puis sur « Comparer ». Chaque population reçoit son propre budget. Une couleur représente la même stratégie sur les deux graphiques. Passe à « Génération », puis à G0. Dans chaque architecture, Lamarck et Baldwin ont les mêmes résultats. Passe à G1 pour voir l’effet de l’héritage.</p>
+    <p>Pour suivre une seule architecture, essaie « 3 en classique » ou « 3 en 3D ». Les courbes montrent la validation des mêmes champions avant et après leur leçon.</p>
     <p>Reviens à « Calcul égal ». Combien de générations chaque population peut-elle financer ? « Décomposer le budget de calcul » détaille le coût de la validation de naissance, de la propagation des lots, de la rétropropagation et des mises à jour. Pour voir le gain moyen de tous les individus, choisis « Population · moyenne ».</p>
-    <p>Choisis « MNIST » pour explorer 70 000 chiffres de 28 × 28 pixels. La pastille de résolution ouvre un aperçu de la grille que reçoit le réseau. En passant de 28 × 28 à 14 × 14, tu divises le nombre de pixels et le coût des connexions initiales par quatre. Les petits jeux de 8 × 8 permettent de descendre à 6 × 6 ou 4 × 4.</p>
+    <h3>Observer les générations</h3>
+    <p>Choisis « MNIST » pour explorer 70 000 chiffres de 28 × 28 pixels. La pastille de résolution ouvre un aperçu de la grille que reçoit le réseau. En passant de 28 × 28 à 14 × 14, tu divises le nombre de pixels par quatre. Les petits jeux de 8 × 8 permettent de descendre à 6 × 6 ou 4 × 4.</p>
     <p>Dans la chronologie, clique sur l’éclair pour connaître le coût d’une prédiction et celui de la population. Un million de multiplications avec addition vaut 1 MMAC. Les courbes de validation restent indépendantes du coût.</p>
-    <p>Clique sur l’effectif à côté de « Population » pour démarrer avec 4 à 64 individus. À la génération 0, chaque réseau relie les pixels de sa grille à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
-    <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. La perte départage les ex æquo.</p>
+    <p>Clique sur l’effectif à côté de « Population » pour démarrer avec 4 à 64 individus. À la génération 0, chaque réseau classique relie les pixels de sa grille à toutes les sorties, avec des poids aléatoires. « Faire évoluer » fait défiler les générations. Ralentis, avance de 1, 10 ou 100 générations, ou reviens à un moment clé. La lecture repasse par les générations enregistrées avant d’en créer de nouvelles.</p>
+    <p>Chaque génération passe un nouvel examen commun de 64 images par catégorie, dont 16 avec des variations de position, d’épaisseur et de rotation. Ouvre « Score » pour voir comment la réussite globale (80 %) et la catégorie la plus faible (20 %) déterminent le classement. En cas d’égalité, la 3D privilégie le réseau le moins coûteux en MAC avant de comparer les pertes. Le mode classique compare directement les pertes.</p>
     <p>Sur les 250 images de validation de MNIST, 225 bonnes réponses donnent exactement 10 % d’erreur. Il en faut 226 pour passer en dessous. « Moments clés » retrouve la première génération qui franchit ce seuil. Un champion ultérieur peut faire moins bien, car le classement utilise l’examen de sélection.</p>
     <p>Par défaut, l’évolution se met en pause dès que le champion réussit toutes les images de sélection et de validation à la même génération. Le bilan mesure ensuite sa réussite sur le test indépendant. Décoche « Arrêt auto » pour laisser défiler les générations. Dans les deux cas, « Bilan » retrouve ce champion et « Moments clés » distingue le premier 100 % en validation de l’objectif atteint. Si tu continues, la pause automatique ne se répète pas pendant cette expérience.</p>
     <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement ordinaire, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois.</p>
@@ -738,17 +833,17 @@
     <p>Essaie « Duels entre générations » dans la chronologie. Un ancien champion repasse le même examen de sélection que les nouveaux, sans changer ses poids. S’il bat le champion actuel, il reste en mémoire et devient le second parent d’un enfant à la génération suivante. Avec Darwin, sa copie intacte peut déjà faire aussi bien. Avec Lamarck, la copie peut régresser en apprenant.</p>
     <p>Avec MNIST en 16 × 16, Lamarck, taux fixes, 12 individus et graine 42, active les duels dès G0 et avance de 100 générations. Dans « Moments clés », ouvre « Premier croisement entre générations ». Clique sur chaque parent pour retrouver son réseau. Le bouton du duel permet de comparer les deux modes à calcul égal.</p>
     <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>
-    <p>La courbe « Diversité » compare les poids directs de toutes les paires d’individus. Ouvre sa légende pour voir aussi les neurones cachés qu’ils ont hérités et comparer un individu au champion. Une diversité élevée signifie que les réseaux diffèrent, même s’ils se trompent tous sur la même image.</p>
+    <p>La courbe « Diversité » compare les poids directs en classique et les poids de sortie en 3D. Ouvre sa légende pour voir aussi les neurones cachés hérités et comparer un individu au champion. Une diversité élevée signifie que les réseaux diffèrent, même s’ils se trompent tous sur la même image.</p>
     <p>Choisis MNIST, ouvre « Comparer les populations » et garde 12 individus par population. Lance la comparaison à 1 000 MMAC. Combien de générations chaque grille a-t-elle pu financer ? Déplace le curseur pour réduire le budget et regarde si le classement change. Choisis ensuite un seul chiffre ou une seule graine.</p>
     <p>Pour étudier l’effet de l’effectif, garde une résolution fixe et essaie 12 et 24 individus. « Génération » compare les champions au même âge. « Évaluations » compare les populations après autant de réseaux évalués.</p>
-    <p>Une connexion peu utile dans un réseau peut devenir décisive dans un autre. Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
-    <p>Environ un tiers de la population explore une seule sortie par réseau. On alterne entre un point faible du premier parent et une sortie au hasard. Ils recombinent et modifient uniquement ses poids directs et son biais. Les autres descendants peuvent modifier tout le réseau.</p>
-    <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. Le bouton « Rétropropagation » montre les gradients du dessin affiché. Seuls les lots d’apprentissage de Lamarck et Baldwin déclenchent des corrections des poids. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
+    <p>Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les deux architectures peuvent atteindre 24 neurones cachés. Le mode classique autorise jusqu’à 5 niveaux. En 3D, le calcul dure de 2 à 8 cycles.</p>
+    <p>Environ un tiers de la population explore une seule sortie par réseau. On alterne entre un point faible du premier parent et une sortie au hasard. Seuls les poids de cette sortie et son biais peuvent alors changer. Les autres descendants peuvent modifier tout le réseau.</p>
+    <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. En classique, les nouveaux neurones sont entourés et les liens peuvent sauter des niveaux. Le bouton « Rétropropagation » montre les gradients du dessin affiché. Seuls les lots d’apprentissage de Lamarck et Baldwin déclenchent des corrections des poids. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
     <p>Dans « Performances », suis les champions successifs catégorie par catégorie. Sélectionne une courbe et déplace le curseur pour remonter le temps. La matrice montre les résultats de l’individu choisi. Chaque ligne représente 25 images d’une même catégorie. La diagonale compte les bonnes réponses. Choisis une case puis une image pour inspecter les activations du réseau.</p>
     <p>Dans « Dessiner », trace ton symbole puis choisis « Indiquer la bonne réponse ». Les dessins enregistrés participent aux prochains examens. Chaque catégorie peut inclure jusqu’à quatre dessins personnels et une variante de chacun, toujours parmi les 64 images. « Corrections » permet de les consulter et de les retirer. Les générations passées et la validation restent intactes.</p>
-    <p>« Héritage » compare chaque poids actif à la naissance au même lien transmissible chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
+    <p>En classique, « Héritage » compare chaque poids actif à la naissance au même lien transmissible chez les parents. Une correspondance exacte indique un poids inchangé. Si les deux parents ont la même valeur, on ne peut pas les départager. Les poids absents ou différents chez les deux sont marqués comme nouveaux ou modifiés. Les biais et les liens disparus ne figurent pas dans le comptage.</p>
     <p>« Revoir la lignée » part d’un fondateur et suit une branche de l’arbre généalogique jusqu’à l’individu choisi. À chaque croisement, on suit le parent le mieux classé. Les deux parents sont accessibles par leur numéro. Sélectionner un individu quitte cette lecture.</p>
-    <p>Chaque jeu conserve sa propre chronologie en mémoire, jusqu’à 1 000 générations. Le rechargement efface les expériences. Le bouton de retour au début conserve l’histoire. « Nouvelle expérience » la remplace pour le jeu courant.</p>
+    <p>Chaque jeu conserve jusqu’à 1 000 générations par architecture. Le rechargement efface les expériences. Le bouton de retour au début conserve l’histoire. « Nouvelle expérience » remplace uniquement la chronologie du jeu et de l’architecture en cours.</p>
     <h3>Explorer</h3>
     <p>Choisissez un jeu en cliquant sur son titre. Dessinez sur la grille ou parcourez les exemples de test. Le premier trait remplace l’exemple. La touche C efface le dessin et F bascule en plein écran. Vos cinq derniers dessins restent en mémoire pendant la session.</p>
     <p>Le dessin est centré et ramené à la résolution native du jeu. Les couches cachées utilisent ReLU. La sortie softmax donne un score par classe. Un score élevé ne garantit pas une bonne réponse. La précision en haut de page concerne uniquement les exemples de test.</p>

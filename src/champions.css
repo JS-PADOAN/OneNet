@@ -1,15 +1,15 @@
 #memoryStrip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px;
   margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); color: var(--soft) }
-#memoryStrip label, #trialGroups .armMemory { display: flex; align-items: center; gap: 6px; cursor: pointer }
+#memoryStrip label, #trialForm .armMemory { display: flex; align-items: center; gap: 6px; cursor: pointer }
 #validationRecord, #duelButton { gap: 5px; font-weight: 580; min-height: 22px }
 #validationRecord { color: var(--ink); margin-right: auto }
 #validationRecord::before { content: ''; width: 14px; border-top: 2px dashed currentColor }
 #duelButton, #guestResult { color: var(--secondary) }
 #duelButton svg { width: 14px; height: 14px }
 #duelButton:hover, #validationRecord:hover, #guestResult:hover { text-decoration: underline }
-#memorySwitch, #seedForm #runMemory, #keepChampion, #trialGroups .armMemory input {
+#memorySwitch, #seedForm #runMemory, #keepChampion, #trialForm .armMemory input {
   width: 15px; height: 15px; margin: 0; flex: none; cursor: pointer }
-#trialGroups .armMemory { grid-column: 1 / -1; margin-top: 4px; font-weight: 480 }
+#trialForm .armMemory { grid-column: 1 / -1; margin-top: 4px; font-weight: 480 }
 #keepChampion:disabled, #memorySwitch:disabled { cursor: default }
 #guestResult { text-align: left; font-size: 13px; padding: 5px 0 9px }
 #breeding .breeding-options label + label { margin-top: 5px }

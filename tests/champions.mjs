@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs'
 import { Evolution, assess, inspectGenome, lessonChanges, selectionScore } from '../src/evolution.mjs'
 import { drawParents, reproductionPlan } from '../src/selection.mjs'
 import { inheritRates } from '../src/mutations.mjs'
+import { SPATIAL_STRATEGIES } from '../src/learning.mjs'
 import { PopulationTrial } from '../src/trials.mjs'
 
 const [digits, shapes] = JSON.parse(readFileSync(new URL('../data/models.json', import.meta.url)))
 const setup = (strategy, data = digits) => {
   const run = new Evolution(data, 42, [], 4, 6, { strategy, mutation: 'evolving' })
-  run.selection = { uniform: 20, preserve: strategy !== 'darwin', memory: true }
+  run.selection = { uniform: 20, preserve: strategy !== 'darwin' && strategy !== 'spatial', memory: true }
   return run
 }
 
@@ -75,6 +76,37 @@ test('old and new champions face the same selection exam, with a single reserved
   }
 })
 
+test('spatial duels count recurrent work and preserve the genes and rates of the historical parent', () => {
+  for (const strategy of SPATIAL_STRATEGIES) {
+    const run = setup(strategy)
+    run.checkpoint = 3
+    let crosses = 0
+    for (let i = 1; i <= 25; i++) {
+      const previous = run.history.at(-1), holder = previous.defender ?? previous.members[0]
+      const g = run.advance(), top = g.members[0]
+      const { accuracy, loss, recall } = assess(holder, run.training)
+      const score = selectionScore(accuracy, Math.min(...recall))
+      const wins = score !== top.fitness ? score > top.fitness :
+        holder.macs !== top.macs ? holder.macs < top.macs : loss < top.loss
+      assert.equal(g.duel.retained, wins)
+      assert.equal(g.duel.macs, holder.macs)
+      assert.equal(g.costs.duel, holder.macs * run.training.images.length)
+      assert.equal(g.defender?.id, wins ? holder.id : undefined)
+      const children = g.members.filter(m => m.parents.some(id => run.generationOf(id) < i - 1))
+      assert.equal(children.length, previous.duel?.retained ? 1 : 0)
+      if (!children.length) continue
+      const child = children[0], [a, b] = child.parents.map(id => run.parent(id))
+      assert.equal(child.focus, undefined)
+      assert.equal(previous.defender.id, b.id)
+      assert.deepEqual(child.rates, inheritRates(42, child.id, a, b).rates)
+      assert.deepEqual(previous.defender.genes, b.genes)
+      assert.deepEqual(previous.defender.birthGenes, b.birthGenes)
+      crosses++
+    }
+    assert.ok(crosses > 0, strategy)
+  }
+})
+
 test('neither validation nor an obsolete record can drive the defense or the genetic operators', () => {
   const a = setup('lamarck'), b = setup('lamarck')
   b.validation.labels.fill(0)
@@ -97,7 +129,7 @@ test('the preview adjusts both-parent odds for the reserved historical parent', 
 })
 
 test('compact replay handles a parent from outside the checkpoint, a disabled memory and budget rejection', () => {
-  for (const strategy of ['baldwin', 'lamarck']) {
+  for (const strategy of ['baldwin', 'lamarck', 'baldwin3d', 'lamarck3d']) {
     const a = setup(strategy), b = setup(strategy)
     a.checkpoint = 3
     b.checkpoint = 1

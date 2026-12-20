@@ -73,11 +73,6 @@
   #learningCosts { font-size: 11px; padding: 6px }
 }
 
-#strategyPreset { margin-left: auto }
-#strategyPreset, #mutationPreset { color: var(--secondary); background: color-mix(in srgb, currentColor 8%, transparent);
-  padding: 7px 10px; font-size: 13px; font-weight: 580 }
-#strategyPreset:hover, #mutationPreset:hover { text-decoration: underline }
-#populationLab #toggleThird { margin-left: 4px }
 #trialGroups .armGenetics { display: grid; grid-column: 1/-1; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 8px; margin-top: 2px }
 #trialGroups .armGenetics select { font-weight: 580; color: var(--ink) }
 .trialFilters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
@@ -106,9 +101,6 @@
   #trialGroups .armGenetics { grid-column: auto; margin: 0 }
 }
 @media (max-width: 910px) {
-  #strategyPreset, #mutationPreset { order: 2; margin-left: 0; font-size: 12px }
-  #populationLab #toggleThird { order: 3; margin-left: auto; width: auto; font-size: 12px }
-  #labTitle { flex: 1 1 80% }
   #trialCosts b { grid-column: 1 / -1; font-size: 13px }
   #trialLedger th, #trialLedger td { font-size: 11px; padding: 5px 2px; overflow-wrap: anywhere }
   #trialLedger table { table-layout: fixed }

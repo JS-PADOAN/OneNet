@@ -1,15 +1,16 @@
+import { spatialCost } from './spatial.mjs'
 import { Evolution, LAST_GENERATION, MIN_POPULATION, MAX_POPULATION } from './evolution.mjs'
 import { resolutions } from './images.mjs'
 import { PER_CLASS } from './exams.mjs'
-import { learnerCount, learningPlan, lessonCost } from './learning.mjs'
-import { RATE_KEYS, FIXED_RATES } from './mutations.mjs'
+import { learnerCount, learningPlan, lessonCost, isSpatialStrategy } from './learning.mjs'
 
-function trialSnapshot(generation) {
+function trialSnapshot(generation, elapsed) {
   const champion = generation.members[0]
   const { validation, recall, connections } = champion
   const { index, spent, cumulative, beforeMean, mean, meanRates } = generation
   const before = champion.before ?? champion
-  return { validation, recall, connections, index, spent, cumulative, beforeMean, mean, meanRates,
+  const profile = elapsed == null ? {} : { elapsed, macs: champion.macs, bytes: champion.genes.byteLength }
+  return { validation, recall, connections, index, spent, cumulative, beforeMean, mean, meanRates, ...profile,
     beforeValidation: before.validation, beforeRecall: before.recall, ...generation.diversity }
 }
 
@@ -17,12 +18,15 @@ function trialMean(samples) {
   if (samples.length === 1) return samples[0]
   const mean = read => samples.reduce((sum, s) => sum + read(s), 0) / samples.length
   return {
+    ...(samples[0].elapsed == null ? {} : {
+      elapsed: mean(s => s.elapsed), macs: mean(s => s.macs), bytes: mean(s => s.bytes)
+    }),
     validation: mean(s => s.validation),
     beforeValidation: mean(s => s.beforeValidation),
     beforeRecall: samples[0].beforeRecall.map((_, i) => mean(s => s.beforeRecall[i])),
     beforeMean: mean(s => s.beforeMean), mean: mean(s => s.mean),
-    meanRates: samples[0].meanRates === FIXED_RATES ? FIXED_RATES :
-      Object.fromEntries(RATE_KEYS.map(key => [key, mean(s => s.meanRates[key])])),
+    meanRates: samples.every(s => s.meanRates === samples[0].meanRates) ? samples[0].meanRates :
+      Object.fromEntries(Object.keys(samples[0].meanRates).map(key => [key, mean(s => s.meanRates[key])])),
     cumulative: Object.fromEntries([...new Set(samples.flatMap(s => Object.keys(s.cumulative)))]
       .map(key => [key, mean(s => s.cumulative[key] ?? 0)])),
     recall: samples[0].recall.map((_, i) => mean(s => s.recall[i])),
@@ -35,9 +39,11 @@ function trialMean(samples) {
 
 export function founderCost(data, population, side, options = {}) {
   const plan = learningPlan(options), classes = data.classes.length
-  const links = side ** 2 * classes
-  const extra = lessonCost(plan, learnerCount(plan, population) * links, 0, classes * 25)
-  return population * links * classes * (PER_CLASS + 25) + Object.values(extra).reduce((a, b) => a + b, 0)
+  const links = side ** 2 * classes, students = learnerCount(plan, population)
+  const { macs, backward, weights } = isSpatialStrategy(plan.strategy) ?
+    spatialCost(side ** 2, classes) : { macs: links, backward: links, weights: links }
+  const extra = lessonCost(plan, classes * 25, students * macs, students * backward, students * weights)
+  return population * macs * classes * (PER_CLASS + 25) + Object.values(extra).reduce((a, b) => a + b, 0)
 }
 
 // Same examples and distortions at a given seed and generation. Genetic
@@ -47,15 +53,16 @@ export class PopulationTrial {
     learning = {}, mutations = sizes.map(() => learning.mutation ?? 'fixed'), memories,
     seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
     memories ??= sizes.map(() => selection.memory ?? false)
-    if (![2, 3].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
+    if (![2, 3, 6, 12].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
         mutations.length !== sizes.length || memories.length !== sizes.length || memories.some(v => typeof v !== 'boolean') ||
         sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION) ||
         sides.some(n => !resolutions(data).includes(n)) ||
-      new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i], memories[i]].join('/'))).size !== sizes.length) {
-      throw new RangeError('Deux ou trois populations distinctes sont nécessaires')
+        new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i], memories[i]].join('/'))).size !== sizes.length) {
+      throw new RangeError('Choisis deux, trois, six ou douze populations distinctes')
     }
     this.plans = strategies.map((strategy, i) => learningPlan({ ...learning, strategy, mutation: mutations[i] }))
     this.memories = memories.slice()
+    this.spatial = strategies.some(isSpatialStrategy)
     const first = sizes.map((n, i) => founderCost(data, n, sides[i], this.plans[i]))
     if (budget !== null) {
       if (!Number.isSafeInteger(budget) || budget < Math.max(...first)) throw new RangeError('Budget insuffisant pour les fondateurs')
@@ -106,6 +113,9 @@ export class PopulationTrial {
       })
     } else this.cursor = (slot + 1) % this.tracks.length
     const side = slot % width, seedIndex = Math.floor(slot / width)
+    // Time only each arm's completed work. UI, waits and other arms are
+    // outside this interval. These observations never feed the selection.
+    const began = this.spatial ? performance.now() : null
     if (!this.runs[slot]) {
       const run = new Evolution(this.data, this.seeds[seedIndex], this.corrections, this.sizes[side], this.sides[side], this.plans[side])
       run.selection = { ...this.selection, memory: this.memories[side] }
@@ -115,7 +125,11 @@ export class PopulationTrial {
       state.last = state.run.nextGeneration(state.last, this.budget ?? Infinity)
     }
     const { last } = this.runs[slot]
-    if (last) this.tracks[slot].push(trialSnapshot(last))
+    if (last) {
+      const track = this.tracks[slot]
+      const elapsed = this.spatial ? (track.at(-1)?.elapsed ?? 0) + (performance.now() - began) : null
+      track.push(trialSnapshot(last, elapsed))
+    }
     if (!last || last.index === this.limit || last.spent === this.budget) {
       this.finished.add(slot)
       this.runs[slot] = null
@@ -154,16 +168,26 @@ export class PopulationTrial {
       this.budget && this.finished.has(i) ? this.budget : t.at(-1).spent))
     if (start > end) return []
     const steps = Math.min(200, end - start)
-    const readers = runs.map(group => group.map(t => {
-      let i = 0
+    const readers = runs.map(group => {
+      const rows = group.map(t => t[0])
+      let average
       return cap => {
-        while (i + 1 < t.length && t[i + 1].spent <= cap) i++
-        return t[i]
+        // Many consecutive caps select the same generations on all seeds.
+        // Recompute the average only when at least one track has advanced.
+        group.forEach((track, i) => {
+          let next = track[rows[i].index + 1]
+          while (next && next.spent <= cap) {
+            rows[i] = next
+            average = null
+            next = track[next.index + 1]
+          }
+        })
+        return average ??= trialMean(rows)
       }
-    }))
+    })
     return Array.from({ length: steps + 1 }, (_, step) => {
       const x = start + Math.floor((end - start) * step / (steps || 1))
-      return { x, values: readers.map(group => trialMean(group.map(read => read(x)))) }
+      return { x, values: readers.map(read => read(x)) }
     })
   }
 }

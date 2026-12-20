@@ -25,7 +25,8 @@ export function setupChampions(timeline) {
     const detail = document.createElement('small')
     label.textContent = title + ' · ' + name(member.id)
     score.textContent = points(member.fitness) + ' / 100'
-    detail.textContent = 'Perte ' + member.loss.toFixed(4).replace('.', ',')
+    detail.textContent = 'Perte ' + member.loss.toFixed(4).replace('.', ',') +
+      (timeline.spatial ? ' · ' + macText(member.macs) + ' par image' : '')
     button.append(label, score, detail)
     button.classList.toggle('winner', wins)
     button.onclick = () => openMember(member.id)
@@ -48,6 +49,7 @@ export function setupChampions(timeline) {
       const id = duel.retained ? duel.id : members[0].id
       verdict.textContent = '#' + id + ' remporte le duel' +
         (duel.fitness !== members[0].fitness ? ' au score.' :
+          timeline.spatial && duel.macs !== members[0].macs ? ' grâce à son coût plus faible par image.' :
           duel.loss !== members[0].loss ? ' grâce à sa perte plus faible.' : ' à égalité parfaite.') +
         (duel.retained && index < LAST_GENERATION && (next ? next.reproduction.memory : toggle.checked) ?
           ' Il ' + (next ? 'est' : 'sera') + ' parent en G' + (index + 1) + '.' : '')
