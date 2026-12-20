@@ -1,13 +1,40 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Evolution, genome, inspectGenome, POPULATION, classifyInheritance, assess, selectionScore, matchingInputs } from '../src/evolution.mjs'
+import { Evolution, genome, inspectGenome, POPULATION, classifyInheritance, assess, selectionScore, matchingInputs, geneticDiversity } from '../src/evolution.mjs'
 import { PER_CLASS, varyStroke } from '../src/exams.mjs'
 import { reproductionPlan, drawParents } from '../src/selection.mjs'
 import { best, normalize } from '../src/network.mjs'
 import { recordMilestones } from '../src/timeline.mjs'
 
 const datasets = JSON.parse(readFileSync(new URL('../data/models.json', import.meta.url)))
+
+test('genetic diversity measures inherited weights and birth IDs independently', () => {
+  const graph = (direct, ids) => ({ direct, nodes: ids.map(id => ({ id })) })
+  const a = graph([1, 0], [1, 2]), b = graph([1, 0], [2, 1]), c = graph([1, .001], [2, 3])
+  assert.deepEqual(geneticDiversity([a, b]), { weights: 0, neurons: 0 })
+  assert.deepEqual(geneticDiversity([a, b, c]), { weights: 1 / 3, neurons: 4 / 9 })
+  assert.deepEqual(geneticDiversity([graph([0], []), graph([1], [])]), { weights: 1, neurons: 0 })
+  assert.deepEqual(geneticDiversity([graph([0], []), graph([0], [7])]), { weights: 0, neurons: 1 })
+})
+
+test('archived diversity matches a direct comparison of every pair of packed genomes', () => {
+  const run = new Evolution(datasets[1], 123, [], 17)
+  for (let i = 0; i < 10; i++) {
+    const gen = run.advance(), graphs = gen.members.map(genome)
+    let pairs = 0, weightSum = 0, nodeSum = 0
+    for (const [j, a] of graphs.entries()) {
+      for (const b of graphs.slice(j + 1)) {
+        pairs++
+        weightSum += a.direct.filter((w, k) => w !== b.direct[k]).length / a.direct.length
+        const all = new Set([...a.nodes, ...b.nodes].map(n => n.id))
+        if (all.size) nodeSum += (2 * all.size - a.nodes.length - b.nodes.length) / all.size
+      }
+    }
+    assert.ok(Math.abs(gen.diversity.weights - weightSum / pairs) < 1e-12)
+    assert.ok(Math.abs(gen.diversity.neurons - nodeSum / pairs) < 1e-12)
+  }
+})
 
 test('only an exact double success by the same champion marks the goal', () => {
   const run = new Evolution(datasets[1])

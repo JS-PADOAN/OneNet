@@ -777,6 +777,19 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 .curve-key span { display: flex; align-items: center; gap: 6px }
 .curve-key span::before { content: ''; width: 14px; height: 2px; background: var(--accent) }
 .curve-key #average::before { background: var(--secondary) }
+#diversity { color: var(--mutation); gap: 4px; min-height: 21px }
+#diversity:hover span { text-decoration: underline }
+#diversity svg { width: 14px; height: 14px }
+#diversityValue::before { height: 0; border-top: 2px dashed currentColor; background: none }
+#diversityDetail { max-width: 520px; padding: clamp(14px, 3vw, 24px) }
+#diversityDetail strong { font-weight: 580 }
+#diversityDetail b { color: var(--mutation); white-space: nowrap }
+#diversityDetail .line { gap: 8px; margin-top: 16px }
+#diversityDetail form.line { margin-top: 0 }
+#diversityDetail .icon { flex: none }
+#diversityDetail section { background: var(--muted); padding: 14px; border-radius: 12px; margin: 16px 0 }
+#pairMember { margin: 4px 0; background: var(--panel); font-size: 13px }
+#diversityDetail #pairResult { margin-bottom: 0; color: var(--secondary); font-weight: 550 }
 #evoCurve { height: clamp(54px, 7.5vh, 82px); cursor: crosshair }
 #generationSlider { width: 100%; margin-top: 3px; display: block; cursor: ew-resize }
 .time-axis { color: var(--dim); font-size: 12px; margin-top: 4px }
@@ -1373,11 +1386,14 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
         <small id="evoHint"></small>
       </div>
       <div id="timeChart">
-        <div class="line"><h2><svg><use href="#wave"/></svg>Chronologie · validation</h2>
+        <div class="line"><h2><svg><use href="#wave"/></svg>Chronologie</h2>
           <select id="moments" aria-label="Moments clés"></select>
         </div>
-        <div class="curve-key"><span id="high"></span><span id="average"></span></div>
-        <canvas id="evoCurve" aria-label="Validation du champion et moyenne de la population par génération"></canvas>
+        <div class="curve-key">
+          <span id="high"></span><span id="average" title="Validation moyenne des individus"></span>
+          <button id="diversity" aria-haspopup="dialog" title="Comment mesure-t-on la diversité génétique ?"><span id="diversityValue"></span><svg><use href="#help"/></svg></button>
+        </div>
+        <canvas id="evoCurve" aria-label="Validation du champion, validation moyenne et diversité des poids directs par génération"></canvas>
         <input id="generationSlider" aria-label="Génération à observer" type="range" min="0" max="0" value="0">
         <div class="line time-axis"><span>G0</span><span id="cursorLabel"></span><button id="present">Présent</button></div>
       </div>
@@ -1494,6 +1510,20 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     </div>
     <small id="goalHint">Tu peux continuer sans nouvelle pause automatique pour cette expérience.</small>
   </dialog>
+  <dialog id="diversityDetail" aria-labelledby="diversityTitle">
+    <form method="dialog" class="line"><h2 id="diversityTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
+    <p id="geneticPairs"></p>
+    <div class="line"><strong>Poids directs différents</strong><b id="weightDistance"></b></div>
+    <p>Pour chaque lien entre un pixel et une sortie, on compare les deux poids. Même un petit écart compte. Deux liens coupés sont identiques. La courbe en pointillés suit cette mesure.</p>
+    <div class="line"><strong>Neurones cachés non partagés</strong><b id="neuronDistance"></b></div>
+    <p>Un neurone garde son numéro de naissance chez ses descendants. Parmi les numéros présents dans la paire, quelle part appartient à un seul réseau ? Si aucun des deux n’a de neurone caché, l’écart vaut zéro.</p>
+    <section>
+      <label for="pairMember" id="pairLabel"></label>
+      <select id="pairMember"></select>
+      <p id="pairResult" role="status"></p>
+    </section>
+    <small>Des réseaux très différents peuvent donner la même réponse. Pour juger de leur réussite, regarde la validation.</small>
+  </dialog>
   <dialog id="scoreDetail" aria-labelledby="scoreTitle">
     <form method="dialog" class="line"><h2 id="scoreTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p>Tous les réseaux passent le même examen. À chaque génération, on tire à nouveau 64 images par catégorie. Sur 16 d’entre elles, on fait varier l’inclinaison, la position et l’épaisseur du trait.</p>
@@ -1534,6 +1564,7 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
     <p>Par défaut, l’évolution se met en pause dès que le champion réussit toutes les images de sélection et de validation à la même génération. Le bilan mesure ensuite sa réussite sur le test indépendant. Décoche « Arrêt auto » pour laisser défiler les générations. Dans les deux cas, « Bilan » retrouve ce champion et « Moments clés » distingue le premier 100 % en validation de l’objectif atteint. Si tu continues, la pause automatique ne se répète pas pendant cette expérience.</p>
     <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois. Sans copie ni enfant, un individu disparaît de la génération suivante.</p>
     <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>
+    <p>La courbe « Diversité » compare les poids directs de toutes les paires d’individus. Ouvre sa légende pour voir aussi les neurones cachés qu’ils ont hérités et comparer un individu au champion. Une diversité élevée signifie que les réseaux diffèrent, même s’ils se trompent tous sur la même image.</p>
     <p>Une connexion peu utile dans un réseau peut devenir décisive dans un autre. Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Environ un tiers de la population explore une seule sortie par réseau. On alterne entre un point faible du premier parent et une sortie au hasard. Ils recombinent et modifient uniquement ses poids directs et son biais. Les autres descendants peuvent modifier tout le réseau.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>
@@ -3354,6 +3385,39 @@ function selectionScore(accuracy, weakest) {
   return (4 * accuracy + weakest) / 5
 }
 
+// Each pair has the same weight, regardless of fitness or population size.
+// Count mismatches at homologous pixel → output positions in O(genes × N).
+// A cut link is encoded as zero, so two absent links agree.
+function geneticDiversity(graphs) {
+  const n = graphs.length, pairs = n * (n - 1) / 2
+  const loci = graphs[0].direct.length
+  const seen = new Map()
+  let different = 0
+  for (let k = 0; k < loci; k++) {
+    seen.clear()
+    for (let i = 0; i < n; i++) {
+      const allele = graphs[i].direct[k]
+      const same = seen.get(allele) ?? 0
+      different += i - same
+      seen.set(allele, same + 1)
+    }
+  }
+
+  // Hidden neurons retain their birth IDs across generations. Compare sets
+  // by Jaccard distance. Two networks with no hidden neurons agree here.
+  const hidden = graphs.map(g => new Set(g.nodes.map(node => node.id)))
+  let distance = 0
+  for (let i = 1; i < n; i++) {
+    for (let j = 0; j < i; j++) {
+      let shared = 0
+      for (const id of hidden[i]) if (hidden[j].has(id)) shared++
+      const union = hidden[i].size + hidden[j].size - shared
+      if (union) distance += (union - shared) / union
+    }
+  }
+  return { weights: different / (pairs * loci), neurons: distance / pairs }
+}
+
 // Convert the DAG into layout columns. Links can jump over any number of
 // columns, so reverse-mode differentiation accumulates every outgoing path.
 function inspectGenome(member, image, target) {
@@ -3454,18 +3518,24 @@ class Evolution {
     const prior = this.history.at(-1)?.members
     const parents = prior?.map(genome)
     const reproduction = prior ? reproductionPlan(prior, this.selection) : null
-    const random = this.random, members = []
+    const random = this.random, members = [], graphs = []
+    const birth = (id, graph, ancestors, events) => {
+      graphs.push(graph)
+      const member = this.measure(id, graph, ancestors, events)
+      members.push(member)
+      return member
+    }
     // Reserve room for up to two copies. Place targeted crosses in pairs
     // (slots 2, 3, 6, 7 at the original size) and leave room for graph mutations.
     let remaining = Math.round(this.population / 3)
     for (let slot = 0; slot < this.population; slot++) {
       const id = index * this.population + slot + 1
       if (!prior) {
-        members.push(this.measure(id, founder(this.outputs, random), [], []))
+        birth(id, founder(this.outputs, random), [], [])
       } else if (slot < reproduction.copies.length) {
         // The genes survive intact. Everyone must sit the new exam.
         const rank = reproduction.copies[slot]
-        members.push(this.measure(id, parents[rank], [prior[rank].id], []))
+        birth(id, parents[rank], [prior[rank].id], [])
       } else {
         const [a, b] = drawParents(reproduction.weights, random)
         const ids = [prior[a].id, prior[b].id]
@@ -3476,19 +3546,19 @@ class Evolution {
           const output = weakest ? prior[a].weakestClass : Math.floor(random() * this.outputs)
           const child = focusCross(parents[a], parents[b], output, random)
           const event = 'variation sur « ' + this.classes[output] + ' »' + (weakest ? ' (point faible)' : ' (tirage au sort)')
-          const member = this.measure(id, child, ids, [event])
+          const member = birth(id, child, ids, [event])
           member.focus = { output, weakest }
-          members.push(member)
         } else {
           const child = crossover(parents[a], parents[b], random)
           const events = mutate(child, INPUTS + id, random)
-          members.push(this.measure(id, child, ids, events))
+          birth(id, child, ids, events)
         }
       }
     }
     members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
-    const generation = { index, members, mean, personal: this.training.personal, reproduction }
+    const diversity = geneticDiversity(graphs)
+    const generation = { index, members, mean, diversity, personal: this.training.personal, reproduction }
     this.history.push(generation)
     return generation
   }
@@ -4188,6 +4258,7 @@ class Timeline {
       get('resetEvo').showModal()
     }
     get('cancelReset').onclick = () => get('resetEvo').close()
+    get('diversity').onclick = () => this.explainDiversity()
     get('seedForm').onsubmit = e => {
       e.preventDefault()
       get('resetEvo').close()
@@ -4200,6 +4271,29 @@ class Timeline {
   get tip() { return this.view.run.history.length - 1 }
   get generation() { return this.view.run.history[this.view.index] }
   get member() { return this.generation.members[this.view.rank] }
+
+  explainDiversity() {
+    this.stop()
+    const { get } = this, { members, index, diversity } = this.generation
+    const n = members.length, champion = genome(members[0]), select = get('pairMember')
+    get('diversityTitle').textContent = 'Diversité génétique · G' + index
+    get('geneticPairs').textContent = 'On compare les ' + n + ' individus deux par deux. Chaque pourcentage est la moyenne des ' +
+      (n * (n - 1) / 2).toLocaleString('fr-FR') + ' paires possibles.'
+    get('weightDistance').textContent = rateText(diversity.weights)
+    get('neuronDistance').textContent = rateText(diversity.neurons)
+    get('pairLabel').textContent = 'Compare le champion #' + members[0].id + ' avec'
+    select.replaceChildren(...members.slice(1).map((m, i) => new Option('#' + m.id + ' · Rang ' + (i + 2), i + 1)))
+    select.value = this.view.rank || n - 1
+    select.onchange = () => {
+      const peer = genome(members[+select.value])
+      const { weights, neurons } = geneticDiversity([champion, peer])
+      const count = champion.direct.length
+      get('pairResult').textContent = 'Poids différents · ' + Math.round(weights * count) + ' sur ' + count +
+        ' (' + rateText(weights) + '). Neurones cachés non partagés · ' + rateText(neurons) + '.'
+    }
+    select.onchange()
+    get('diversityDetail').showModal()
+  }
 
   showGoal() {
     this.stop()
@@ -4330,8 +4424,9 @@ class Timeline {
     get('validation').textContent = 'Validation ' + rateText(m.validation)
     get('validation').title = this.view.run.validation.images.length + ' exemples réservés'
     get('geneCount').textContent = m.connections + ' liens · ' + countText(m.hidden, 'neurone caché', 'neurones cachés')
-    get('high').textContent = 'Champion ' + rateText(members[0].validation)
+    get('high').textContent = 'Validation du champion ' + rateText(members[0].validation)
     get('average').textContent = 'Moyenne ' + rateText(mean)
+    get('diversityValue').textContent = 'Diversité ' + rateText(this.generation.diversity.weights)
     this.buttons.forEach((row, i) => {
       const individual = members[i]
       row.setAttribute('aria-pressed', this.view.rank === i)
@@ -4467,9 +4562,13 @@ class Timeline {
     const { run, index } = this.view
     line(x(index), 0, x(index), height, colors.dim)
     ctx.lineWidth = 2
-    for (const metric of ['mean', 'best']) {
-      const value = g => metric === 'mean' ? g.mean : g.members[0].validation
-      ctx.strokeStyle = ctx.fillStyle = metric === 'mean' ? colors.secondary : colors.accent
+    for (const [value, color, dash] of [
+      [g => g.diversity.weights, colors.mutation, [4, 3]],
+      [g => g.mean, colors.secondary, []],
+      [g => g.members[0].validation, colors.accent, []]
+    ]) {
+      ctx.setLineDash(dash)
+      ctx.strokeStyle = ctx.fillStyle = color
       ctx.beginPath()
       for (const g of run.history) ctx.lineTo(x(g.index), y(value(g)))
       ctx.stroke()

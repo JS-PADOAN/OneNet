@@ -1,4 +1,4 @@
-import { Evolution, LAST_GENERATION, MIN_POPULATION, MAX_POPULATION, assess, classifyInheritance } from './evolution.mjs'
+import { Evolution, LAST_GENERATION, MIN_POPULATION, MAX_POPULATION, assess, classifyInheritance, genome, geneticDiversity } from './evolution.mjs'
 import { normalize } from './network.mjs'
 import { palette, recall, remember } from './themes.mjs'
 import { PER_CLASS } from './exams.mjs'
@@ -127,6 +127,7 @@ export class Timeline {
       get('resetEvo').showModal()
     }
     get('cancelReset').onclick = () => get('resetEvo').close()
+    get('diversity').onclick = () => this.explainDiversity()
     get('seedForm').onsubmit = e => {
       e.preventDefault()
       get('resetEvo').close()
@@ -139,6 +140,29 @@ export class Timeline {
   get tip() { return this.view.run.history.length - 1 }
   get generation() { return this.view.run.history[this.view.index] }
   get member() { return this.generation.members[this.view.rank] }
+
+  explainDiversity() {
+    this.stop()
+    const { get } = this, { members, index, diversity } = this.generation
+    const n = members.length, champion = genome(members[0]), select = get('pairMember')
+    get('diversityTitle').textContent = 'Diversité génétique · G' + index
+    get('geneticPairs').textContent = 'On compare les ' + n + ' individus deux par deux. Chaque pourcentage est la moyenne des ' +
+      (n * (n - 1) / 2).toLocaleString('fr-FR') + ' paires possibles.'
+    get('weightDistance').textContent = rateText(diversity.weights)
+    get('neuronDistance').textContent = rateText(diversity.neurons)
+    get('pairLabel').textContent = 'Compare le champion #' + members[0].id + ' avec'
+    select.replaceChildren(...members.slice(1).map((m, i) => new Option('#' + m.id + ' · Rang ' + (i + 2), i + 1)))
+    select.value = this.view.rank || n - 1
+    select.onchange = () => {
+      const peer = genome(members[+select.value])
+      const { weights, neurons } = geneticDiversity([champion, peer])
+      const count = champion.direct.length
+      get('pairResult').textContent = 'Poids différents · ' + Math.round(weights * count) + ' sur ' + count +
+        ' (' + rateText(weights) + '). Neurones cachés non partagés · ' + rateText(neurons) + '.'
+    }
+    select.onchange()
+    get('diversityDetail').showModal()
+  }
 
   showGoal() {
     this.stop()
@@ -269,8 +293,9 @@ export class Timeline {
     get('validation').textContent = 'Validation ' + rateText(m.validation)
     get('validation').title = this.view.run.validation.images.length + ' exemples réservés'
     get('geneCount').textContent = m.connections + ' liens · ' + countText(m.hidden, 'neurone caché', 'neurones cachés')
-    get('high').textContent = 'Champion ' + rateText(members[0].validation)
+    get('high').textContent = 'Validation du champion ' + rateText(members[0].validation)
     get('average').textContent = 'Moyenne ' + rateText(mean)
+    get('diversityValue').textContent = 'Diversité ' + rateText(this.generation.diversity.weights)
     this.buttons.forEach((row, i) => {
       const individual = members[i]
       row.setAttribute('aria-pressed', this.view.rank === i)
@@ -406,9 +431,13 @@ export class Timeline {
     const { run, index } = this.view
     line(x(index), 0, x(index), height, colors.dim)
     ctx.lineWidth = 2
-    for (const metric of ['mean', 'best']) {
-      const value = g => metric === 'mean' ? g.mean : g.members[0].validation
-      ctx.strokeStyle = ctx.fillStyle = metric === 'mean' ? colors.secondary : colors.accent
+    for (const [value, color, dash] of [
+      [g => g.diversity.weights, colors.mutation, [4, 3]],
+      [g => g.mean, colors.secondary, []],
+      [g => g.members[0].validation, colors.accent, []]
+    ]) {
+      ctx.setLineDash(dash)
+      ctx.strokeStyle = ctx.fillStyle = color
       ctx.beginPath()
       for (const g of run.history) ctx.lineTo(x(g.index), y(value(g)))
       ctx.stroke()

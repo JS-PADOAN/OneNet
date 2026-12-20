@@ -257,11 +257,14 @@
         <small id="evoHint"></small>
       </div>
       <div id="timeChart">
-        <div class="line"><h2><svg><use href="#wave"/></svg>Chronologie · validation</h2>
+        <div class="line"><h2><svg><use href="#wave"/></svg>Chronologie</h2>
           <select id="moments" aria-label="Moments clés"></select>
         </div>
-        <div class="curve-key"><span id="high"></span><span id="average"></span></div>
-        <canvas id="evoCurve" aria-label="Validation du champion et moyenne de la population par génération"></canvas>
+        <div class="curve-key">
+          <span id="high"></span><span id="average" title="Validation moyenne des individus"></span>
+          <button id="diversity" aria-haspopup="dialog" title="Comment mesure-t-on la diversité génétique ?"><span id="diversityValue"></span><svg><use href="#help"/></svg></button>
+        </div>
+        <canvas id="evoCurve" aria-label="Validation du champion, validation moyenne et diversité des poids directs par génération"></canvas>
         <input id="generationSlider" aria-label="Génération à observer" type="range" min="0" max="0" value="0">
         <div class="line time-axis"><span>G0</span><span id="cursorLabel"></span><button id="present">Présent</button></div>
       </div>
@@ -378,6 +381,20 @@
     </div>
     <small id="goalHint">Tu peux continuer sans nouvelle pause automatique pour cette expérience.</small>
   </dialog>
+  <dialog id="diversityDetail" aria-labelledby="diversityTitle">
+    <form method="dialog" class="line"><h2 id="diversityTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
+    <p id="geneticPairs"></p>
+    <div class="line"><strong>Poids directs différents</strong><b id="weightDistance"></b></div>
+    <p>Pour chaque lien entre un pixel et une sortie, on compare les deux poids. Même un petit écart compte. Deux liens coupés sont identiques. La courbe en pointillés suit cette mesure.</p>
+    <div class="line"><strong>Neurones cachés non partagés</strong><b id="neuronDistance"></b></div>
+    <p>Un neurone garde son numéro de naissance chez ses descendants. Parmi les numéros présents dans la paire, quelle part appartient à un seul réseau ? Si aucun des deux n’a de neurone caché, l’écart vaut zéro.</p>
+    <section>
+      <label for="pairMember" id="pairLabel"></label>
+      <select id="pairMember"></select>
+      <p id="pairResult" role="status"></p>
+    </section>
+    <small>Des réseaux très différents peuvent donner la même réponse. Pour juger de leur réussite, regarde la validation.</small>
+  </dialog>
   <dialog id="scoreDetail" aria-labelledby="scoreTitle">
     <form method="dialog" class="line"><h2 id="scoreTitle"></h2><button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button></form>
     <p>Tous les réseaux passent le même examen. À chaque génération, on tire à nouveau 64 images par catégorie. Sur 16 d’entre elles, on fait varier l’inclinaison, la position et l’épaisseur du trait.</p>
@@ -418,6 +435,7 @@
     <p>Par défaut, l’évolution se met en pause dès que le champion réussit toutes les images de sélection et de validation à la même génération. Le bilan mesure ensuite sa réussite sur le test indépendant. Décoche « Arrêt auto » pour laisser défiler les générations. Dans les deux cas, « Bilan » retrouve ce champion et « Moments clés » distingue le premier 100 % en validation de l’objectif atteint. Si tu continues, la pause automatique ne se répète pas pendant cette expérience.</p>
     <p>Par défaut, on copie le champion et, s’il est différent, le réseau de perte minimale. Ces copies repassent l’examen. Pour chaque croisement, on tire deux parents distincts dans toute la population, avec une préférence pour un score élevé et une faible perte. Tous peuvent participer plusieurs fois. Sans copie ni enfant, un individu disparaît de la génération suivante.</p>
     <p>Dans « Population », ouvre « Reproduction » pour voir les probabilités et suivre les enfants de chaque réseau. Au présent, ajuste la part uniforme ou désactive les copies puis tire les parents. Les flèches permettent de revoir les tirages déjà effectués avec leurs réglages d’origine.</p>
+    <p>La courbe « Diversité » compare les poids directs de toutes les paires d’individus. Ouvre sa légende pour voir aussi les neurones cachés qu’ils ont hérités et comparer un individu au champion. Une diversité élevée signifie que les réseaux diffèrent, même s’ils se trompent tous sur la même image.</p>
     <p>Une connexion peu utile dans un réseau peut devenir décisive dans un autre. Quand l’effet d’un gène dépend des autres gènes, on parle d’épistasie. Le tirage permet d’essayer de telles combinaisons. Les mutations changent des poids, coupent des liens ou insèrent des neurones, dans la limite de 24 neurones cachés et 5 niveaux.</p>
     <p>Environ un tiers de la population explore une seule sortie par réseau. On alterne entre un point faible du premier parent et une sortie au hasard. Ils recombinent et modifient uniquement ses poids directs et son biais. Les autres descendants peuvent modifier tout le réseau.</p>
     <p>Sélectionne un individu pour voir ses parents, ses scores et sa réponse au même dessin. Les nouveaux neurones sont entourés. Les liens peuvent sauter des niveaux. La rétropropagation sert à inspecter les gradients, elle ne modifie aucun gène. La validation sur 25 autres images par classe et les exemples de test ne participent jamais à la sélection.</p>

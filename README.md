@@ -31,6 +31,15 @@ Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, ch
 - La **Matrice de confusion** porte sur l’individu sélectionné dans la liste. Les courbes à côté restent celles des champions. La ligne 8 et la colonne 1 indiquent combien de 8 ont été lus comme des 1. Choisissez une case, puis une vignette pour ouvrir l’image dans le réseau et examiner sa prédiction. La diagonale regroupe les bonnes réponses.
 - Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. La reproduction à l’identique suppose le même effectif, la même graine, les mêmes réglages de reproduction et les mêmes corrections aux mêmes générations.
 
+### Lire la diversité génétique
+
+La ligne en pointillés de la **Chronologie** indique la proportion moyenne de **poids directs différents** entre deux individus distincts. Cliquez sur **Diversité** pour choisir un autre réseau à comparer au champion et voir les deux mesures. Toutes les paires ont la même importance, soit 66 paires à 12 individus et 2 016 à 64.
+
+- Pour les chiffres, chaque paire a 640 positions pixel → sortie à comparer. Si 128 valeurs diffèrent, la distance de cette paire vaut 20 %. Un lien coupé vaut zéro. Une petite mutation compte autant qu’un grand changement. Cette mesure exclut les biais et les connexions cachées.
+- Pour les **neurones cachés**, on suit les numéros de naissance transmis par les parents. Si un réseau a les neurones 1 et 2, et l’autre 2 et 3, deux numéros sur trois sont propres à un réseau. La distance vaut 66,7 % (distance de Jaccard). Deux réseaux sans neurones cachés ont une distance nulle. Un neurone partagé peut avoir muté depuis sa naissance.
+
+Les fondateurs ont des poids aléatoires très différents et aucune différence de neurones cachés. Quand une lignée se répand, la diversité des poids peut diminuer pendant que la validation du champion augmente. Ces mesures décrivent la population et n’interviennent jamais dans la sélection.
+
 ### Arrêt automatique et bilan
 
 L’**arrêt automatique**, activé par défaut, met l’évolution en pause la première fois que le champion d’une génération reconnaît toutes les images de sélection **et** de validation. Même **+100** s’arrête à cette génération. Le bilan évalue ensuite ce réseau sur les images du test indépendant. Ce dernier résultat n’influence ni le classement ni l’arrêt.

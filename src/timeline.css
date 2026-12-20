@@ -133,6 +133,19 @@ body:not(.evolving) .evo-only, .evolving .studio, .evolving .intro .explore-only
 .curve-key span { display: flex; align-items: center; gap: 6px }
 .curve-key span::before { content: ''; width: 14px; height: 2px; background: var(--accent) }
 .curve-key #average::before { background: var(--secondary) }
+#diversity { color: var(--mutation); gap: 4px; min-height: 21px }
+#diversity:hover span { text-decoration: underline }
+#diversity svg { width: 14px; height: 14px }
+#diversityValue::before { height: 0; border-top: 2px dashed currentColor; background: none }
+#diversityDetail { max-width: 520px; padding: clamp(14px, 3vw, 24px) }
+#diversityDetail strong { font-weight: 580 }
+#diversityDetail b { color: var(--mutation); white-space: nowrap }
+#diversityDetail .line { gap: 8px; margin-top: 16px }
+#diversityDetail form.line { margin-top: 0 }
+#diversityDetail .icon { flex: none }
+#diversityDetail section { background: var(--muted); padding: 14px; border-radius: 12px; margin: 16px 0 }
+#pairMember { margin: 4px 0; background: var(--panel); font-size: 13px }
+#diversityDetail #pairResult { margin-bottom: 0; color: var(--secondary); font-weight: 550 }
 #evoCurve { height: clamp(54px, 7.5vh, 82px); cursor: crosshair }
 #generationSlider { width: 100%; margin-top: 3px; display: block; cursor: ew-resize }
 .time-axis { color: var(--dim); font-size: 12px; margin-top: 4px }

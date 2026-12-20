@@ -275,6 +275,39 @@ export function selectionScore(accuracy, weakest) {
   return (4 * accuracy + weakest) / 5
 }
 
+// Each pair has the same weight, regardless of fitness or population size.
+// Count mismatches at homologous pixel → output positions in O(genes × N).
+// A cut link is encoded as zero, so two absent links agree.
+export function geneticDiversity(graphs) {
+  const n = graphs.length, pairs = n * (n - 1) / 2
+  const loci = graphs[0].direct.length
+  const seen = new Map()
+  let different = 0
+  for (let k = 0; k < loci; k++) {
+    seen.clear()
+    for (let i = 0; i < n; i++) {
+      const allele = graphs[i].direct[k]
+      const same = seen.get(allele) ?? 0
+      different += i - same
+      seen.set(allele, same + 1)
+    }
+  }
+
+  // Hidden neurons retain their birth IDs across generations. Compare sets
+  // by Jaccard distance. Two networks with no hidden neurons agree here.
+  const hidden = graphs.map(g => new Set(g.nodes.map(node => node.id)))
+  let distance = 0
+  for (let i = 1; i < n; i++) {
+    for (let j = 0; j < i; j++) {
+      let shared = 0
+      for (const id of hidden[i]) if (hidden[j].has(id)) shared++
+      const union = hidden[i].size + hidden[j].size - shared
+      if (union) distance += (union - shared) / union
+    }
+  }
+  return { weights: different / (pairs * loci), neurons: distance / pairs }
+}
+
 // Convert the DAG into layout columns. Links can jump over any number of
 // columns, so reverse-mode differentiation accumulates every outgoing path.
 export function inspectGenome(member, image, target) {
@@ -375,18 +408,24 @@ export class Evolution {
     const prior = this.history.at(-1)?.members
     const parents = prior?.map(genome)
     const reproduction = prior ? reproductionPlan(prior, this.selection) : null
-    const random = this.random, members = []
+    const random = this.random, members = [], graphs = []
+    const birth = (id, graph, ancestors, events) => {
+      graphs.push(graph)
+      const member = this.measure(id, graph, ancestors, events)
+      members.push(member)
+      return member
+    }
     // Reserve room for up to two copies. Place targeted crosses in pairs
     // (slots 2, 3, 6, 7 at the original size) and leave room for graph mutations.
     let remaining = Math.round(this.population / 3)
     for (let slot = 0; slot < this.population; slot++) {
       const id = index * this.population + slot + 1
       if (!prior) {
-        members.push(this.measure(id, founder(this.outputs, random), [], []))
+        birth(id, founder(this.outputs, random), [], [])
       } else if (slot < reproduction.copies.length) {
         // The genes survive intact. Everyone must sit the new exam.
         const rank = reproduction.copies[slot]
-        members.push(this.measure(id, parents[rank], [prior[rank].id], []))
+        birth(id, parents[rank], [prior[rank].id], [])
       } else {
         const [a, b] = drawParents(reproduction.weights, random)
         const ids = [prior[a].id, prior[b].id]
@@ -397,19 +436,19 @@ export class Evolution {
           const output = weakest ? prior[a].weakestClass : Math.floor(random() * this.outputs)
           const child = focusCross(parents[a], parents[b], output, random)
           const event = 'variation sur « ' + this.classes[output] + ' »' + (weakest ? ' (point faible)' : ' (tirage au sort)')
-          const member = this.measure(id, child, ids, [event])
+          const member = birth(id, child, ids, [event])
           member.focus = { output, weakest }
-          members.push(member)
         } else {
           const child = crossover(parents[a], parents[b], random)
           const events = mutate(child, INPUTS + id, random)
-          members.push(this.measure(id, child, ids, events))
+          birth(id, child, ids, events)
         }
       }
     }
     members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
-    const generation = { index, members, mean, personal: this.training.personal, reproduction }
+    const diversity = geneticDiversity(graphs)
+    const generation = { index, members, mean, diversity, personal: this.training.personal, reproduction }
     this.history.push(generation)
     return generation
   }
