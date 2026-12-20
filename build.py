@@ -1,14 +1,16 @@
 """Bundle the ordered ES modules and local data for use with file://."""
+import ast
 import base64
 import hashlib
 import json
 import re
+import statistics
 import zipfile
 import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ("network", "images", "themes", "diagram", "drawing", "replay", "lessons", "course", "exams",
+MODULES = ("network", "images", "cascade", "themes", "diagram", "drawing", "replay", "lessons", "course", "exams",
            "selection", "mutations", "learning", "spatial", "spatialLearning", "evolution", "performance", "corrections", "reproduction", "trials",
            "learningControls", "mutationControls", "comparison", "energy", "champions", "timeline", "volume", "app")
 
@@ -28,6 +30,42 @@ def mnist_bundle():
             assert len(array) == count + offset
             raw.extend(array[offset:])
     return base64.b64encode(zlib.compress(raw)).decode("ascii")
+
+
+def cascade_bundle():
+    """Pack the frozen float32 arrays in input-major order, without numpy."""
+    folder = ROOT / "experiments/mnist"
+    results = json.loads((folder / "results.json").read_text())
+    with zipfile.ZipFile(folder / "cascade.npz") as archive:
+        def read_array(key):
+            data = archive.read(key + ".npy")
+            if not data.startswith(b"\x93NUMPY\x01\x00"):
+                raise ValueError(f"Unexpected NPY version for {key}")
+            offset = 10 + int.from_bytes(data[8:10], "little")
+            return ast.literal_eval(data[10:offset].decode("ascii")), data[offset:]
+
+        def tensor(key):
+            info, raw = read_array(key)
+            shape = info["shape"]
+            if info["descr"] != "<f4":
+                raise ValueError(f"Unexpected float format for {key}")
+            if info["fortran_order"]:
+                # The last two CNN classifiers are transposed matrices.
+                rows, cols = shape
+                cells = [raw[i:i+4] for i in range(0, len(raw), 4)]
+                raw = b"".join(cells[c * rows + r] for r in range(rows) for c in range(cols))
+            return base64.b64encode(raw).decode("ascii")
+
+        stages = json.loads(read_array("config")[1].decode("utf-32le"))
+        for i, stage in enumerate(stages):
+            stage["layers"] = [
+                dict(stride=stride, pad=pad, pool=pool, weights=tensor(f"w{i}_{j}"), bias=tensor(f"b{i}_{j}"))
+                for j, (stride, pad, pool) in enumerate(stage["layers"])
+            ]
+    for model, runs in results["benchmark"]["samples"].items():
+        results["test"][model]["microjoules"] = statistics.median(pair[0] for pair in runs)
+    return json.dumps(dict(stages=stages, test=results["test"], validation=results["validation"]),
+                      separators=(",", ":"))
 
 
 def build():
@@ -50,6 +88,7 @@ def build():
     page = (template.replace("/* STYLES */", css)
             .replace("MODEL_DATA", models.replace("<", r"\u003c"))
             .replace("MNIST_MODEL", mnist_model)
+            .replace("CASCADE_MODEL", cascade_bundle())
             .replace("/* MODULES */", "\n\n".join(modules))
             .replace("MNIST_DATA", mnist_bundle()))
     (ROOT / "Digits.html").write_text(page, encoding="utf-8")
