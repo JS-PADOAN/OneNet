@@ -23,13 +23,14 @@ Choisissez **Neuroévolution** puis **Faire évoluer**. À la génération 0, ch
 - **+1**, **+10** et **+100** avancent dans le temps. La vitesse de lecture va de 0,5 à 50 générations par seconde, selon les performances du navigateur. La flèche de retour au début conserve l’historique.
 - **Population** affiche l’effectif, 12 par défaut. Cliquez sur ce nombre pour démarrer une expérience avec 4 à 64 individus par génération. L’effectif reste fixe jusqu’au prochain redémarrage. Le calcul et la mémoire nécessaires augmentent avec le nombre d’individus.
 - Sélectionnez une ligne de la **Population** pour mettre en pause et voir les scores, la prédiction, les activations et les gradients d’un individu. **Dessiner** permet d’essayer votre propre entrée. **Population** ramène au classement en conservant le dessin.
+- **Taux fixes** ouvre la liste des onze probabilités de mutation. Cliquez sur **Comparer les deux modes** pour les comparer aux taux héréditaires avec le même budget de calcul.
 - Sous **Population**, ouvrez **Reproduction**. Sélectionnez le dernier réseau puis cliquez sur **Tirer les parents** pour comparer sa probabilité à sa descendance réelle. Les numéros des enfants ouvrent leur réseau. Les flèches permettent de consulter les tirages déjà effectués. Dans **Moments clés**, « Champion issu du dernier classé » apparaît dès que le dernier d’une génération devient l’un des parents du champion suivant.
 - **Héritage** compare les poids de naissance aux poids transmissibles des parents, avant tout apprentissage de l’enfant. La légende distingue les poids identiques à un seul parent, ceux communs aux deux et ceux nouveaux ou modifiés. Elle exclut les biais et les liens supprimés.
 - Les numéros des parents ouvrent leur génération. **Revoir la lignée** remonte à un fondateur puis rejoue une branche jusqu’à l’individu choisi. À chaque fourche, on suit le parent le mieux classé. Les autres branches restent accessibles via les numéros des parents.
 - La **Chronologie** affiche la réussite du champion et la moyenne de la population sur les mêmes images de validation à chaque génération. Le curseur et les **Moments clés** ouvrent des instantanés exacts. La lecture suit par défaut le champion de chaque génération. Elle ne produit de nouveaux descendants qu’une fois le présent atteint.
 - Dans **Performances**, choisissez par exemple **8**. Chaque point mesure la part des 25 vrais 8 reconnus par le champion de cette génération. La courbe verte en tirets indique sa réussite sur les 250 images. Avec apprentissage, les pointillés bruns montrent sa réussite sur les 8 à la naissance. Faites glisser le curseur sur la courbe ou utilisez les flèches du clavier. Les dix miniatures partagent la même échelle de 0 à 100 %.
 - La **Matrice de confusion** porte sur l’individu sélectionné dans la liste. Les courbes à côté restent celles des champions. La ligne 8 et la colonne 1 indiquent combien de 8 ont été lus comme des 1. Choisissez une case, puis une vignette pour ouvrir l’image dans le réseau et examiner sa prédiction. La diagonale regroupe les bonnes réponses.
-- Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. La reproduction à l’identique suppose la même résolution, le même effectif, la même graine, les mêmes réglages d’apprentissage et de reproduction et les mêmes corrections aux mêmes générations.
+- Chaque jeu conserve en mémoire sa propre expérience, limitée à 1 000 générations. Un rechargement efface les expériences. **Nouvelle expérience** réinitialise uniquement le jeu courant. La graine 42 est utilisée par défaut. La reproduction à l’identique suppose la même résolution, le même effectif, la même graine, les mêmes réglages d’apprentissage, de mutation et de reproduction et les mêmes corrections aux mêmes générations.
 
 ### Comment distinguer les progrès d’un individu et ceux de sa lignée ?
 
@@ -149,11 +150,53 @@ La colonne **Au moins 1 enfant** tient compte des deux rôles et de tous les cro
 
 Le croisement combine les poids directs, les biais et les branches cachées en utilisant des identifiants de neurones héritables. L’effet d’une connexion peut dépendre des autres connexions du réseau. Cette interaction entre gènes s’appelle **épistasie**. Donner une chance aux réseaux mal classés permet d’essayer d’autres combinaisons. La réussite d’un descendant ne suffit pas à démontrer une interaction précise.
 
-Un tiers de l’effectif, arrondi à l’entier le plus proche, expérimente un **croisement ciblé** à chaque génération. Les cibles alternent entre la sortie la moins bien reconnue par le premier parent et une sortie aléatoire. Avec 12 individus, cela donne deux croisements de chaque type. Seuls les liens directs vers cette sortie et son biais peuvent changer. Le reste du génome vient du premier parent. Après le softmax, les probabilités des autres sorties peuvent elles aussi varier. Dans **Moments clés**, choisissez **Premier croisement ciblé** puis **Héritage** pour observer les liens concernés.
+Un tiers de l’effectif, arrondi à l’entier le plus proche, expérimente un **croisement ciblé** à chaque génération. Les cibles alternent entre la sortie la moins bien reconnue par le premier parent et une sortie aléatoire. Avec 12 individus, cela donne deux croisements de chaque type. Seuls les liens directs vers cette sortie et son biais peuvent changer. Le reste du réseau vient du premier parent. Les taux héréditaires peuvent provenir des deux parents. Après le softmax, les probabilités des autres sorties peuvent elles aussi varier. Dans **Moments clés**, choisissez **Premier croisement ciblé** puis **Héritage** pour observer les liens concernés.
 
 Les mutations modifient les poids et les biais, coupent ou rétablissent des liens, ou changent le graphe. Un nouveau neurone peut scinder une connexion existante et acquérir d’autres entrées et sorties. Le cercle autour d’un neurone caché indique sa naissance. Les branches sans chemin entre l’entrée et la sortie sont retirées. Pour préserver la lisibilité, le graphe est limité à 24 neurones cachés sur 5 niveaux. Aucune largeur n’est imposée à un niveau.
 
 La validation utilise les 25 autres images par classe du découpage du cours. Elle n’intervient jamais dans la sélection. Les exemples du test final servent à l’exploration manuelle et au bilan du champion. Une lignée peut améliorer son classement sans progresser en validation. Les scores ne sont pas directement comparables à ceux du modèle de référence, entraîné et évalué sur d’autres partitions.
+
+### Les taux de mutation peuvent-ils évoluer ?
+
+Dans **Neuroévolution**, cliquez sur **Taux fixes → Essayer les taux héréditaires → Repartir de zéro**. Après quelques générations, ouvrez **Taux héréditaires**. Choisissez un enfant issu d’un croisement et une ligne, par exemple **Poids direct**. Le parent encadré a fourni ce taux. Cliquez sur lui pour remonter d’une génération. La courbe suit le champion de chaque génération et la moyenne de la population. Le tableau montre l’individu sélectionné.
+
+Le choix s’applique à Darwin, Lamarck et Baldwin. Les **taux fixes**, activés par défaut, conservent les tirages historiques. Lors d’un croisement classique, le moteur tire une probabilité commune à tous les poids directs de l’enfant. Elle vaut 1,4 % dans 60 % des cas et 7,5 % dans les autres cas. La référence de 3,84 % est leur moyenne théorique.
+
+Avec les **taux héréditaires**, chaque fondateur reçoit onze probabilités autour des références suivantes. Les poids initiaux, examens et lots d’apprentissage restent identiques entre les deux modes pour une même graine et les mêmes réglages.
+
+| Événement | Référence | Unité du tirage |
+|---|---:|---|
+| Variation d’un poids direct | 3,84 % | Par lien actif lors d’un croisement classique |
+| Variation d’un poids ciblé | 20 % | Par lien direct actif de la seule sortie ciblée |
+| Entrée d’un neurone caché | 10 % | Par lien entrant |
+| Sortie d’un neurone caché | 13 % | Par lien actif vers une sortie |
+| Biais caché | 15 % | Par neurone caché |
+| Ajout ou retrait d’un neurone | 58 % et 22 % | Deux tirages distincts par enfant classique, si possible |
+| Coupure ou rétablissement d’un lien direct | 43 % | Par enfant classique |
+| Modification d’une connexion cachée | 66 % | Par enfant classique avec neurone caché |
+| Forte variation des poids directs | 15 % | Par enfant classique, amplitude maximale de 0,65 au lieu de 0,26 |
+| Forte variation ciblée | 50 % | Par enfant ciblé, amplitude maximale de 0,65 au lieu de 0,25 |
+
+Pour chaque taux, l’enfant choisit un parent à chances égales. La probabilité héritée a ensuite **20 % de chances de varier**. Ce tirage porte sur le taux lui-même. À l’initialisation et lors de chaque variation, on multiplie le rapport `p / (1 − p)` par `2^(2u − 1)` avec `u` uniforme entre 0 et 1. On reconvertit le rapport en probabilité et on la borne entre 0,05 % et 95 %. Le nouveau taux s’applique dès ce croisement. Les copies conservent les taux du parent et la rétropropagation ne les modifie jamais.
+
+Un enfant ciblé hérite aussi des onze taux. Seuls ceux du croisement ciblé s’appliquent à sa naissance. Chaque croisement modifie aussi un biais de sortie, celui de la cible ou une sortie tirée au sort. Le décompte à la naissance compare les poids directs actifs juste avant et après leur perturbation aléatoire. Il exclut les échanges entre parents, les changements de structure, les biais et les corrections par rétropropagation.
+
+#### Expérience sur MNIST à calcul égal
+
+Choisissez **MNIST**, **16 × 16**, **Lamarck** et **12 individus**. Conservez les réglages initiaux (4 lots de 32, SGD à 0,1, tous les individus, part uniforme de 20 %, copies activées, aucune correction). Dans **Taux fixes → Comparer les deux modes**, sélectionnez **3 graines**, la graine initiale **42** et un plafond de **42 000 MMAC** par population et par graine. Le calcul inclut l’apprentissage. La vue **Validation et mutations** montre la réussite et le taux moyen sélectionné. Les mesures ci-dessous donnent le **taux d’erreur** du dernier champion après apprentissage dans cette enveloppe.
+
+| Graine | Taux fixes | Taux héréditaires |
+|---|---:|---:|
+| 42 | 10,8 % à G952 | 9,6 % à G962 |
+| 43 | 10,8 % à G954 | 9,6 % à G991 |
+| 44 | 9,6 % à G964 | 10,4 % à G974 |
+| Moyenne | 10,40 % | 9,87 % |
+
+Sur ces trois essais, l’avantage moyen vaut 0,53 point. Il s’inverse sur la graine 44. Les trois graines réutilisent les mêmes 250 images de validation, distinctes du test indépendant.
+
+**Pourquoi peut-on repasser au-dessus de 10 % ?** Le champion remporte l’examen de sélection de sa génération. La validation ne détermine jamais son classement. Sur 250 images, 225 réponses correctes donnent exactement 10 % d’erreur. Il en faut au moins 226 pour passer en dessous. **Performances** compte les générations sous ce seuil et **Moments clés** retrouve le premier passage sans interrompre la simulation.
+
+En poursuivant la graine 42 jusqu’à G1000 sans plafond de calcul, les deux modes finissent à 224/250, soit 10,4 % d’erreur. Le premier passage sous le seuil a lieu à G226 avec les taux fixes et G204 avec les taux héréditaires. De G0 à G1000, le champion est sous ce seuil pendant respectivement 137 et 242 générations.
 
 ## Première expérience dans Exploration
 
@@ -192,6 +235,7 @@ Les deux jeux synthétiques sont générés par [train.py](train.py) avec variat
 - [src/course.mjs](src/course.mjs) présente les activités, [src/lessons.mjs](src/lessons.mjs) gère les expériences numériques et [src/course.css](src/course.css) leur mise en page. [src/themes.mjs](src/themes.mjs) coordonne les palettes CSS et les couleurs des canevas.
 - [src/evolution.mjs](src/evolution.mjs) implémente la génétique et l’évaluation des graphes. [src/exams.mjs](src/exams.mjs) prépare les examens. [src/timeline.mjs](src/timeline.mjs) pilote le classement, la généalogie et la lecture. [src/performance.mjs](src/performance.mjs) affiche les courbes et la matrice.
 - [src/selection.mjs](src/selection.mjs) calcule les probabilités et tire les deux parents. [src/reproduction.mjs](src/reproduction.mjs) compare les probabilités aux enfants et aux copies enregistrés dans la chronologie.
+- [src/mutations.mjs](src/mutations.mjs) gère les probabilités héréditaires. [src/mutationControls.mjs](src/mutationControls.mjs) retrace leur origine et montre les modifications réellement observées à la naissance.
 - [src/trials.mjs](src/trials.mjs) exécute les essais et aligne les budgets. [src/comparison.mjs](src/comparison.mjs) pilote le comparateur.
 - [src/learning.mjs](src/learning.mjs) gère les lots, la rétropropagation et le coût de l’apprentissage des graphes évolutifs. [src/network.mjs](src/network.mjs) contient le calcul numérique des réseaux denses du cours.
 - [src/diagram.mjs](src/diagram.mjs), [src/drawing.mjs](src/drawing.mjs) et [src/replay.mjs](src/replay.mjs) gèrent le réseau, le dessin et la relecture.
@@ -203,7 +247,7 @@ Pour reconstruire uniquement l’interface, la bibliothèque standard de Python 
 ```bash
 python3 build.py
 node test.cjs
-node --test tests/evolution.mjs tests/mnist.mjs tests/learning.mjs
+node --test tests/evolution.mjs tests/mnist.mjs tests/learning.mjs tests/mutations.mjs
 ```
 
 Les tests Node vérifient les données, les prédictions, les gradients par différences finies, l’entraînement et la normalisation des tracés. Ils comparent aussi les probabilités de reproduction aux fréquences observées sur 20 000 tirages de générations et contrôlent les généalogies. Ils écrivent les 360 vecteurs de probabilités des chiffres dans `pred.json`.
@@ -217,7 +261,7 @@ python -m pip install -r requirements.txt
 python train.py
 python train.py --mnist
 node test.cjs
-node --test tests/evolution.mjs tests/mnist.mjs tests/learning.mjs
+node --test tests/evolution.mjs tests/mnist.mjs tests/learning.mjs tests/mutations.mjs
 ```
 
 Pour tester les interactions dans Chrome, lancez `python3 -m http.server 8726 --bind 127.0.0.1` puis, dans un autre terminal à la racine du dépôt, avec Node.js et npm :
@@ -235,6 +279,7 @@ npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/com
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/energy.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/learning.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/strategies.js
+npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/mutations.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/performance.js
 npx --yes --package @playwright/cli playwright-cli run-code --filename=tests/corrections.js
 npx --yes --package @playwright/cli playwright-cli close
