@@ -26,6 +26,8 @@ async page => {
   check((await text('geneKey')).includes('Poids initiaux · 640'), 'initial genome')
   await click('genNext')
   await at(1)
+  await el('moments').selectOption('Premier croisement ciblé')
+  check((await text('story')).includes('point faible'), 'local crossover on weakest output')
   await el('moments').selectOption('Premier neurone caché')
   check((await text('geneCount')).includes('1 neurone caché'), 'new node')
   const key = await text('geneKey')

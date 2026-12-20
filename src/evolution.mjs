@@ -19,6 +19,21 @@ function copyNode(node) {
   return { id: node.id, bias: node.bias, inputs: new Map(node.inputs), out: node.out.slice() }
 }
 
+// A local crossover preserves the first parent's other detectors. Only the
+// direct connections to one output recombine and mutate, without gradients.
+function focusCross(a, b, output, random) {
+  const direct = a.direct.slice(), bias = a.bias.slice()
+  const strength = random() < .5 ? .25 : .65
+  for (let k = output; k < direct.length; k += bias.length) {
+    if (random() < .25) direct[k] = b.direct[k]
+    if (direct[k] && random() < .2) {
+      direct[k] = Math.max(-4, Math.min(4, direct[k] + (random() + random() - 1) * strength))
+    }
+  }
+  bias[output] = Math.max(-4, Math.min(4, b.bias[output] + (random() + random() - 1) * .2))
+  return { direct, bias, nodes: a.nodes.map(copyNode) }
+}
+
 function crossover(a, b, random) {
   const direct = a.direct.slice(), bias = a.bias.slice()
   // Exchange entire output detectors, then occasionally recombine individual links.
@@ -304,6 +319,7 @@ export class Evolution {
       this.state = (Math.imul(this.state, 1664525) + 1013904223) >>> 0
       return this.state / 4294967296
     }
+    this.classes = data.classes
     this.outputs = data.classes.length
     const split = courseSplit(data)
     this.validation = { images: split.images, labels: split.labels }
@@ -366,9 +382,23 @@ export class Evolution {
         const a = slot < 4 ? 0 : slot < 8 ? byLoss[0] : select()
         let b = select()
         while (a === b) b = select()
-        const child = crossover(parents[a], parents[b], random)
-        const events = mutate(child, INPUTS + id, random)
-        members.push(this.measure(id, child, [prior[a].id, prior[b].id], events))
+        const ids = [prior[a].id, prior[b].id]
+        // Give each elite two local offspring, one targeting its weakest
+        // class and one free to explore another output. The others evolve
+        // the entire graph, including the topology.
+        if (slot === 2 || slot === 3 || slot === 6 || slot === 7) {
+          const weakest = slot === 2 || slot === 6
+          const output = weakest ? prior[a].weakestClass : Math.floor(random() * this.outputs)
+          const child = focusCross(parents[a], parents[b], output, random)
+          const event = 'variation sur « ' + this.classes[output] + ' »' + (weakest ? ' (point faible)' : ' (tirage au sort)')
+          const member = this.measure(id, child, ids, [event])
+          member.focus = { output, weakest }
+          members.push(member)
+        } else {
+          const child = crossover(parents[a], parents[b], random)
+          const events = mutate(child, INPUTS + id, random)
+          members.push(this.measure(id, child, ids, events))
+        }
       }
     }
     members.sort((a, b) => b.fitness - a.fitness || a.loss - b.loss || a.id - b.id)

@@ -104,6 +104,31 @@ test('rotation, translation and both stroke variations preserve the source pixel
   assert.equal(x.reduce((s, v) => s + v), 2)
 })
 
+test('four local crosses preserve the other outputs, two use the weakest class on the parent exam', () => {
+  for (const dataset of datasets) {
+    const run = new Evolution(dataset)
+    for (let i = 0; i < 10; i++) {
+      const prior = run.history.at(-1)
+      const local = run.advance().members.filter(m => m.focus)
+      assert.equal(local.length, 4)
+      assert.equal(local.filter(m => m.focus.weakest).length, 2)
+      for (const child of local) {
+        const parent = prior.members.find(m => m.id === child.parents[0])
+        const { output, weakest } = child.focus
+        if (weakest) assert.equal(output, parent.weakestClass)
+        const g = genome(child), p = genome(parent)
+        assert.deepEqual(g.nodes, p.nodes)
+        for (let j = 0; j < g.direct.length; j++) {
+          if (j % child.outputs !== output) assert.equal(g.direct[j], p.direct[j])
+        }
+        for (let j = 0; j < g.bias.length; j++) {
+          if (j !== output) assert.equal(g.bias[j], p.bias[j])
+        }
+      }
+    }
+  }
+})
+
 test('fixed seed reproduces evolution and validation never influences selection', () => {
   const run = new Evolution(datasets[0]), repeat = new Evolution(datasets[0])
   repeat.validation.labels.fill(0)

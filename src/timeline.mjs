@@ -13,6 +13,7 @@ function recordMilestones(view, generation) {
   record('Origines', winner)
   if (generation.personal) record('Premier examen avec tes dessins', winner)
   record('Premier neurone caché', members.find(m => m.hidden))
+  record('Premier croisement ciblé', members.find(m => m.focus?.weakest))
   record('Première chaîne de neurones', members.find(m => m.depth >= 2))
   record('Trois niveaux cachés', members.find(m => m.depth >= 3))
   record('Premier retrait de neurone', members.find(m => m.events.some(e => e.startsWith('retrait'))))
@@ -280,6 +281,13 @@ export class Timeline {
     get('story').textContent = inherited ?
       'Le génome de #' + parent.id + ' est conservé intact pour ' + (parent === previous[0] ? 'son score.' : 'sa faible perte.') :
       'Deux parents transmettent leurs gènes. Mutation des poids' + (m.events.length ? ', ' + m.events.join(', ') : '') + '.'
+    if (m.focus) {
+      const name = this.dataset.classes[m.focus.output]
+      get('origin').textContent = 'Croisement ciblé'
+      get('story').textContent = 'La sortie « ' + name + ' » ' + (m.focus.weakest ?
+        'était un point faible de #' + parent.id : 'a été tirée au sort') +
+        '. Seuls ses liens directs et son biais peuvent changer. Les autres sorties gardent leurs poids.'
+    }
     parents.append(inherited ? 'Parent ' : 'Parents ')
     for (const id of m.parents) {
       const button = document.createElement('button')
