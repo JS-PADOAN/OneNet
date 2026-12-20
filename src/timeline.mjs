@@ -10,6 +10,8 @@ import { CorrectionBook } from './corrections.mjs'
 import { setupReproduction } from './reproduction.mjs'
 import { setupComparison } from './comparison.mjs'
 import { setupEnergy } from './energy.mjs'
+import { STRATEGIES } from './learning.mjs'
+import { lessonControls, strategyNotes, strategyOptions, gainText } from './learningControls.mjs'
 
 export function recordMilestones(view, generation) {
   const { members, index } = generation
@@ -37,9 +39,9 @@ export function recordMilestones(view, generation) {
   }
 }
 
-function createView(dataset, seed, book = new CorrectionBook(dataset), population, side) {
-  const run = new Evolution(dataset, seed, book.items, population, side)
-  const view = { run, book, index: 0, rank: 0, moments: new Map() }
+function createView(dataset, seed, book = new CorrectionBook(dataset), population, side, plan) {
+  const run = new Evolution(dataset, seed, book.items, population, side, plan)
+  const view = { run, book, index: 0, rank: 0, phase: 'after', moments: new Map() }
   recordMilestones(view, run.history[0])
   return view
 }
@@ -52,6 +54,7 @@ export class Timeline {
     this.playing = false
     this.performance = new PerformanceView(this, inspectInput)
     this.energy = setupEnergy(get)
+    this.runLesson = lessonControls(get, 'runLesson')
     setupReproduction(this)
     setupComparison(this)
     get('genPlay').onclick = () => this.playing ? this.stop() : this.play()
@@ -133,8 +136,17 @@ export class Timeline {
       get('gridInputs').textContent = inputs + ' entrées · ' + count.toLocaleString('fr-FR') + ' liens'
       get('gridCost').textContent = macText(count) + ' par image à G0 · Source ' + gridText(this.dataset.side ?? 8)
     }
-    get('newRun').onclick = get('gridButton').onclick = get('resizePopulation').onclick = () => {
+    const strategy = get('runStrategy')
+    strategyOptions(strategy)
+    strategy.onchange = () => {
+      get('strategyHint').textContent = strategyNotes[strategy.value]
+      this.runLesson.show(strategy.value !== 'darwin')
+    }
+    get('newRun').onclick = get('gridButton').onclick = get('strategyButton').onclick = get('resizePopulation').onclick = () => {
       this.stop()
+      strategy.value = this.view.run.plan.strategy
+      this.runLesson.set(this.view.run.plan)
+      strategy.onchange()
       size.value = this.view.run.population
       gridOptions(side, this.dataset, this.view.run.side)
       side.onchange()
@@ -142,6 +154,7 @@ export class Timeline {
       const history = this.tip ? 'les générations 0 à ' + this.tip : 'la génération initiale'
       get('resetInfo').textContent = 'Cette action remplacera ' + history + ' du jeu « ' + this.dataset.name + ' ». Les autres jeux restent intacts.'
       get('resetEvo').showModal()
+      get('resetEvo').scrollTop = 0
     }
     get('cancelReset').onclick = () => get('resetEvo').close()
     get('diversity').onclick = () => this.explainDiversity()
@@ -159,12 +172,25 @@ export class Timeline {
       get('energyFormula').textContent = 'À cette génération, les ' + generation.members.length + ' individus totalisent ' +
         links.toLocaleString('fr-FR') + ' liens. Chacun traite ' + m.outputs * PER_CLASS + ' images en sélection et ' +
         this.view.run.validation.images.length + ' en validation. Les copies repassent les deux examens.'
+      const { costs, cumulative } = generation
+      get('learningCosts').hidden = get('costLesson').hidden = !costs.forward
+      if (costs.forward) {
+        get('evalCost').textContent = formatCost(costs.evaluation)
+        get('baselineCost').textContent = formatCost(costs.baseline)
+        get('practiceCost').textContent = formatCost(costs.forward)
+        get('backpropCost').textContent = formatCost(costs.backward)
+        get('updateCost').textContent = formatCost(costs.update)
+        get('costLesson').textContent = countText(generation.members.filter(m => m.trained).length, 'élève', 'élèves') +
+          ' · ' + this.view.run.practiceCount + ' images par élève. La rétropropagation calcule le gradient de chaque poids et renvoie l’erreur vers les neurones cachés. Depuis G0, elle représente ' +
+          macText(cumulative.backward) + '.'
+      }
       get('energyDetail').showModal()
     }
     get('seedForm').onsubmit = e => {
       e.preventDefault()
       get('resetEvo').close()
-      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value))
+      const plan = { ...this.runLesson.read(), strategy: strategy.value }
+      this.views.set(this.dataset, createView(this.dataset, +get('evoSeed').value, this.view.book, +size.value, +side.value, plan))
       this.load(this.dataset)
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop() })
@@ -177,7 +203,7 @@ export class Timeline {
   explainDiversity() {
     this.stop()
     const { get } = this, { members, index, diversity } = this.generation
-    const n = members.length, champion = genome(members[0]), select = get('pairMember')
+    const n = members.length, champion = genome(members[0], 'inherited'), select = get('pairMember')
     get('diversityTitle').textContent = 'Diversité génétique · G' + index
     get('geneticPairs').textContent = 'On compare les ' + n + ' individus deux par deux. Chaque pourcentage est la moyenne des ' +
       (n * (n - 1) / 2).toLocaleString('fr-FR') + ' paires possibles.'
@@ -187,7 +213,7 @@ export class Timeline {
     select.replaceChildren(...members.slice(1).map((m, i) => new Option('#' + m.id + ' · Rang ' + (i + 2), i + 1)))
     select.value = this.view.rank || n - 1
     select.onchange = () => {
-      const peer = genome(members[+select.value])
+      const peer = genome(members[+select.value], 'inherited')
       const { weights, neurons } = geneticDiversity([champion, peer])
       const count = champion.direct.length
       get('pairResult').textContent = 'Poids différents · ' + Math.round(weights * count) + ' sur ' + count +
@@ -228,6 +254,7 @@ export class Timeline {
     if (!this.views.has(dataset)) this.views.set(dataset, createView(dataset, 42))
     this.view = this.views.get(dataset)
     this.get('activeGrid').textContent = gridText(this.view.run.side)
+    this.get('activeStrategy').textContent = STRATEGIES[this.view.run.plan.strategy]
     this.get('populationCount').textContent = this.view.run.population
     this.buttons = this.generation.members.map((_, rank) => {
       const row = document.createElement('button')
@@ -325,11 +352,20 @@ export class Timeline {
     get('generation').textContent = index
     get('netTitle').textContent = 'Individu #' + m.id
     get('netIcon').querySelector('use').setAttribute('href', this.view.rank === 0 ? '#crown' : '#network')
-    get('scoreValue').textContent = 'Score ' + points(m.fitness) + ' / 100'
+    const hybrid = !!this.view.run.practiceCount
+    get('scoreValue').textContent = (m.trained ? 'Score après ' : 'Score ') + points(m.fitness) + ' / 100'
+    get('learningStage').hidden = !hybrid
+    get('validation').hidden = hybrid
+    get('atBirth').querySelector('b').textContent = rateText((m.before ?? m).validation)
+    get('afterLesson').querySelector('b').textContent = rateText(m.validation)
+    get('learningGain').textContent = m.trained ? gainText(m.before.validation, m.validation) : 'Sans apprentissage'
+    get('learningGain').classList.toggle('loss', m.trained && m.before.validation > m.validation)
     get('validation').textContent = 'Validation ' + rateText(m.validation)
     get('validation').title = this.view.run.validation.images.length + ' exemples réservés'
     get('geneCount').textContent = m.connections + ' liens · ' + countText(m.hidden, 'neurone caché', 'neurones cachés')
-    get('high').textContent = 'Validation du champion ' + rateText(members[0].validation)
+    get('beforeHigh').hidden = !hybrid
+    get('beforeHigh').textContent = 'Champion avant ' + rateText((members[0].before ?? members[0]).validation)
+    get('high').textContent = (hybrid ? 'Après ' : 'Validation du champion ') + rateText(members[0].validation)
     get('average').textContent = 'Moyenne ' + rateText(mean)
     get('diversityValue').textContent = 'Diversité ' + rateText(this.generation.diversity.weights)
     get('totalCost').textContent = macText(this.generation.spent)
@@ -386,6 +422,7 @@ export class Timeline {
       graph.origins[key] = colors[color]
       return counts[key] ? '<span><i style="background:var(--' + color + ')"></i>' + label + ' · ' + counts[key] + '</span>' : ''
     }).join('')
+    if (this.view.run.practiceCount) this.get('geneKey').prepend('À la naissance · ')
   }
 
   narrate() {
@@ -437,7 +474,12 @@ export class Timeline {
       parents.append(button)
     }
     parents.append(' · G' + (index - 1))
-    get('evoHint').textContent = inherited ?
+    if (run.practiceCount) {
+      if (inherited) get('story').textContent = 'Copie des poids ' + (run.plan.strategy === 'baldwin' ?
+        'de naissance' : 'finaux') + ' de #' + parent.id + '. Cette copie passe ensuite son propre examen.'
+      if (m.focus) get('story').textContent += ' L’apprentissage peut ensuite modifier les autres poids.'
+    }
+    get('evoHint').textContent = inherited && !run.practiceCount ?
       'Même réseau, nouvel examen. Son score peut varier, sa validation reste identique.' :
       (delta ? (delta > 0 ? '+' : '−') + countText(Math.abs(delta), 'réussite', 'réussites') : 'Autant de réussites') +
         ' sur ' + run.validation.images.length + ' en validation par rapport à #' + parent.id + '.'
@@ -471,6 +513,7 @@ export class Timeline {
     for (const [value, color, dash] of [
       [g => g.diversity.weights, colors.mutation, [4, 3]],
       [g => g.mean, colors.secondary, []],
+      ...(run.practiceCount ? [[g => (g.members[0].before ?? g.members[0]).validation, colors.dim, [3, 3]]] : []),
       [g => g.members[0].validation, colors.accent, []]
     ]) {
       ctx.setLineDash(dash)

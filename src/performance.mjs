@@ -82,6 +82,10 @@ export function drawHistory(canvas, tip, index, colors, series, detail = true, t
 function validationCurve(canvas, history, index, label, colors, detail, selected) {
   const series = [[i => history[i].members[0].recall[label], selected ? colors.accent : colors.secondary, false]]
   if (detail) series.unshift([i => history[i].members[0].validation, colors.secondary, true])
+  if (detail && history[0].costs.forward) series.unshift([i => {
+    const m = history[i].members[0]
+    return (m.before ?? m).recall[label]
+  }, colors.dim, [3, 3]])
   drawHistory(canvas, history.length - 1, index, colors, series, detail)
 }
 
@@ -94,6 +98,11 @@ export class PerformanceView {
     get('performanceView').onclick = () => this.toggle(true)
     get('networkView').onclick = () => this.toggle(false)
     get('matrixMember').onchange = e => timeline.seek(timeline.view.index, +e.target.value)
+    get('matrixPhase').onchange = e => {
+      timeline.stop()
+      timeline.view.phase = e.target.value
+      this.refresh()
+    }
     const chart = get('classCurve')
     const scrub = e => timeline.seek(curveIndex(chart, e.clientX, timeline.tip), 0)
     chart.onpointerdown = e => {
@@ -175,7 +184,11 @@ export class PerformanceView {
   refresh() {
     const { get, timeline } = this
     if (get('performanceBoard').hidden) return
-    const { view, generation, member } = timeline
+    const { view, generation } = timeline
+    const hybrid = !!view.run.practiceCount
+    const member = view.phase === 'birth' ? timeline.member.before ?? timeline.member : timeline.member
+    get('matrixPhase').hidden = !hybrid
+    get('matrixPhase').value = view.phase
     const { classes } = timeline.dataset
     const champion = generation.members[0]
     view.tracked ??= champion.recall.indexOf(Math.min(...champion.recall))
@@ -193,9 +206,11 @@ export class PerformanceView {
     const sampleSize = view.run.validation.images.length
     const perClass = sampleSize / n
     get('trackingChampion').textContent = 'Champion #' + champion.id + ' · G' + view.index
-    get('trackedClass').textContent = classes[label] + ' · ' + Math.round(champion.recall[label] * perClass) +
+    get('trackedBefore').hidden = !hybrid
+    get('trackedBefore').textContent = classes[label] + ' avant · ' + classPercent((champion.before ?? champion).recall[label])
+    get('trackedClass').textContent = classes[label] + (hybrid ? ' après' : '') + ' · ' + Math.round(champion.recall[label] * perClass) +
       ' / ' + perClass + ' · ' + classPercent(champion.recall[label])
-    get('trackedAverage').textContent = 'Ensemble · ' + rateText(champion.validation)
+    get('trackedAverage').textContent = (hybrid ? 'Ensemble après · ' : 'Ensemble · ') + rateText(champion.validation)
     get('trackingHint').textContent = timeline.tip
       ? 'Glisse sur la courbe pour revoir une génération. Les flèches du clavier avancent d’un pas.'
       : 'Lance l’évolution avec « Faire évoluer » ou avance de 10 générations pour voir les premières courbes.'
@@ -229,7 +244,7 @@ export class PerformanceView {
       })
     })
     if (this.lastMember !== member || this.lastLabel !== label || this.lastPrediction !== this.predicted) {
-      this.examples(member, label, this.predicted)
+      this.examples(label, this.predicted)
       this.lastMember = member
       this.lastLabel = label
       this.lastPrediction = this.predicted
@@ -237,9 +252,9 @@ export class PerformanceView {
     this.draw()
   }
 
-  examples(member, label, predicted) {
+  examples(label, predicted) {
     const { get, timeline } = this, { classes } = timeline.dataset
-    const matches = matchingInputs(member, timeline.view.run.validation, label, predicted)
+    const matches = matchingInputs(timeline.member, timeline.view.run.validation, label, predicted, timeline.view.phase)
     const count = matches.length
     get('pairCount').textContent = classes[label] + ' → ' + classes[predicted] + ' · ' +
       countText(count, label === predicted ? 'réussite' : 'erreur', label === predicted ? 'réussites' : 'erreurs')

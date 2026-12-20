@@ -139,7 +139,12 @@ function render() {
     evolving ? reduceImage(input, timeline.view.run.side) : input
   const target = training ? data.targets[idx] : +$('target').value
   const blank = !x.some(Boolean)
-  const graph = evolving ? inspectGenome(timeline.member, x, target) : null
+  const phase = evolving && showGenes ? 'birth' : timeline.view?.phase
+  const graph = evolving ? inspectGenome(timeline.member, x, target, phase) : null
+  if (graph) {
+    $('atBirth').setAttribute('aria-pressed', phase === 'birth')
+    $('afterLesson').setAttribute('aria-pressed', phase === 'after')
+  }
   if (graph && showGenes) timeline.inheritance(graph)
   const values = graph?.layers ?? (blank ? architecture(model.weights).map(n => new Float64Array(n)) : forward(model.weights, x))
   if (blank && graph) values.forEach(layer => layer.fill(0))
@@ -179,6 +184,13 @@ function direction(back, genes = false) {
 $('forward').onclick = () => direction(false)
 $('inheritance').onclick = () => direction(false, true)
 $('backward').onclick = () => direction(true)
+for (const [id, phase] of [['atBirth', 'birth'], ['afterLesson', 'after']]) {
+  $(id).onclick = () => {
+    timeline.stop()
+    timeline.view.phase = phase
+    direction(reverse)
+  }
+}
 $('target').onchange = () => { stopDemo(); render() }
 $('target').onpointerdown = stopDemo
 

@@ -94,6 +94,7 @@
           <select id="dataset" aria-label="Jeu de données"></select>
         </label>
           <button class="evo-only" id="gridButton" aria-haspopup="dialog" title="Changer la résolution d’entrée"><span id="activeGrid"></span><svg><use href="#down"/></svg></button>
+          <button class="evo-only" id="strategyButton" aria-haspopup="dialog" title="Choisir la stratégie d’évolution"><span id="activeStrategy"></span><svg><use href="#down"/></svg></button>
           <button class="evo-only" id="openMnist" title="Ouvrir les 70 000 chiffres de MNIST">MNIST<svg><use href="#arrow"/></svg></button>
         </h1>
         <small id="dataError" role="alert" hidden>Chargement impossible. Ouvre le fichier complet dans un navigateur récent.</small>
@@ -183,6 +184,14 @@
           <button id="fitness" title="Comprendre le score de sélection" aria-haspopup="dialog"><span id="scoreValue"></span><svg><use href="#help"/></svg></button>
           <span id="validation"></span><span id="geneCount"></span>
         </div>
+        <div id="learningStage" class="evo-only" hidden>
+          <span>Validation</span>
+          <div class="switch" role="group" aria-label="Poids du réseau à inspecter">
+            <button id="atBirth" aria-pressed="false">Avant <b></b></button>
+            <button id="afterLesson" aria-pressed="true">Après <b></b></button>
+          </div>
+          <strong id="learningGain"></strong>
+        </div>
         <div id="plot">
           <canvas id="net" tabindex="0" aria-label="Réseau neuronal. Utilisez les flèches pour inspecter les neurones."></canvas>
           <output id="focus" hidden></output>
@@ -227,7 +236,7 @@
         <p>Choisis une courbe pour suivre les champions sur les mêmes 25 images par catégorie.</p>
         <div id="classCards" role="group" aria-label="Catégorie à suivre"></div>
         <div id="detailHeading" class="curve-key">
-          <span id="trackedClass"></span><span id="trackedAverage"></span>
+          <span id="trackedBefore" hidden></span><span id="trackedClass"></span><span id="trackedAverage"></span>
         </div>
         <canvas id="classCurve" role="slider" aria-label="Génération sur la courbe de validation" aria-valuemin="0" tabindex="0"></canvas>
         <small id="trackingHint"></small>
@@ -237,7 +246,12 @@
           <h2><svg><use href="#weightIcon"/></svg>Matrice de confusion</h2>
           <select id="matrixMember" aria-label="Individu à examiner"></select>
         </div>
-        <p id="matrixSummary"></p>
+        <div class="matrix-stage">
+          <p id="matrixSummary"></p>
+          <select id="matrixPhase" aria-label="Étape de la matrice" hidden>
+            <option value="birth">Avant apprentissage</option><option value="after">Après apprentissage</option>
+          </select>
+        </div>
         <div class="matrix-key"><span>Attendu ↓</span><span>Prédiction du réseau →</span><span>Réussite</span></div>
         <table id="confusionMatrix" aria-label="Images de validation, catégorie attendue en ligne et prédiction en colonne"></table>
         <div class="pair-detail">
@@ -267,7 +281,7 @@
           <select id="moments" aria-label="Moments clés"></select>
         </div>
         <div class="curve-key">
-          <span id="high"></span><span id="average" title="Validation moyenne des individus"></span>
+          <span id="beforeHigh" hidden></span><span id="high"></span><span id="average" title="Validation moyenne des individus"></span>
           <button id="diversity" aria-haspopup="dialog" title="Comment mesure-t-on la diversité génétique ?"><span id="diversityValue"></span><svg><use href="#help"/></svg></button>
           <button id="energy" aria-haspopup="dialog" title="Voir le coût de calcul"><svg><use href="#bolt"/></svg><b id="totalCost"></b></button>
         </div>
@@ -511,20 +525,42 @@
       <dt>Depuis la génération 0</dt><dd id="cumulativeCost"></dd>
     </dl>
     <p id="energyFormula"></p>
+    <dl id="learningCosts" hidden>
+      <dt>Examen et validation finale</dt><dd id="evalCost"></dd>
+      <dt>Validation avant apprentissage</dt><dd id="baselineCost"></dd>
+      <dt>Propagation des lots</dt><dd id="practiceCost"></dd>
+      <dt>Rétropropagation</dt><dd id="backpropCost"></dd>
+      <dt>Mise à jour des poids</dt><dd id="updateCost"></dd>
+    </dl>
+    <p id="costLesson" hidden></p>
     <p>Ce coût théorique donne un indice de l’effort énergétique. On compte chaque lien présent une fois par image, même si le signal est nul. Le calcul exclut les biais, les activations, les mutations, la préparation des images et l’affichage. La consommation réelle en joules dépend de la machine.</p>
     <details class="energyModel" id="individualEnergy"></details>
   </dialog>
+  <template id="lessonTemplate">
+    <summary></summary>
+    <div class="lessonFields">
+      <label>Lots par vie<input name="steps" type="number" min="1" max="32" required></label>
+      <label>Images par lot<input name="batch" type="number" min="1" max="128" required></label>
+      <label>Optimiseur<select name="optimizer"><option value="sgd">SGD</option><option value="adam">Adam</option></select></label>
+      <label>Taux d’apprentissage<input name="rate" type="number" min="0.0001" max="1" step="any" required></label>
+      <label>Élèves (%)<input name="share" type="number" min="1" max="100" required></label>
+    </div>
+    <small>Chaque lot entraîne une correction des poids. Le taux en règle l’ampleur. Les élèves sont tirés au sort à chaque génération, au moins un par population hybride. Les deux stratégies utilisent les mêmes lots, séparés de l’examen du jour et de la validation.</small>
+  </template>
   <dialog id="resetEvo" aria-labelledby="newTitle">
     <h2 id="newTitle">Nouvelle expérience</h2>
     <p id="resetInfo"></p>
     <form method="dialog" id="seedForm">
+      <label>Stratégie <select id="runStrategy"></select></label>
+      <small id="strategyHint"></small>
+      <details class="lessonSettings" id="runLesson" hidden></details>
       <label>Individus par génération <input type="number" id="populationSize" step="1" required aria-describedby="sizeHint"></label>
-      <small id="sizeHint">De 4 à 64, pour toute l’expérience. Doubler la population double le nombre de réseaux à évaluer et à garder en mémoire.</small>
+      <small id="sizeHint">De 4 à 64 individus, pour toute l’expérience.</small>
       <label>Résolution d’entrée <select id="inputSide"></select></label>
       <div id="gridPreview"><canvas id="gridExample" aria-label="Image vue par le réseau"></canvas><div><strong id="gridInputs"></strong><small id="gridCost"></small></div></div>
       <button id="compareFromReset" type="button" class="quiet" aria-haspopup="dialog">Comparer sans redémarrer<svg><use href="#arrow"/></svg></button>
       <label>Graine aléatoire <input type="number" id="evoSeed" min="0" max="4294967295" required></label>
-      <p>Garde la même graine pour retrouver les mêmes examens avec les mêmes corrections. Tes dessins seront utilisés dès la génération 0. La reproduction reviendra aux réglages par défaut.</p>
+      <p>À graine et corrections identiques, les examens restent les mêmes. Tes dessins sont repris dès G0. La reproduction revient aux réglages par défaut.</p>
       <div class="actions"><button type="button" class="btn" id="cancelReset" autofocus>Annuler</button>
       <button class="btn primary" id="resetRun">Repartir de zéro</button></div>
     </form>
