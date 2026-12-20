@@ -37,3 +37,53 @@
   .lessonFields { grid-template-columns: repeat(2, minmax(0,1fr)) }
   #learningCosts { font-size: 11px; padding: 6px }
 }
+
+#strategyPreset { margin-left: auto; color: var(--secondary); background: color-mix(in srgb, currentColor 8%, transparent);
+  padding: 7px 10px; font-size: 13px; font-weight: 580 }
+#strategyPreset:hover { text-decoration: underline }
+#populationLab #toggleThird { margin-left: 4px }
+#trialGroups .armStrategy { display: flex; grid-column: 1/-1; align-items: center; gap: 8px; margin-top: 3px }
+#trialGroups .armStrategy select { flex: 1; background: var(--panel); font-weight: 580; color: var(--ink); margin-top: 0 }
+.trialFilters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+#trialCosts b { order: -1; font-variant-numeric: tabular-nums; white-space: pre-wrap; font-size: 14px; font-weight: 610 }
+#trialCosts span { order: -2 }
+#trialCosts small:last-child:not(:nth-child(3)) { color: var(--soft); font-weight: 500 }
+#trialLedger table { border-collapse: collapse; width: 100%; margin-top: 10px; font-variant-numeric: tabular-nums }
+#trialLedger th, #trialLedger td { padding: 6px; border-bottom: 1px solid var(--line); text-align: right }
+#trialLedger tr > :first-child { text-align: left }
+#trialLedger th, #trialLedger tr:last-child { font-weight: 600 }
+#trialLedger tbody tr:nth-child(4) { color: var(--secondary); background: var(--bg) }
+#populationLab #trialLesson { padding-block: 7px; margin: 0 0 10px }
+#populationLab #trialLesson:not([open]) { padding-block: 2px; padding-left: 0; background: none; border: 0 }
+#populationLab #trialPlots .line { min-height: 31px }
+#populationLab #trialPlots .line small { color: var(--dim) }
+@media (min-width: 700px) {
+  #populationLab #trialGroups { margin: 10px 0 }
+  #populationLab > p { margin-block: 6px }
+  #populationLab #trialInsights { margin-bottom: 0 }
+  #populationLab #trialPlots canvas { height: clamp(112px, 15vh, 154px) }
+  #populationLab #trialTools { padding-block: 8px }
+  #populationLab #trialProgress { margin: 8px 0 }
+}
+@media (min-width: 591px) and (max-width: 790px) {
+  #trialGroups > div { grid-template-columns: 15px auto 1fr 1.25fr 1.25fr 1.35fr; gap: 6px 9px }
+  #trialGroups .armStrategy { grid-column: auto; display: block; margin: 0 }
+  #trialGroups .armStrategy select { margin-top: 3px }
+}
+@media (max-width: 690px) {
+  #strategyPreset { order: 2; margin-left: 0; font-size: 12px }
+  #populationLab #toggleThird { order: 3; margin-left: auto; width: auto; font-size: 12px }
+  #labTitle { flex: 1 1 80% }
+  #trialCosts b { grid-column: 1 / -1; font-size: 13px }
+  #trialLedger th, #trialLedger td { font-size: 11px; padding: 5px 2px; overflow-wrap: anywhere }
+  #trialLedger table { table-layout: fixed }
+  #trialLedger tr > :first-child { width: 34% }
+}
+@media (max-width: 500px) {
+  #trialGroups .armStrategy { gap: 8px; margin-top: 2px; padding-left: 21px }
+  #trialGroups .armStrategy select { flex: 1; min-width: 0; height: 28px }
+  #trialTools .trialFilters { width: 100%; display: grid; grid-template-columns: 1fr 1fr }
+  #trialTools .trialFilters select { min-width: 0 }
+  #trialTools #trialView:not([hidden]) ~ #trialSample { grid-column: 1 / -1 }
+  #populationLab #trialPlots .line { min-height: 24px }
+}

@@ -405,6 +405,7 @@
   <dialog id="populationLab" aria-labelledby="labTitle">
     <form method="dialog" class="line">
       <h2 id="labTitle"><svg><use href="#people"/></svg>Comparer les populations</h2>
+      <button type="button" class="quiet" id="strategyPreset" title="Même résolution et même effectif que ta chronologie">Comparer les 3 stratégies</button>
       <button type="button" class="quiet" id="toggleThird" aria-controls="groupC"></button>
       <button class="icon" aria-label="Fermer"><svg><use href="#close"/></svg></button>
     </form>
@@ -416,20 +417,24 @@
           <label>Effectif<input type="number" id="sizeA" aria-label="Effectif A" required></label>
           <label>Résolution<select id="sideA" aria-label="Résolution A"></select></label>
           <small id="estimateA"></small>
+          <label class="armStrategy">Stratégie<select id="strategyA" aria-label="Stratégie A"></select></label>
         </div>
         <div class="armB" id="groupB">
           <strong>B</strong><canvas id="previewB" aria-label="Grille B"></canvas>
           <label>Effectif<input type="number" id="sizeB" aria-label="Effectif B" required></label>
           <label>Résolution<select id="sideB" aria-label="Résolution B"></select></label>
           <small id="estimateB"></small>
+          <label class="armStrategy">Stratégie<select id="strategyB" aria-label="Stratégie B"></select></label>
         </div>
         <div class="armC" id="groupC">
           <strong>C</strong><canvas id="previewC" aria-label="Grille C"></canvas>
           <label>Effectif<input type="number" id="sizeC" aria-label="Effectif C" required></label>
           <label>Résolution<select id="sideC" aria-label="Résolution C"></select></label>
           <small id="estimateC"></small>
+          <label class="armStrategy">Stratégie<select id="strategyC" aria-label="Stratégie C"></select></label>
         </div>
       </div>
+      <details class="lessonSettings" id="trialLesson" hidden></details>
       <div id="trialSetup">
         <label>Limite par population<select id="trialMode"><option value="energy">Budget de calcul</option><option value="generation">Générations</option></select></label>
         <label id="budgetLabel">Budget en MMAC<input type="number" step="1" id="trialBudget" aria-describedby="budgetHint" required></label>
@@ -449,15 +454,27 @@
           <button id="byGeneration" aria-pressed="true">Génération</button>
           <button id="byBudget" aria-pressed="false" title="Même nombre de réseaux évalués">Évaluations</button>
         </div>
-        <select id="trialSample" aria-label="Essai à afficher"></select>
+        <div class="trialFilters">
+          <select id="trialView" aria-label="Courbes à comparer" hidden>
+            <option value="learning">Avant et après</option>
+            <option value="diversity">Après et diversité</option>
+          </select>
+          <select id="trialClass" aria-label="Catégorie de validation"></select>
+          <select id="trialSample" aria-label="Essai à afficher"></select>
+        </div>
       </div>
       <div id="trialPlots">
+        <section id="beforePlot" hidden>
+          <div class="line"><h3>Avant apprentissage</h3><small>À la naissance</small></div>
+          <div class="trialValues" id="trialBeforeScores"></div>
+          <canvas id="trialBeforeCurve" aria-label="Validation avant apprentissage"></canvas>
+        </section>
         <section>
-          <div class="line"><h3>Validation du champion</h3><select id="trialClass" aria-label="Catégorie de validation"></select></div>
+          <div class="line"><h3 id="trialPerformanceTitle">Validation du champion</h3><small id="trialTarget" hidden></small></div>
           <div class="trialValues" id="trialScores"><span class="armA"></span><span class="armB"></span><b></b></div>
           <canvas id="trialPerformance" aria-label="Réussite des champions en validation"></canvas>
         </section>
-        <section>
+        <section id="distancePlot">
           <div class="line"><h3>Diversité génétique</h3>
             <select id="trialMetric" aria-label="Mesure de diversité"><option value="weights">Poids directs</option><option value="neurons">Neurones cachés</option></select>
           </div>
@@ -468,6 +485,15 @@
       <div id="trialCursor"><output id="trialPosition" for="trialSlider"></output><input type="range" min="0" id="trialSlider" aria-label="Point de comparaison"></div>
       <div id="trialCosts"></div>
       <p id="trialInsight"></p>
+      <details id="trialLedger" hidden>
+        <summary>Décomposer le budget de calcul</summary>
+        <table>
+          <thead><tr><th>Depuis G0</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p>Pour chaque élève, on mesure la validation à la naissance. Sur chaque image d’apprentissage, on compte une MAC par lien pour la propagation, puis une par lien pour calculer son gradient. Il faut aussi une MAC par lien issu d’un neurone caché pour lui renvoyer l’erreur. Les pixels restent fixes.</p>
+        <p>À la fin de chaque lot, on compte une MAC par poids avec SGD, trois avec Adam pour les deux moyennes et la correction. Tous les individus passent ensuite l’examen de sélection et la validation finale. Darwin utilise une seule mesure de validation pour les deux courbes.</p>
+      </details>
       <details class="energyModel" id="trialEnergy"></details>
     </div>
     <details>
@@ -475,7 +501,8 @@
       <p>Chaque effectif peut aller de 4 à 64. Garde le même effectif pour isoler l’effet de la résolution. La graine détermine les tirages de départ. Avec trois répétitions, on essaie par exemple les graines 42, 43 et 44 pour chaque population. Observe les essais séparément avant de conclure.</p>
       <p>La validation mesure la réussite du premier au classement sur des images réservées. Le classement repose sur l’examen de sélection. Le coût par image correspond à une prédiction du champion. À deux populations, les écarts indiquent B moins A en points de pourcentage, calculés avant arrondi.</p>
       <p>On compare toutes les paires d’individus d’une même population. Quelle part de leurs poids directs diffère ? Quelle part des neurones cachés appartient à un seul des deux réseaux ? Les neurones se reconnaissent à leur numéro de naissance.</p>
-      <p>Une MAC multiplie une valeur par un poids et l’ajoute à une somme. On compte une MAC par lien présent et par image de sélection ou de validation. On inclut les fondateurs et les copies. Le calcul exclut les autres opérations. C’est une estimation du travail des réseaux, sans mesure de la consommation en joules.</p>
+      <p>Darwin transmet les poids de naissance sans apprentissage. Lamarck et Baldwin apprennent avant la sélection. Lamarck transmet les poids corrigés. Baldwin transmet les poids de naissance. La diversité est mesurée sur les poids transmissibles.</p>
+      <p>Une MAC multiplie une valeur par un poids et l’ajoute à une somme. On compte les liens présents, y compris ceux des fondateurs et des copies. Les examens, l’apprentissage et la validation avant et après entrent dans le budget. Ce modèle de calcul ne mesure pas la consommation en joules.</p>
       <p>« Calcul égal » donne le même plafond à chaque population et à chaque graine. On garde le dernier champion évalué sans dépasser ce plafond. Si la génération suivante coûte trop cher, le reliquat reste inutilisé. On compare ensuite les moyennes des essais. Un palier correspond à un champion inchangé tant que la génération suivante reste hors budget.</p>
       <p>« Génération » place les réseaux au même âge. « Évaluations » les compare aux multiples communs du nombre d’individus évalués. Plus la grille est grande, plus chaque évaluation coûte de calcul.</p>
       <p>Les essais utilisent les réglages de reproduction et les corrections en vigueur au lancement dès G0. Les générations passées de ta chronologie peuvent donc différer. Les essais s’arrêtent au plafond de calcul ou à la génération cible, au plus tard à G1000, même après un sans-faute.</p>
