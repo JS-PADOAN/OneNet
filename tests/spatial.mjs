@@ -104,6 +104,7 @@ test('the visual trace predicts the same validation matrix as batched evaluation
 test('3D evolution preserves parents, scores, budgets, birth IDs and replay across checkpoints', () => {
   const run = spatial(shapes, 38, 12), replay = spatial(shapes, 38, 12)
   const classic = new Evolution(shapes, 38, [], 12)
+  assert.throws(() => spatialTrace(classic.history[0].members[0], classic.validation.images[0]), TypeError)
   const events = new Set(), snapshots = [], cycles = new Set()
   run.checkpoint = 4
   for (let i = 0; i <= 16; i++) {

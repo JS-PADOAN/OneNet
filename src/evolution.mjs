@@ -285,6 +285,7 @@ function evaluator(g) {
 }
 
 export function spatialTrace(member, image) {
+  if (!member.spatial) throw new TypeError('La trace 3D nécessite un réseau spatial')
   const graph = unpackSpatial(member), frames = []
   const { run, p, wiring } = evaluator(graph)
   const prediction = run(image, frames)

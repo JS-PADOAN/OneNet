@@ -24,7 +24,11 @@ async page => {
   const initial = await state()
   const stageName = await text('signalStage')
   await page.waitForFunction(prev => document.getElementById('signalStage').textContent !== prev, stageName)
-  await click('signalPlay')
+  check(await canvas.evaluate(c => {
+    const frame = c.toDataURL()
+    document.getElementById('signalPlay').click()
+    return c.toDataURL() === frame
+  }), 'pause preserves exact signal positions')
   const paused = await hash()
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
   check(paused === await hash(), 'animation freezes')

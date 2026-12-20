@@ -36,7 +36,7 @@ export class SpatialView {
     const slider = get('signalTime'), select = get('spaceCell')
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     this.playing = !motion.matches
-    this.time = 0
+    this.time = this.playing ? 0 : .5
     this.home()
     motion.onchange = () => { this.playing = !motion.matches; this.paint() }
     get('homeCamera').onclick = () => { this.home(); this.paint() }
@@ -48,7 +48,9 @@ export class SpatialView {
     }
     const seek = step => {
       stopEvolution()
-      this.time = step
+      // Land between the two endpoints when stepping by hand. Pausing an
+      // animation instead keeps the exact position of the moving signals.
+      this.time = Math.min(step + .5, +slider.max)
       this.playing = false
       this.paint()
     }
@@ -111,7 +113,7 @@ export class SpatialView {
   clear() {
     cancelAnimationFrame(this.frame)
     this.trace = this.member = null
-    this.time = 0
+    this.time = this.playing ? 0 : .5
   }
 
   display(member, image, classes, evolving) {
@@ -169,7 +171,7 @@ export class SpatialView {
       this.previous = time
       const step = Math.floor(this.time)
       if (step !== this.step) this.stage(step)
-      this.draw(moving ? this.time - step : .5)
+      this.draw(this.time - step)
       if (moving) this.frame = requestAnimationFrame(tick)
     }
     tick(performance.now())
