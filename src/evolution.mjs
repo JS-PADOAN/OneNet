@@ -2,8 +2,9 @@ import { courseSplit } from './lessons.mjs'
 import { reduceImage, resolutions } from './images.mjs'
 import { Exams, PER_CLASS } from './exams.mjs'
 import { DEFAULT_SELECTION, reproductionPlan, drawParents } from './selection.mjs'
-import { spatialFounder, spatialCross, packSpatial, unpackSpatial, spatialKernel, spatialDistance, spatialCost } from './spatial.mjs'
-import { learningPlan, learnerSlots, usesLesson, lessonCost, teachGenome } from './learning.mjs'
+import { spatialFounder, spatialCross, packSpatial, unpackSpatial, spatialKernel, spatialDistance, spatialCost, spatialFrames } from './spatial.mjs'
+import { learningPlan, learnerSlots, usesLesson, lessonCost, teachGenome, isSpatialStrategy, inheritsBirth } from './learning.mjs'
+import { teachSpatial } from './spatialLearning.mjs'
 import { FIXED_RATES, inheritRates, populationRates } from './mutations.mjs'
 
 // In the classic DAG, the first side² IDs belong to the pixels. A hidden neuron
@@ -212,10 +213,10 @@ function pack(g) {
 }
 
 export function genome(member, phase = 'after') {
-  if (member.spatial) return unpackSpatial(member)
   const { outputs } = member
-  const birth = phase === 'birth' || (phase === 'inherited' && member.strategy === 'baldwin')
+  const birth = phase === 'birth' || (phase === 'inherited' && inheritsBirth(member.strategy))
   const genes = (birth && member.trained) ? member.birthGenes : member.genes
+  if (member.spatial) return unpackSpatial({ genes, outputs, inputs: member.inputs })
   let k = member.inputs * outputs
   const direct = genes.subarray(0, k), bias = genes.subarray(k, k + outputs), nodes = []
   k += outputs
@@ -297,9 +298,9 @@ function evaluator(g) {
   return { run, score, p, ...kernel }
 }
 
-export function spatialTrace(member, image) {
+export function spatialTrace(member, image, phase) {
   if (!member.spatial) throw new TypeError('La trace 3D nécessite un réseau spatial')
-  const graph = unpackSpatial(member), frames = []
+  const graph = genome(member, phase), frames = spatialFrames(graph)
   const { run, p, wiring } = evaluator(graph)
   const prediction = run(image, frames)
   return { graph, wiring, image, frames, prediction, probabilities: p }
@@ -404,7 +405,7 @@ export class Evolution {
     }
     this.population = population
     this.plan = learningPlan(learning)
-    this.spatial = this.plan.strategy === 'spatial'
+    this.spatial = isSpatialStrategy(this.plan.strategy)
     this.practiceCount = usesLesson(this.plan.strategy) ? this.plan.batch * this.plan.steps : 0
     if (!resolutions(data).includes(side)) throw new RangeError('Résolution non disponible pour ce jeu')
     this.side = side
@@ -433,8 +434,13 @@ export class Evolution {
 
   learn(member, g, compiled, practice) {
     member.birthGenes = member.genes.slice()
-    teachGenome(g, compiled, practice, this.plan)
-    member.genes = pack(g)
+    if (member.spatial) {
+      teachSpatial(g, compiled, practice, this.plan)
+      member.genes = packSpatial(g)
+    } else {
+      teachGenome(g, compiled, practice, this.plan)
+      member.genes = pack(g)
+    }
   }
 
   measure(member, g) {
@@ -534,11 +540,17 @@ export class Evolution {
     // Count theoretical multiply-accumulates including recurrent reuse,
     // copies and validation. Reject the entire generation
     // before scoring if it would exceed the common budget.
-    let macs = 0, learningLinks = 0, fromHidden = 0
+    let macs = 0, forward = 0, backward = 0, weights = 0
     graphs.forEach((g, i) => {
       if (members[i].spatial) {
         const cost = spatialCost(this.inputs, this.outputs, g.nodes.length, g.cycles)
-        Object.assign(members[i], cost)
+        members[i].connections = cost.connections
+        members[i].macs = cost.macs
+        if (members[i].trained) {
+          forward += cost.macs
+          backward += cost.backward
+          weights += cost.weights
+        }
         macs += cost.macs
         return
       }
@@ -547,17 +559,21 @@ export class Evolution {
         const outgoing = n.out.reduce((s, w) => s + !!w, 0)
         count += n.inputs.size + outgoing
         if (members[i].trained) {
-          fromHidden += outgoing
-          for (const source of n.inputs.keys()) if (source >= this.inputs) fromHidden++
+          backward += outgoing
+          for (const source of n.inputs.keys()) if (source >= this.inputs) backward++
         }
       }
       members[i].connections = members[i].macs = count
-      if (members[i].trained) learningLinks += count
+      if (members[i].trained) {
+        forward += count
+        backward += count
+        weights += count
+      }
       macs += count
     })
     const costs = {
       evaluation: macs * (this.outputs * PER_CLASS + this.validation.images.length),
-      ...lessonCost(this.plan, learningLinks, fromHidden, this.validation.images.length)
+      ...lessonCost(this.plan, this.validation.images.length, forward, backward, weights)
     }
     const cost = Object.values(costs).reduce((a, b) => a + b, 0)
     const spent = (previous?.spent ?? 0) + cost
@@ -573,7 +589,7 @@ export class Evolution {
     members.sort((a, b) => b.fitness - a.fitness || (a.spatial && a.macs - b.macs) || a.loss - b.loss || a.id - b.id)
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const beforeMean = members.reduce((sum, m) => sum + (m.before ?? m).validation, 0) / this.population
-    const diversity = geneticDiversity(this.plan.strategy === 'baldwin' ? members.map(m => genome(m, 'inherited')) : graphs)
+    const diversity = geneticDiversity(inheritsBirth(this.plan.strategy) ? members.map(m => genome(m, 'inherited')) : graphs)
     return { index, members, mean, beforeMean, diversity, meanRates: this.spatial ? null : populationRates(members),
       personal: this.training.personal, reproduction, state,
       costs, cumulative, cost, spent }

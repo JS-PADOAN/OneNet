@@ -3839,14 +3839,21 @@ function populationRates(members) {
 
 // learning.mjs
 // Learning is local to one lifetime. The optimizer itself is never inherited.
-const STRATEGIES = Object.freeze({ darwin: 'Darwin', lamarck: 'Lamarck', baldwin: 'Baldwin', spatial: 'Darwin 3D' })
-const usesLesson = strategy => strategy === 'lamarck' || strategy === 'baldwin'
+const STRATEGIES = Object.freeze({
+  darwin: 'Darwin', lamarck: 'Lamarck', baldwin: 'Baldwin',
+  spatial: 'Darwin 3D', lamarck3d: 'Lamarck 3D', baldwin3d: 'Baldwin 3D'
+})
+const CLASSIC_STRATEGIES = Object.freeze(['darwin', 'lamarck', 'baldwin'])
+const SPATIAL_STRATEGIES = Object.freeze(['spatial', 'lamarck3d', 'baldwin3d'])
+const isSpatialStrategy = strategy => SPATIAL_STRATEGIES.includes(strategy)
+const inheritsBirth = strategy => strategy === 'baldwin' || strategy === 'baldwin3d'
+const usesLesson = strategy => strategy === 'lamarck' || strategy === 'lamarck3d' || inheritsBirth(strategy)
 const DEFAULT_LESSON = Object.freeze({ steps: 4, batch: 32, rate: .1, optimizer: 'sgd', share: 100 })
 
 function learningPlan(options = {}) {
   const plan = { strategy: 'darwin', mutation: 'fixed', ...DEFAULT_LESSON, ...options }
   if (!Object.hasOwn(MUTATION_MODES, plan.mutation)) throw new RangeError('Mode de mutation inconnu')
-  if (plan.strategy === 'spatial' && plan.mutation !== 'fixed') {
+  if (isSpatialStrategy(plan.strategy) && plan.mutation !== 'fixed') {
     throw new RangeError('Les probabilités de mutation héréditaires concernent les réseaux classiques')
   }
   const { strategy, steps, batch, rate, optimizer, share } = plan
@@ -3875,16 +3882,15 @@ function learnerSlots(plan, size, seed, index) {
   return new Set(slots.slice(0, count))
 }
 
-// MACs on present links. The backward pass accumulates one weight gradient
-// per link and one adjoint per link FROM a hidden node (pixels are constants).
-// Count one update for SGD, two moment updates plus a weight update for Adam.
-function lessonCost(plan, links, fromHidden, validationSize) {
+// Totals over learners. Recurrent weights are used several times per image
+// but get only one optimizer update per batch. Biases are excluded throughout.
+function lessonCost(plan, validationSize, forward, backward, weights) {
   const examples = plan.steps * plan.batch
   return {
-    baseline: links * validationSize,
-    forward: links * examples,
-    backward: (links + fromHidden) * examples,
-    update: links * plan.steps * (plan.optimizer === 'adam' ? 3 : 1)
+    baseline: forward * validationSize,
+    forward: forward * examples,
+    backward: backward * examples,
+    update: weights * plan.steps * (plan.optimizer === 'adam' ? 3 : 1)
   }
 }
 
@@ -3893,15 +3899,7 @@ function lessonCost(plan, links, fromHidden, validationSize) {
 function teachGenome(g, compiled, practice, plan) {
   const { nodes, x, p, run } = compiled
   const outputs = p.length, inputs = g.direct.length / outputs
-  const adam = plan.optimizer === 'adam'
-  const parameters = []
-  function gradients(values, masked = false) {
-    const grad = new Float64Array(values.length)
-    const first = adam && new Float64Array(values.length)
-    const second = adam && new Float64Array(values.length)
-    parameters.push({ values, grad, masked, first, second })
-    return grad
-  }
+  const { gradients, update } = lessonOptimizer(plan)
   const direct = gradients(g.direct, true), bias = gradients(g.bias)
   const hidden = Float32Array.from(nodes, n => n.bias)
   const offsets = gradients(hidden), delta = new Float64Array(nodes.length)
@@ -3937,22 +3935,7 @@ function teachGenome(g, compiled, practice, plan) {
         }
       }
     }
-    const a = 1 - .9 ** step, b = 1 - .999 ** step
-    for (const { values, grad, masked, first, second } of parameters) {
-      for (let i = 0; i < values.length; i++) {
-        if (masked && !values[i]) continue
-        let d = grad[i] / plan.batch
-        if (adam) {
-          first[i] += .1 * (d - first[i])
-          second[i] += .001 * (d * d - second[i])
-          d = (first[i] / a) / (Math.sqrt(second[i] / b) + 1e-8)
-        }
-        const updated = Math.fround(Math.max(-4, Math.min(4, values[i] - plan.rate * d)))
-        // Zero in a sparse output row denotes absence, not a trainable zero.
-        values[i] = masked && !updated ? 1e-12 : updated
-      }
-      grad.fill(0)
-    }
+    update(step)
     nodes.forEach((n, i) => { n.bias = hidden[i] })
   }
   nodes.forEach((n, i) => {
@@ -3961,6 +3944,38 @@ function teachGenome(g, compiled, practice, plan) {
     let j = 0
     for (const source of target.inputs.keys()) target.inputs.set(source, n.weights[j++])
   })
+}
+
+// Each lifetime starts with fresh moments, including copies of a champion.
+function lessonOptimizer(plan) {
+  const adam = plan.optimizer === 'adam'
+  const parameters = []
+  function gradients(values, masked = false, min = -4, max = 4) {
+    const grad = new Float64Array(values.length)
+    const first = adam && new Float64Array(values.length)
+    const second = adam && new Float64Array(values.length)
+    parameters.push({ values, grad, masked, min, max, first, second })
+    return grad
+  }
+  function update(step) {
+    const a = 1 - .9 ** step, b = 1 - .999 ** step
+    for (const { values, grad, masked, min, max, first, second } of parameters) {
+      for (let i = 0; i < values.length; i++) {
+        if (masked && !values[i]) continue
+        let d = grad[i] / plan.batch
+        if (adam) {
+          first[i] += .1 * (d - first[i])
+          second[i] += .001 * (d * d - second[i])
+          d = (first[i] / a) / (Math.sqrt(second[i] / b) + 1e-8)
+        }
+        const updated = Math.fround(Math.max(min, Math.min(max, values[i] - plan.rate * d)))
+        // Zero in a sparse output row denotes absence, not a trainable zero.
+        values[i] = masked && !updated ? 1e-12 : updated
+      }
+      grad.fill(0)
+    }
+  }
+  return { gradients, update }
 }
 
 // spatial.mjs
@@ -3974,9 +3989,14 @@ function spatialCost(inputs, outputs, cells = INITIAL_CELLS, cycles = INITIAL_CY
   // Pool the image once. Each subsequent update has three incoming weights,
   // one local adjustment to the memory coefficient and one memory feedback.
   const feed = 2 * inputs + cells * outputs
+  const recurrent = cells * (cycles - 1) * (PEERS + 2)
   return {
     connections: feed + cells * (PEERS + 1),
-    macs: feed + cells * (cycles - 1) * (PEERS + 2)
+    macs: feed + recurrent,
+    // Both the weight gradient and feedback to the source state. The
+    // pixel receptors are fixed. The memory term costs four MACs in reverse.
+    backward: 2 * (cells * outputs + recurrent),
+    weights: cells * (outputs + PEERS + 2)
   }
 }
 
@@ -4141,6 +4161,7 @@ function spatialWiring({ nodes, inputs }) {
   for (let k = 0; k < pixelWeights.length; k++) pixelWeights[k] /= sums[pixelTargets[k]]
 
   const sources = new Uint8Array(PEERS * nodes.length), weights = new Float64Array(sources.length)
+  const denominators = new Float64Array(sources.length)
   nodes.forEach((n, i) => {
     const other = nodes.map((m, j) => ({ j, d: Math.hypot(n.x - m.x, n.y - m.y, n.z - m.z) }))
       .filter(p => p.j !== i).sort((a, b) => a.d - b.d)
@@ -4148,14 +4169,15 @@ function spatialWiring({ nodes, inputs }) {
     for (let k = 0; k < PEERS; k++) {
       const peer = other[k < 2 ? k : Math.min(n.reach, other.length - 1)]
       sources[i * PEERS + k] = peer.j
-      weights[i * PEERS + k] = n.lateral[k] / (1 + peer.d)
+      denominators[i * PEERS + k] = 1 + peer.d
+      weights[i * PEERS + k] = n.lateral[k] / denominators[i * PEERS + k]
     }
   })
-  return { pixelTargets, pixelWeights, sources, weights }
+  return { pixelTargets, pixelWeights, sources, weights, denominators }
 }
 
-// The display and the exams call this same kernel. Only inspection records
-// the trajectory. Two buffers keep feedback synchronous and image-local.
+// The display, practice and exams call this same kernel. During practice we
+// reuse the trajectory buffers. Exams only need the two synchronous states.
 function spatialKernel(graph) {
   const { nodes, cycles, inputs, bias } = graph
   const wiring = spatialWiring(graph)
@@ -4173,7 +4195,7 @@ function spatialKernel(graph) {
       drive[i] -= nodes[i].threshold
       current[i] = bounded(drive[i])
     }
-    frames?.push(current.slice())
+    if (frames) frames[0].set(current)
     for (let t = 1; t < cycles; t++) {
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i]
@@ -4185,7 +4207,7 @@ function spatialKernel(graph) {
       const swap = current
       current = next
       next = swap
-      frames?.push(current.slice())
+      if (frames) frames[t].set(current)
     }
     p.set(bias)
     for (let i = 0; i < nodes.length; i++) {
@@ -4193,6 +4215,88 @@ function spatialKernel(graph) {
     }
   }
   return { wiring, logits }
+}
+
+function spatialFrames(graph) {
+  return Array.from({ length: graph.cycles }, () => new Float64Array(graph.nodes.length))
+}
+
+// spatialLearning.mjs
+// Backpropagation through the actual synchronous dynamics. Geometry, the
+// pixel receptors, the neighbourhood and the cycle count stay fixed during
+// a lifetime. All cycles share a single set of trainable parameters.
+function teachSpatial(graph, compiled, practice, plan) {
+  const { nodes, cycles } = graph
+  const { run, p, wiring } = compiled
+  const { weights, sources, denominators } = wiring
+  const { gradients, update } = lessonOptimizer(plan)
+  const frames = spatialFrames(graph)
+  const bias = gradients(graph.bias)
+  const out = nodes.map(n => gradients(n.out))
+  const lateral = nodes.map(n => gradients(n.lateral))
+  const threshold = Float32Array.from(nodes, n => n.threshold)
+  const memory = Float32Array.from(nodes, n => n.memory)
+  const plasticity = Float32Array.from(nodes, n => n.plasticity)
+  const dThreshold = gradients(threshold, false, 0, .6)
+  const dMemory = gradients(memory, false, 0, .8)
+  const dPlasticity = gradients(plasticity, false, -.2, .2)
+  let delta = new Float64Array(nodes.length), previous = delta.slice()
+  for (let step = 1; step <= plan.steps; step++) {
+    for (let k = (step - 1) * plan.batch; k < step * plan.batch; k++) {
+      run(practice.images[k], frames)
+      p[practice.labels[k]] -= 1
+      for (let j = 0; j < p.length; j++) bias[j] += p[j]
+      const last = frames[cycles - 1]
+      for (let i = 0; i < nodes.length; i++) {
+        let d = 0
+        for (let j = 0; j < p.length; j++) {
+          out[i][j] += last[i] * p[j]
+          d += nodes[i].out[j] * p[j]
+        }
+        delta[i] = d
+      }
+      for (let t = cycles - 1; t >= 0; t--) {
+        const state = frames[t], prior = frames[t - 1]
+        previous.fill(0)
+        for (let i = 0; i < nodes.length; i++) {
+          // Choose a zero derivative at both clipping boundaries.
+          if (state[i] <= 0 || state[i] >= 1) continue
+          const d = delta[i]
+          dThreshold[i] -= d
+          if (!t) continue
+          // For m*v + p*v², the state derivative is m + 2*p*v.
+          const v = prior[i], u = d * v
+          dMemory[i] += u
+          dPlasticity[i] += u * v
+          previous[i] += memory[i] * d + plasticity[i] * (u + u)
+          const row = lateral[i]
+          for (let j = 0; j < row.length; j++) {
+            const edge = i * row.length + j, from = sources[edge]
+            row[j] += prior[from] * d
+            previous[from] += weights[edge] * d
+          }
+        }
+        const swap = delta
+        delta = previous
+        previous = swap
+      }
+    }
+    // Convert gradients of effective links to gradients of the encoded
+    // weights once per batch. Distance is constant for all the examples.
+    lateral.forEach((row, i) => {
+      for (let j = 0; j < row.length; j++) row[j] /= denominators[i * row.length + j]
+    })
+    update(step)
+    nodes.forEach((n, i) => {
+      n.threshold = threshold[i]
+      n.memory = memory[i]
+      n.plasticity = plasticity[i]
+      for (let j = 0; j < n.lateral.length; j++) {
+        const edge = i * n.lateral.length + j
+        weights[edge] = n.lateral[j] / denominators[edge]
+      }
+    })
+  }
 }
 
 // evolution.mjs
@@ -4402,10 +4506,10 @@ function pack(g) {
 }
 
 function genome(member, phase = 'after') {
-  if (member.spatial) return unpackSpatial(member)
   const { outputs } = member
-  const birth = phase === 'birth' || (phase === 'inherited' && member.strategy === 'baldwin')
+  const birth = phase === 'birth' || (phase === 'inherited' && inheritsBirth(member.strategy))
   const genes = (birth && member.trained) ? member.birthGenes : member.genes
+  if (member.spatial) return unpackSpatial({ genes, outputs, inputs: member.inputs })
   let k = member.inputs * outputs
   const direct = genes.subarray(0, k), bias = genes.subarray(k, k + outputs), nodes = []
   k += outputs
@@ -4487,9 +4591,9 @@ function evaluator(g) {
   return { run, score, p, ...kernel }
 }
 
-function spatialTrace(member, image) {
+function spatialTrace(member, image, phase) {
   if (!member.spatial) throw new TypeError('La trace 3D nécessite un réseau spatial')
-  const graph = unpackSpatial(member), frames = []
+  const graph = genome(member, phase), frames = spatialFrames(graph)
   const { run, p, wiring } = evaluator(graph)
   const prediction = run(image, frames)
   return { graph, wiring, image, frames, prediction, probabilities: p }
@@ -4594,7 +4698,7 @@ class Evolution {
     }
     this.population = population
     this.plan = learningPlan(learning)
-    this.spatial = this.plan.strategy === 'spatial'
+    this.spatial = isSpatialStrategy(this.plan.strategy)
     this.practiceCount = usesLesson(this.plan.strategy) ? this.plan.batch * this.plan.steps : 0
     if (!resolutions(data).includes(side)) throw new RangeError('Résolution non disponible pour ce jeu')
     this.side = side
@@ -4623,8 +4727,13 @@ class Evolution {
 
   learn(member, g, compiled, practice) {
     member.birthGenes = member.genes.slice()
-    teachGenome(g, compiled, practice, this.plan)
-    member.genes = pack(g)
+    if (member.spatial) {
+      teachSpatial(g, compiled, practice, this.plan)
+      member.genes = packSpatial(g)
+    } else {
+      teachGenome(g, compiled, practice, this.plan)
+      member.genes = pack(g)
+    }
   }
 
   measure(member, g) {
@@ -4724,11 +4833,17 @@ class Evolution {
     // Count theoretical multiply-accumulates including recurrent reuse,
     // copies and validation. Reject the entire generation
     // before scoring if it would exceed the common budget.
-    let macs = 0, learningLinks = 0, fromHidden = 0
+    let macs = 0, forward = 0, backward = 0, weights = 0
     graphs.forEach((g, i) => {
       if (members[i].spatial) {
         const cost = spatialCost(this.inputs, this.outputs, g.nodes.length, g.cycles)
-        Object.assign(members[i], cost)
+        members[i].connections = cost.connections
+        members[i].macs = cost.macs
+        if (members[i].trained) {
+          forward += cost.macs
+          backward += cost.backward
+          weights += cost.weights
+        }
         macs += cost.macs
         return
       }
@@ -4737,17 +4852,21 @@ class Evolution {
         const outgoing = n.out.reduce((s, w) => s + !!w, 0)
         count += n.inputs.size + outgoing
         if (members[i].trained) {
-          fromHidden += outgoing
-          for (const source of n.inputs.keys()) if (source >= this.inputs) fromHidden++
+          backward += outgoing
+          for (const source of n.inputs.keys()) if (source >= this.inputs) backward++
         }
       }
       members[i].connections = members[i].macs = count
-      if (members[i].trained) learningLinks += count
+      if (members[i].trained) {
+        forward += count
+        backward += count
+        weights += count
+      }
       macs += count
     })
     const costs = {
       evaluation: macs * (this.outputs * PER_CLASS + this.validation.images.length),
-      ...lessonCost(this.plan, learningLinks, fromHidden, this.validation.images.length)
+      ...lessonCost(this.plan, this.validation.images.length, forward, backward, weights)
     }
     const cost = Object.values(costs).reduce((a, b) => a + b, 0)
     const spent = (previous?.spent ?? 0) + cost
@@ -4763,7 +4882,7 @@ class Evolution {
     members.sort((a, b) => b.fitness - a.fitness || (a.spatial && a.macs - b.macs) || a.loss - b.loss || a.id - b.id)
     const mean = members.reduce((sum, m) => sum + m.validation, 0) / this.population
     const beforeMean = members.reduce((sum, m) => sum + (m.before ?? m).validation, 0) / this.population
-    const diversity = geneticDiversity(this.plan.strategy === 'baldwin' ? members.map(m => genome(m, 'inherited')) : graphs)
+    const diversity = geneticDiversity(inheritsBirth(this.plan.strategy) ? members.map(m => genome(m, 'inherited')) : graphs)
     return { index, members, mean, beforeMean, diversity, meanRates: this.spatial ? null : populationRates(members),
       personal: this.training.personal, reproduction, state,
       costs, cumulative, cost, spent }
@@ -5460,9 +5579,11 @@ function trialMean(samples) {
 
 function founderCost(data, population, side, options = {}) {
   const plan = learningPlan(options), classes = data.classes.length
-  const links = plan.strategy === 'spatial' ? spatialCost(side ** 2, classes).macs : side ** 2 * classes
-  const extra = lessonCost(plan, learnerCount(plan, population) * links, 0, classes * 25)
-  return population * links * classes * (PER_CLASS + 25) + Object.values(extra).reduce((a, b) => a + b, 0)
+  const links = side ** 2 * classes, students = learnerCount(plan, population)
+  const { macs, backward, weights } = isSpatialStrategy(plan.strategy) ?
+    spatialCost(side ** 2, classes) : { macs: links, backward: links, weights: links }
+  const extra = lessonCost(plan, classes * 25, students * macs, students * backward, students * weights)
+  return population * macs * classes * (PER_CLASS + 25) + Object.values(extra).reduce((a, b) => a + b, 0)
 }
 
 // Same examples and distortions at a given seed and generation. Genetic
@@ -5471,15 +5592,15 @@ class PopulationTrial {
   constructor(data, { sizes, sides = sizes.map(() => data.side ?? 8), strategies = sizes.map(() => 'darwin'),
     learning = {}, mutations = sizes.map(() => learning.mutation ?? 'fixed'),
     seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
-    if (![2, 3].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
+    if (![2, 3, 6].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
         mutations.length !== sizes.length ||
         sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION) ||
         sides.some(n => !resolutions(data).includes(n)) ||
         new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i]].join('/'))).size !== sizes.length) {
-      throw new RangeError('Deux ou trois populations distinctes sont nécessaires')
+      throw new RangeError('Choisis deux, trois ou six populations distinctes')
     }
     this.plans = strategies.map((strategy, i) => learningPlan({ ...learning, strategy, mutation: mutations[i] }))
-    this.spatial = strategies.includes('spatial')
+    this.spatial = strategies.some(isSpatialStrategy)
     const first = sizes.map((n, i) => founderCost(data, n, sides[i], this.plans[i]))
     if (budget !== null) {
       if (!Number.isSafeInteger(budget) || budget < Math.max(...first)) throw new RangeError('Budget insuffisant pour les fondateurs')
@@ -5602,13 +5723,15 @@ class PopulationTrial {
 // learningControls.mjs
 const strategyNotes = {
   spatial: 'Les neurones du volume 3D échangent des signaux en boucle. Les mutations modifient leur position, leurs voisins et leur mémoire.',
+  lamarck3d: 'L’erreur remonte les cycles du réseau. Les descendants héritent des poids, des seuils et des paramètres de mémoire appris.',
+  baldwin3d: 'L’erreur remonte les cycles du réseau. Les descendants héritent des paramètres de naissance et réapprennent à leur tour.',
   darwin: 'Les individus sont évalués avec leurs poids de naissance. Seules la reproduction et les mutations font évoluer le réseau.',
   lamarck: 'Les individus apprennent avant la sélection. Ils transmettent leurs poids corrigés à leurs descendants.',
   baldwin: 'Les individus apprennent avant la sélection. Ils transmettent leurs poids de naissance et chaque enfant doit réapprendre.'
 }
 
 function strategyOptions(select, spatial) {
-  const options = Object.entries(STRATEGIES).filter(([id]) => spatial == null || (id === 'spatial') === spatial)
+  const options = Object.entries(STRATEGIES).filter(([id]) => spatial == null || isSpatialStrategy(id) === spatial)
   select.replaceChildren(...options.map(([id, name]) => new Option(name, id)))
 }
 

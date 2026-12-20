@@ -2,7 +2,7 @@ import { spatialCost } from './spatial.mjs'
 import { Evolution, LAST_GENERATION, MIN_POPULATION, MAX_POPULATION } from './evolution.mjs'
 import { resolutions } from './images.mjs'
 import { PER_CLASS } from './exams.mjs'
-import { learnerCount, learningPlan, lessonCost } from './learning.mjs'
+import { learnerCount, learningPlan, lessonCost, isSpatialStrategy } from './learning.mjs'
 import { RATE_KEYS, FIXED_RATES } from './mutations.mjs'
 
 function trialSnapshot(generation, elapsed) {
@@ -39,9 +39,11 @@ function trialMean(samples) {
 
 export function founderCost(data, population, side, options = {}) {
   const plan = learningPlan(options), classes = data.classes.length
-  const links = plan.strategy === 'spatial' ? spatialCost(side ** 2, classes).macs : side ** 2 * classes
-  const extra = lessonCost(plan, learnerCount(plan, population) * links, 0, classes * 25)
-  return population * links * classes * (PER_CLASS + 25) + Object.values(extra).reduce((a, b) => a + b, 0)
+  const links = side ** 2 * classes, students = learnerCount(plan, population)
+  const { macs, backward, weights } = isSpatialStrategy(plan.strategy) ?
+    spatialCost(side ** 2, classes) : { macs: links, backward: links, weights: links }
+  const extra = lessonCost(plan, classes * 25, students * macs, students * backward, students * weights)
+  return population * macs * classes * (PER_CLASS + 25) + Object.values(extra).reduce((a, b) => a + b, 0)
 }
 
 // Same examples and distortions at a given seed and generation. Genetic
@@ -50,15 +52,15 @@ export class PopulationTrial {
   constructor(data, { sizes, sides = sizes.map(() => data.side ?? 8), strategies = sizes.map(() => 'darwin'),
     learning = {}, mutations = sizes.map(() => learning.mutation ?? 'fixed'),
     seed, repeats, limit, budget = null }, selection = {}, corrections = []) {
-    if (![2, 3].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
+    if (![2, 3, 6].includes(sizes.length) || sides.length !== sizes.length || strategies.length !== sizes.length ||
         mutations.length !== sizes.length ||
         sizes.some(n => !Number.isInteger(n) || n < MIN_POPULATION || n > MAX_POPULATION) ||
         sides.some(n => !resolutions(data).includes(n)) ||
         new Set(sizes.map((n, i) => [n, sides[i], strategies[i], mutations[i]].join('/'))).size !== sizes.length) {
-      throw new RangeError('Deux ou trois populations distinctes sont nécessaires')
+      throw new RangeError('Choisis deux, trois ou six populations distinctes')
     }
     this.plans = strategies.map((strategy, i) => learningPlan({ ...learning, strategy, mutation: mutations[i] }))
-    this.spatial = strategies.includes('spatial')
+    this.spatial = strategies.some(isSpatialStrategy)
     const first = sizes.map((n, i) => founderCost(data, n, sides[i], this.plans[i]))
     if (budget !== null) {
       if (!Number.isSafeInteger(budget) || budget < Math.max(...first)) throw new RangeError('Budget insuffisant pour les fondateurs')

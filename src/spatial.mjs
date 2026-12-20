@@ -8,9 +8,14 @@ export function spatialCost(inputs, outputs, cells = INITIAL_CELLS, cycles = INI
   // Pool the image once. Each subsequent update has three incoming weights,
   // one local adjustment to the memory coefficient and one memory feedback.
   const feed = 2 * inputs + cells * outputs
+  const recurrent = cells * (cycles - 1) * (PEERS + 2)
   return {
     connections: feed + cells * (PEERS + 1),
-    macs: feed + cells * (cycles - 1) * (PEERS + 2)
+    macs: feed + recurrent,
+    // Both the weight gradient and feedback to the source state. The
+    // pixel receptors are fixed. The memory term costs four MACs in reverse.
+    backward: 2 * (cells * outputs + recurrent),
+    weights: cells * (outputs + PEERS + 2)
   }
 }
 
@@ -175,6 +180,7 @@ export function spatialWiring({ nodes, inputs }) {
   for (let k = 0; k < pixelWeights.length; k++) pixelWeights[k] /= sums[pixelTargets[k]]
 
   const sources = new Uint8Array(PEERS * nodes.length), weights = new Float64Array(sources.length)
+  const denominators = new Float64Array(sources.length)
   nodes.forEach((n, i) => {
     const other = nodes.map((m, j) => ({ j, d: Math.hypot(n.x - m.x, n.y - m.y, n.z - m.z) }))
       .filter(p => p.j !== i).sort((a, b) => a.d - b.d)
@@ -182,14 +188,15 @@ export function spatialWiring({ nodes, inputs }) {
     for (let k = 0; k < PEERS; k++) {
       const peer = other[k < 2 ? k : Math.min(n.reach, other.length - 1)]
       sources[i * PEERS + k] = peer.j
-      weights[i * PEERS + k] = n.lateral[k] / (1 + peer.d)
+      denominators[i * PEERS + k] = 1 + peer.d
+      weights[i * PEERS + k] = n.lateral[k] / denominators[i * PEERS + k]
     }
   })
-  return { pixelTargets, pixelWeights, sources, weights }
+  return { pixelTargets, pixelWeights, sources, weights, denominators }
 }
 
-// The display and the exams call this same kernel. Only inspection records
-// the trajectory. Two buffers keep feedback synchronous and image-local.
+// The display, practice and exams call this same kernel. During practice we
+// reuse the trajectory buffers. Exams only need the two synchronous states.
 export function spatialKernel(graph) {
   const { nodes, cycles, inputs, bias } = graph
   const wiring = spatialWiring(graph)
@@ -207,7 +214,7 @@ export function spatialKernel(graph) {
       drive[i] -= nodes[i].threshold
       current[i] = bounded(drive[i])
     }
-    frames?.push(current.slice())
+    if (frames) frames[0].set(current)
     for (let t = 1; t < cycles; t++) {
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i]
@@ -219,7 +226,7 @@ export function spatialKernel(graph) {
       const swap = current
       current = next
       next = swap
-      frames?.push(current.slice())
+      if (frames) frames[t].set(current)
     }
     p.set(bias)
     for (let i = 0; i < nodes.length; i++) {
@@ -227,4 +234,8 @@ export function spatialKernel(graph) {
     }
   }
   return { wiring, logits }
+}
+
+export function spatialFrames(graph) {
+  return Array.from({ length: graph.cycles }, () => new Float64Array(graph.nodes.length))
 }
