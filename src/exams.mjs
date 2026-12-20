@@ -41,14 +41,14 @@ export class Exams {
 
   // Separate stream for each exam. The draw never depends on which individuals
   // survived, and never consumes random numbers needed by the genetic operators.
-  draw(index) {
+  draw(index, practiceCount = 0) {
     let state = this.seed ^ Math.imul(index + 1, 0x9e3779b9)
     const random = () => {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0
       return state / 4294967296
     }
     const signed = limit => (2 * random() - 1) * limit
-    const images = [], labels = []
+    const images = [], labels = [], remaining = []
     let personal = 0
     this.pool.forEach((group, label) => {
       const pool = group.slice()
@@ -72,7 +72,26 @@ export class Exams {
         images.push(reduceImage(image, this.side))
         labels.push(label)
       }
+      if (practiceCount) remaining.push(pool.slice(PER_CLASS))
     })
-    return { images, labels, personal }
+    const exam = { images, labels, personal }
+    // Sample AFTER the entire exam, exclusively from the unused suffix of
+    // each partial shuffle. Practice is independent of personal corrections.
+    if (practiceCount) {
+      const practice = { images: [], labels: [] }
+      const start = Math.floor(random() * remaining.length)
+      for (let i = 0; i < practiceCount; i++) {
+        const label = (start + i) % remaining.length, pool = remaining[label]
+        const offset = Math.floor(i / remaining.length) % pool.length
+        const k = offset + Math.floor(random() * (pool.length - offset))
+        const raw = pool[k]
+        pool[k] = pool[offset]
+        pool[offset] = raw
+        practice.images.push(reduceImage(raw instanceof Uint8Array ? normalize(raw) : raw, this.side))
+        practice.labels.push(label)
+      }
+      exam.practice = practice
+    }
+    return exam
   }
 }

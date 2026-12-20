@@ -5,7 +5,7 @@ import { Evolution, genome, assess, matchingInputs, spatialTrace, geneticDiversi
 import { packSpatial, spatialWiring, spatialCost } from '../src/spatial.mjs'
 
 const [digits, shapes] = JSON.parse(readFileSync(new URL('../data/models.json', import.meta.url)))
-const spatial = (data = digits, seed = 42, n = 6, side = 8) => new Evolution(data, seed, [], n, side, 'spatial')
+const spatial = (data = digits, seed = 42, n = 6, side = 8) => new Evolution(data, seed, [], n, side, { strategy: 'spatial' })
 
 test('a spatial founder pools local pixels, then uses synchronous feedback before reading the classes', () => {
   const run = spatial(), m = run.history[0].members[0], image = run.validation.images[1]
